@@ -16,7 +16,7 @@ The answer is one of glioblastoma (IDH-wildtype), astrocytoma (IDH-mutant), olig
 
 ## Status
 
-Early setup. The website has its [Overview page](docs/overview-page.md) and the API starts. The type labels, the final test split and every patient's tumor outline are built. Cases and the analysis aren't, and no model is trained yet.
+Early setup. The website has its [Overview page](docs/overview-page.md) and the API starts. The type labels, the final test split and every patient's tumor outline are built. The first classifier, from tumor measurements, is trained but the app doesn't use it yet. Cases and the analysis aren't built.
 
 ## Run it
 

@@ -45,6 +45,8 @@ flowchart LR
     C --> N[ResNet-18 or DenseNet-121]
 ```
 
+`make radiomics` measures every development patient, and `make train-radiomics` trains the first classifier. Logistic regression is the bar for the networks: 69% balanced accuracy in [experiment 004](../experiments/004-radiomics-first-model/results.md).
+
 Full training runs on the M4 Max first. The same code runs on the RTX 5090.
 
 ## Choosing a model
@@ -61,7 +63,7 @@ A type is named only when radiomics and the better network agree and both are co
 
 ## Experiments, releases and the final test
 
-Every experiment is saved in MLflow, good or bad. The final test reports the share found for each type, how often the result is "Uncertain", each hospital separately, and a likely range for every score. See [ADR 0005](adr/0005-track-every-experiment-and-test-each-release-once.md).
+Every experiment is saved in MLflow, good or bad. `make mlflow` opens the records in a browser. The final test reports the share found for each type, how often the result is "Uncertain", each hospital separately, and a likely range for every score. See [ADR 0005](adr/0005-track-every-experiment-and-test-each-release-once.md).
 
 ## Build order
 
@@ -69,7 +71,7 @@ Each step is its own pull request. It passes the checks in its decision record a
 
 1. **Labels and split (built):** the label table, the final test set and the five folds. The website's patient counts are corrected to match.
 2. **Outlines (built):** combine the UTSW scans, prepare every scan and run MONAI's model on all 1,120 patients.
-3. **Tracking and radiomics:** MLflow, the measurements and the first classifier.
+3. **Tracking and radiomics (built):** MLflow, the measurements and the first classifier.
 4. **Networks:** ResNet-18 and DenseNet-121 through all five folds, then the hospital check.
 5. **Uncertain:** the confidence adjustment, the cutoff and the rule that gives one result.
 6. **First release:** assemble it, open the final test and publish the result.
