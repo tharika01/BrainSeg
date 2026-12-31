@@ -11,6 +11,8 @@
 *.pth
 *.ckpt
 *.safetensors
+# Scan pictures for the Overview page, until the owner decides whether they go public
+/frontend/public/sample-scan/
 mlruns/
 mlartifacts/
 
