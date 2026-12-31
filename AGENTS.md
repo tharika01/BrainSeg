@@ -19,11 +19,12 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 
 ## Making a change
 
-1. Branch from an up-to-date `main`, which accepts changes only through pull requests.
+1. Branch from an up-to-date `main`, which accepts changes only through pull requests. Name the branch `<kind>/<what-it-ships>`: the kind is `feature`, `bugfix`, `chore` or `docs`, then two or three words joined by hyphens, as in `feature/overview-page`. Never use a tool's name (`claude/`, `codex/`) or a generated suffix; rename such a branch before its first push.
 2. Write the change with its tests: unit tests for logic, integration tests for API endpoints, storage and the pipeline. Every behaviour the change adds or alters has a test that fails without it.
 3. Run `make format`, then `make check`.
-4. Commit in sensible groups with Conventional Commit messages (`feat(backend): ...`), and open a pull request whose title and description say what changed, why, and how it was tested.
-5. Merge once the Backend and Frontend checks are green, with a rebase merge so the commits stay separate.
+4. Commit in sensible groups with Conventional Commit messages (`feat(backend): ...`).
+5. Open a pull request. Its title is the kind of change, a colon, then a short description: `feat: add the Overview page` (`feat`, `fix`, `chore` or `docs`). Its description has three sections: What changed (and why), How it was verified, and Open questions, left out when there are none.
+6. Merge once the Backend and Frontend checks are green, with a rebase merge so the commits stay separate.
 
 ## Conventions
 
