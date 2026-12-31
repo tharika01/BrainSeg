@@ -1,0 +1,38 @@
+# Overview page
+
+The landing page explains BrainSeg to someone with no medical training. It needs no API: everything on it is text, fixed numbers and one sample scan.
+
+## Pages and links
+
+The address after `#` picks the page. `#cases` is Cases; anything else is Overview, so `#data` opens Overview at The data. See `frontend/src/route.ts`.
+
+## Staying honest
+
+No model is trained yet, so planned work is written as planned, and the scores in The models are labelled as made up. When real results exist, update these together:
+
+- `overview/TheModels.tsx`: replace `MADE_UP_SCORES` and its label.
+- `overview/HowItWorks.tsx`: the "Planned for" lines and the sample result.
+- `overview/stages.ts`, `overview/HeroBrain.tsx` and `SiteFooter.tsx`: wording about the outline, which is the dataset's own.
+
+## The sample scan
+
+The page reads one patient from `frontend/public/sample-scan/`. Replace the files to show another; no code changes. Without them the page still works and says the scan couldn't be loaded.
+
+| File | What it holds |
+|---|---|
+| `t1.jpg`, `t1c.jpg`, `t2.jpg`, `flair.jpg` | One MRI type each, as a sheet of slices from bottom to top |
+| `mask.png` | The tumor outline in the same layout. Gray 60 is dead core, 120 swelling, 240 active tumor |
+| `scan.json` | `size` of the scan in points (x, y, z; 1 mm each), slice `columns` per sheet, and `tumorCenter` |
+
+The tumor size on screen is counted from the mask: 1,000 points of 1 mm³ make 1 ml.
+
+The current sample is patient 0103 from [UCSF-PDGM](https://doi.org/10.7937/tcia.bdgf-8v37), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, with brightness adjusted. The credit in the footer is a condition of that license.
+
+## How the 3D brain works
+
+There is no 3D model of a brain. The slices are stacked into a block of points on the graphics chip. For every pixel on screen, a small program walks a straight line through the block and colors the pixel by the first tissue it meets. This is called ray marching. "See-through" means the line carries on after the brain's surface and also picks up the tumor regions.
+
+- `brain3d/shaders.ts` holds that program, `gpu.ts` the setup, `brainRenderer.ts` the movement, `BrainCanvas.tsx` the dragging and arrow keys.
+- It draws only when something changes.
+- With reduced motion set on the device, views change at once instead of gliding.
+- If the browser has no WebGL 2, or loses it, the hero says so and the steps still explain.
