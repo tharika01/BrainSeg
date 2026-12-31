@@ -49,7 +49,8 @@ button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 28px;
+  /* Narrower on a phone, so everything fits on one row. */
+  column-gap: clamp(12px, 4vw, 28px);
 }
 
 .site-header nav {
@@ -58,8 +59,7 @@ button {
 }
 
 .site-header .button {
-  /* The bottom space shows only on a phone, where the button gets its own row. */
-  margin: 7px 0 7px auto;
+  margin-left: auto;
 }
 
 .logo {
@@ -105,6 +105,22 @@ button {
   color: var(--ink);
   text-decoration: none;
   cursor: pointer;
+}
+
+.icon-button {
+  justify-content: center;
+  width: 44px;
+  padding: 0;
+}
+
+.icon-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .main-button {

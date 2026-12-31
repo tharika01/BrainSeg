@@ -21,13 +21,15 @@ test.each(['light', 'dark'] as const)('starts on the device theme: %s', (theme) 
 
 test('switching changes the page and is remembered over the device theme', async () => {
   deviceIs('light')
-  render(<ThemeSwitch />)
+  const { container } = render(<ThemeSwitch />)
+  expect(container.querySelector('[data-icon="sun"]')).toBeTruthy()
 
-  await userEvent.click(screen.getByRole('button', { name: 'Dark theme' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Switch to dark theme' }))
 
   expect(document.documentElement.dataset.theme).toBe('dark')
   expect(currentTheme()).toBe('dark')
-  expect(screen.getByRole('button', { name: 'Light theme' })).toBeTruthy()
+  expect(container.querySelector('[data-icon="moon"]')).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Switch to light theme' })).toBeTruthy()
 })
 
 test('a saved choice is applied on the next visit', () => {
