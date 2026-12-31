@@ -28,7 +28,7 @@ export function App() {
       </header>
       <main className="wrap">
         <h1>BrainSeg</h1>
-        <p role="status">{MESSAGE[status]}</p>
+        <output>{MESSAGE[status]}</output>
       </main>
     </>
   )
