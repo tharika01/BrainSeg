@@ -1,4 +1,4 @@
-.PHONY: setup dev api web check check-backend check-frontend format
+.PHONY: setup dev api web check check-backend check-frontend format labels verify-data
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -30,3 +30,9 @@ check-backend:
 
 check-frontend:
 	cd frontend && pnpm format:check && pnpm lint && pnpm test && pnpm build
+
+labels: ## Build the label table and the split from the hospitals' tables
+	cd backend && uv run python -m brainseg.patients.table
+
+verify-data: ## Check the label table, the split and that the hospital files are unchanged
+	cd backend && uv run python -m brainseg.patients.verify
