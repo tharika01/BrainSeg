@@ -20,6 +20,8 @@ from brainseg.paths import DATA
 from brainseg.patients.table import table_version
 
 RECORDS = DATA / "mlflow"
+CROSS_VALIDATION = "cross-validation"
+HOSPITAL_CHECK = "hospital check"
 
 
 def code_version() -> str:
@@ -59,10 +61,12 @@ def tracked_run(
         yield run.info.run_id
 
 
-def record_answers(answers: Answers, run_id: str, folder: Path = ANSWERS) -> None:
+def record_answers(
+    answers: Answers, run_id: str, folder: Path = ANSWERS, kind: str = CROSS_VALIDATION
+) -> None:
     """Save the scores in MLflow, and the answers outside it because they name patients."""
     write_answers(answers, folder / f"{run_id}.csv")
-    mlflow.set_tag("kind", "cross-validation")
+    mlflow.set_tag("kind", kind)
     for name, score in all_scores(answers).items():
         mlflow.log_metric(name, score.value)
         mlflow.log_metric(f"{name} low", score.low)
