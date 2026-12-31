@@ -77,10 +77,10 @@ test('the page bar marks the section being read', async () => {
   expect(link.getAttribute('aria-current')).toBeNull()
 })
 
-test('planned test counts are 20% per type and hospital, and sample scores say so', async () => {
+test('final test counts are 20% per type and hospital, and sample scores say so', async () => {
   render(<App />)
   await screen.findByText(/sample scan couldn’t be loaded/)
   const cells = screen.getAllByRole('cell').map((cell) => cell.textContent)
-  expect(cells).toEqual(['75', '73', '148', '18', '16', '34', '3', '13', '16'])
+  expect(cells).toEqual(['74', '73', '147', '17', '15', '32', '3', '13', '16'])
   expect(screen.getByText(/Made-up numbers/)).toBeTruthy()
 })

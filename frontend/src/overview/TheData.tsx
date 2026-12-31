@@ -1,26 +1,26 @@
 import type { CSSProperties } from 'react'
 import { ASTROCYTOMA, GLIOBLASTOMA, OLIGODENDROGLIOMA } from './tumorTypes.ts'
 
-// Scans with a usable type label, per hospital.
+// Patients with a usable type label, per hospital. `make verify-data` checks the same counts.
 const TYPES = [
-  { name: GLIOBLASTOMA, ucsf: 374, utsw: 364 },
-  { name: ASTROCYTOMA, ucsf: 90, utsw: 78 },
+  { name: GLIOBLASTOMA, ucsf: 368, utsw: 364 },
+  { name: ASTROCYTOMA, ucsf: 84, utsw: 77 },
   { name: OLIGODENDROGLIOMA, ucsf: 13, utsw: 63 },
 ]
 const MOST = Math.max(...TYPES.flatMap(({ ucsf, utsw }) => [ucsf, utsw]))
 
-/** One in five scans of each type, from each hospital, waits for the final test. */
-const heldBack = (scans: number) => Math.round(scans * 0.2)
+/** One in five patients of each type, from each hospital, waits for the final test. */
+const heldBack = (patients: number) => Math.round(patients * 0.2)
 
-function HospitalBar({ hospital, scans }: { hospital: 'UCSF' | 'UTSW'; scans: number }) {
-  const width: CSSProperties = { width: `${(scans / MOST) * 100}%` }
+function HospitalBar({ hospital, patients }: { hospital: 'UCSF' | 'UTSW'; patients: number }) {
+  const width: CSSProperties = { width: `${(patients / MOST) * 100}%` }
   return (
     <div className="hospital">
       <span>{hospital}</span>
       <div aria-hidden="true">
         <div className={`bar ${hospital.toLowerCase()}`} style={width} />
       </div>
-      <span>{scans}</span>
+      <span>{patients}</span>
     </div>
   )
 }
@@ -56,21 +56,21 @@ export function TheData() {
       <div className="wrap band">
         <h2 id="data-title">What the models will learn from</h2>
         <p className="lead">
-          1,126 scans from two US hospitals, UCSF and UTSW. Each has four MRI types and a tumor
+          1,120 patients from two US hospitals, UCSF and UTSW. Each has four MRI scans and a tumor
           outline, and tissue tests supply the type labels.
         </p>
         <div className="duo">
           <div>
-            <h3>Three in four labelled scans are glioblastoma</h3>
+            <h3>Three in four labelled patients have glioblastoma</h3>
             <p className="note">
               Always guessing it would score 75%, so we will score each type separately. Stripes
-              mark the 20% to be locked away for the final test.
+              mark the 20% locked away for the final test.
             </p>
             {TYPES.map(({ name, ucsf, utsw }) => (
               <div className="type-bars" key={name}>
                 <h4>{name}</h4>
-                <HospitalBar hospital="UCSF" scans={ucsf} />
-                <HospitalBar hospital="UTSW" scans={utsw} />
+                <HospitalBar hospital="UCSF" patients={ucsf} />
+                <HospitalBar hospital="UTSW" patients={utsw} />
               </div>
             ))}
           </div>
@@ -79,9 +79,8 @@ export function TheData() {
             <p className="note">The models won’t see these patients until the very end.</p>
             <FinalTestTable />
             <p className="note">
-              Planned counts. A patient’s scans always stay in the same group. Another 24 UCSF and
-              120 UTSW scans have no usable type label, so they will only help train the outline
-              model.
+              A patient’s scans always stay in the same group. Another 30 UCSF and 121 UTSW patients
+              have no usable type label, so they can only help train an outline model.
             </p>
           </div>
         </div>
