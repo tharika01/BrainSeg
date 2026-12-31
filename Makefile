@@ -3,6 +3,9 @@
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
 
+# Experiment scripts sit outside backend/, so they need its lint settings named.
+PYTHON := --config pyproject.toml . ../experiments
+
 setup: ## Install everything
 	cd backend && uv sync
 	cd frontend && pnpm install
@@ -17,13 +20,13 @@ web:
 	cd frontend && pnpm dev
 
 format: ## Fix formatting and every lint problem that can be fixed automatically
-	cd backend && uv run ruff check --fix . && uv run ruff format .
+	cd backend && uv run ruff check --fix $(PYTHON) && uv run ruff format $(PYTHON)
 	cd frontend && pnpm lint --fix && pnpm format
 
 check: check-backend check-frontend ## Everything that must pass before a commit
 
 check-backend:
-	cd backend && uv run ruff format --check . && uv run ruff check . && uv run mypy && uv run pytest -q
+	cd backend && uv run ruff format --check $(PYTHON) && uv run ruff check $(PYTHON) && uv run mypy && uv run pytest -q
 
 check-frontend:
 	cd frontend && pnpm format:check && pnpm lint && pnpm test && pnpm build
