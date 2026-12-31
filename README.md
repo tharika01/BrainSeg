@@ -52,8 +52,9 @@ make format
 | `frontend/` | The website, in React and TypeScript |
 | `docs/` | How each part works and why, written as we build it |
 | `AGENTS.md`, `.agents/` | Instructions for coding agents such as Claude Code and Codex |
+| `experiments/` | Every question we tested, why, and what we found |
 | `data/` | Datasets on your own machine. Never in Git |
-| `sandbox/` | Throwaway experiments. Never in Git |
+| `sandbox/` | Rough work and prototypes. Never in Git |
 
 ## Data
 
