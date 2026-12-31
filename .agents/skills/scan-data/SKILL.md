@@ -28,29 +28,29 @@ One rule for both hospitals, from genetics:
 
 | IDH | 1p/19q | Type |
 |---|---|---|
-| Wildtype | not co-deleted | Glioblastoma, only if the diagnosis also says glioblastoma |
+| Wildtype | not co-deleted, or not tested | Glioblastoma, only if the diagnosis also says glioblastoma |
 | Mutant | not co-deleted | Astrocytoma |
 | Mutant | co-deleted | Oligodendroglioma |
 
-Everything else has no type label: unknown IDH, IDH-mutant with unknown 1p/19q, wildtype that isn't glioblastoma, and wildtype with co-deletion. Those cases train the outline model only.
+At UCSF the diagnosis must agree for the mutant types too. Everything else has no type label: unknown IDH, IDH-mutant with unknown 1p/19q, wildtype that isn't glioblastoma, wildtype with co-deletion, and hospital records that conflict. Those patients train the outline model only. Reasons and flagged labels: `docs/adr/0001-type-labels-need-tested-genes.md`.
 
 A build of the label table is right when it reproduces these counts:
 
 | | UCSF | UTSW |
 |---|---|---|
-| Glioblastoma | 374 | 364 |
-| Astrocytoma | 90 | 78 |
+| Glioblastoma | 368 | 364 |
+| Astrocytoma | 84 | 77 |
 | Oligodendroglioma | 13 | 63 |
-| No type label | 24 | 120 |
-| **Scans** | **501** | **625** |
+| No type label | 30 | 121 |
+| **Patients** | **495** | **625** |
 
-UCSF's 501 scans come from 495 patients; six are follow-ups.
+UCSF's table has 501 rows for 495 patients; the six follow-up scans are not in our copy.
 
 ## Splits
 
 - Split by **patient**, so follow-up scans stay together.
 - Stratify by type **and** hospital. The final test set is 20% of each type from each hospital.
-- The final test set is opened once, after every choice is made. Choose models, thresholds and settings on validation data.
+- The final test set is opened once for each release, after every choice is made. Choose models, thresholds and settings on validation data.
 - Fit anything learned from data (normalization, feature scaling, feature selection) on training patients only.
 - Check any pretrained model for overlap: 298 UCSF scans are also in BraTS 2021.
 
