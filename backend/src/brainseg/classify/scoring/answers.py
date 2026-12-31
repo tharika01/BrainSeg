@@ -60,3 +60,14 @@ def write_answers(answers: Answers, path: Path) -> None:
                 [patient.patient_id, patient.hospital, patient.tumor_type, patient.fold]
                 + [repr(float(value)) for value in row]
             )
+
+
+def read_answers(path: Path, patients: list[PatientRow]) -> Answers:
+    """Read saved answers, refusing any about a patient in the final test set."""
+    known = {patient.patient_id: patient for patient in development_patients(patients)}
+    with path.open(encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    if any(row["patient_id"] not in known for row in rows):
+        raise ValueError("An answer is not about a development patient")
+    confidence = np.array([[float(row[name]) for name in TYPES] for row in rows])
+    return Answers([known[row["patient_id"]] for row in rows], confidence)

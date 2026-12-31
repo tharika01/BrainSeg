@@ -10,6 +10,7 @@ from pathlib import Path
 # Set before the import, so MLflow never reports its use to anyone.
 os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
 os.environ["DO_NOT_TRACK"] = "true"
+os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
 import mlflow
 
 from brainseg.classify.scoring.answers import ANSWERS, Answers, write_answers
@@ -66,3 +67,18 @@ def record_answers(answers: Answers, run_id: str, folder: Path = ANSWERS) -> Non
         mlflow.log_metric(name, score.value)
         mlflow.log_metric(f"{name} low", score.low)
         mlflow.log_metric(f"{name} high", score.high)
+
+
+def latest_run(experiment: str, name: str, folder: Path = RECORDS) -> str:
+    """Return the newest finished run with this name."""
+    use_records(folder)
+    runs = mlflow.search_runs(
+        experiment_names=[experiment],
+        filter_string=f"attributes.status = 'FINISHED' and attributes.run_name = '{name}'",
+        order_by=["attributes.start_time DESC"],
+        max_results=1,
+        output_format="list",
+    )
+    if not runs:
+        raise LookupError(f"There is no finished run called {name} in {experiment}")
+    return str(runs[0].info.run_id)

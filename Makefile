@@ -1,4 +1,4 @@
-.PHONY: setup dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs mlflow
+.PHONY: setup dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes mlflow
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -54,6 +54,9 @@ verify-radiomics: ## Shuffled labels must score like guessing, and a repeat must
 
 verify-runs: ## Recount every saved run's scores with separate code
 	cd backend && uv run python -m brainseg.classify.scoring.verify_runs
+
+review-mistakes: ## Draw the most confident mistakes, for a person to look at
+	cd backend && uv run python -m brainseg.classify.scoring.mistakes
 
 mlflow: ## Browse every saved run at http://localhost:5711
 	cd backend && MLFLOW_DISABLE_TELEMETRY=true uv run mlflow ui --port 5711 --backend-store-uri sqlite:///../data/mlflow/mlflow.db

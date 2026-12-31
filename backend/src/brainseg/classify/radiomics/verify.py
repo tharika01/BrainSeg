@@ -3,13 +3,15 @@
 import logging
 import random
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import replace
+from functools import partial
 
 import numpy as np
 
 from brainseg.classify.radiomics.measure import read_measurements
 from brainseg.classify.radiomics.model import cross_validate, train_logistic
-from brainseg.classify.scoring.answers import development_patients
+from brainseg.classify.scoring.answers import Numbers, development_patients
 from brainseg.classify.scoring.scores import balanced_accuracy
 from brainseg.patients.table import PatientRow, read_table
 
@@ -28,16 +30,17 @@ def shuffle_labels(patients: list[PatientRow], seed: int) -> list[PatientRow]:
     return [replace(p, tumor_type=t) for p, t in zip(patients, types, strict=True)]
 
 
+def _shuffled_score(patients: list[PatientRow], measurements: Numbers, seed: int) -> float:
+    answers, _ = cross_validate(shuffle_labels(patients, seed), measurements, train_logistic)
+    return balanced_accuracy(answers).value
+
+
 def main() -> None:
     """Fail if shuffled labels can be learned, or if a repeat gives other answers."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     patients, measurements = read_measurements(development_patients(read_table()))
-    shuffled = [
-        balanced_accuracy(
-            cross_validate(shuffle_labels(patients, seed), measurements, train_logistic)[0]
-        ).value
-        for seed in range(SHUFFLES)
-    ]
+    with ProcessPoolExecutor(SHUFFLES) as pool:
+        shuffled = list(pool.map(partial(_shuffled_score, patients, measurements), range(SHUFFLES)))
     log.info("Shuffled labels: %s", ", ".join(f"{score:.0%}" for score in shuffled))
     first, second = (
         cross_validate(patients, measurements, train_logistic)[0].confidence for _ in range(2)
