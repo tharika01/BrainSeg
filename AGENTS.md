@@ -14,7 +14,7 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 - **Models decide, words explain.** Type, confidence and size come only from model output. Explanation text rewords those values and adds none.
 - **Honest results.** Say "No tumor region detected", which leaves open that one was missed. Report "Uncertain" when the models disagree or fall below the threshold. Label sample or simulated numbers as such on screen.
 - **Every result is traceable.** Store the version of each model that produced it.
-- **Patient data stays local.** Scans, weights and patient tables live in `data/`, outside Git, logs and third-party services.
+- **Patient data stays local.** Scans, weights and patient tables live in `data/`, outside Git, logs and third-party services. The one exception is the Overview page's sample in `frontend/public/sample-scan/`: a single de-identified, publicly licensed patient, approved by the owner. Ask before adding or replacing one.
 - **Runs on both machines.** Model code picks its device at runtime: CUDA, then Apple MPS, then CPU.
 
 ## Making a change

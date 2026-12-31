@@ -16,7 +16,7 @@ No model is trained yet, so planned work is written as planned, and the scores i
 
 ## The sample scan
 
-The page reads one patient from `frontend/public/sample-scan/`. Replace the files to show another; no code changes. Without them the page still works and says the scan couldn't be loaded.
+The page reads one patient from `frontend/public/sample-scan/`. Replacing the files shows another without code changes, but this repository is public, so ask the owner first and update the credit in `SiteFooter.tsx`. Without them the page still works and says the scan couldn't be loaded.
 
 | File | What it holds |
 |---|---|
