@@ -1,0 +1,31 @@
+# BrainSeg
+
+Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A student project held to production standards, whose owner is learning computer vision along the way: explain ML choices in plain words.
+
+`make check` is the gate: work is done when it passes. `make dev` runs the API and website together.
+
+## Where to look
+
+- [.agents/skills/scan-data/SKILL.md](.agents/skills/scan-data/SKILL.md): label, split and file rules. Read it before any code touches scans, labels, training or metrics.
+- `sandbox/prototype/index.html`: the approved look and flow, when present (it is not in Git). Match how it looks and behaves; write the code fresh.
+
+## Rules
+
+- **Models decide, words explain.** Type, confidence and size come only from model output. Explanation text rewords those values and adds none.
+- **Honest results.** Say "No tumor region detected", which leaves open that one was missed. Report "Uncertain" when the models disagree or fall below the threshold. Label sample or simulated numbers as such on screen.
+- **Every result is traceable.** Store the version of each model that produced it.
+- **Patient data stays local.** Scans, weights and patient tables live in `data/`, outside Git, logs and third-party services.
+- **Runs on both machines.** Model code picks its device at runtime: CUDA, then Apple MPS, then CPU.
+
+## Conventions
+
+- Python dependencies go through `uv add` in `backend/`; frontend ones through `pnpm add` in `frontend/`.
+- Colors come from `frontend/src/tokens.css`. Every screen works in light and dark; scans sit on `--film` black in both.
+- On-screen text is plain English for someone with no medical training. Use these names: Check scans, Find tumor, Identify type, Explain; Dead core, Active tumor, Swelling.
+- Design each component with the owner before building it. Once they agree, document it in `docs/`, in the same change that builds it.
+
+## Gotchas
+
+- `ModuleNotFoundError: No module named 'brainseg'` on macOS: `backend/.venv` picked up the hidden file flag, and Python skips hidden `.pth` files. `make` targets and pytest already work around it. For any other `uv run python` command, set `PYTHONPATH=src` from `backend/`.
+- The website uses port 5710 and the API 8710, both fixed, because the usual defaults collide with other local projects.
+
