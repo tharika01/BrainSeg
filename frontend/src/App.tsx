@@ -1,35 +1,27 @@
-import { useEffect, useState } from 'react'
-import { ThemeSwitch } from './ThemeSwitch.tsx'
+import { useEffect } from 'react'
+import { CasesPage } from './CasesPage.tsx'
+import { OverviewPage } from './overview/OverviewPage.tsx'
+import { type Page, usePage } from './route.ts'
+import { SiteFooter } from './SiteFooter.tsx'
+import { SiteHeader } from './SiteHeader.tsx'
 
-type ApiStatus = 'checking' | 'connected' | 'unreachable'
-
-const MESSAGE: Record<ApiStatus, string> = {
-  checking: 'Connecting to the API',
-  connected: 'The API is running.',
-  unreachable: 'The API isn’t running. Start both with “make dev”.',
-}
+const TITLE: Record<Page, string> = { overview: 'BrainSeg', cases: 'Cases · BrainSeg' }
 
 export function App() {
-  const [status, setStatus] = useState<ApiStatus>('checking')
+  const page = usePage()
 
+  // The browser looks for #data before React has drawn it, so go there once it exists.
   useEffect(() => {
-    fetch('/api/health')
-      .then((response) => setStatus(response.ok ? 'connected' : 'unreachable'))
-      .catch(() => setStatus('unreachable'))
-  }, [])
+    document.title = TITLE[page]
+    const target = document.getElementById(window.location.hash.slice(1))
+    target?.scrollIntoView({ behavior: 'instant' })
+  }, [page])
 
   return (
     <>
-      <header className="site-header">
-        <div className="wrap">
-          <span className="logo">BrainSeg</span>
-          <ThemeSwitch />
-        </div>
-      </header>
-      <main className="wrap">
-        <h1>BrainSeg</h1>
-        <output>{MESSAGE[status]}</output>
-      </main>
+      <SiteHeader page={page} />
+      <main>{page === 'cases' ? <CasesPage /> : <OverviewPage />}</main>
+      <SiteFooter />
     </>
   )
 }

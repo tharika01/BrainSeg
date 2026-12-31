@@ -1,0 +1,86 @@
+import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { App } from './App.tsx'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+type Notify = (entries: { target: Element; isIntersecting: boolean }[]) => void
+let sectionsMoved: Notify
+
+function goTo(hash: string) {
+  act(() => {
+    window.location.hash = hash
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  })
+}
+
+const tab = (name: string) =>
+  within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name })
+const heading = (name: string) => screen.queryByRole('heading', { level: 1, name })
+const HERO = 'From an MRI scan to an answer you can follow'
+const scrollIntoView = vi.fn<() => void>()
+
+beforeEach(() => {
+  vi.clearAllMocks()
+  window.location.hash = ''
+  Element.prototype.scrollIntoView = scrollIntoView
+  vi.stubGlobal('matchMedia', () => ({ matches: false }))
+  vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')))
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe = vi.fn<() => void>()
+      disconnect = vi.fn<() => void>()
+      constructor(notify: Notify) {
+        sectionsMoved = notify
+      }
+    },
+  )
+})
+afterEach(cleanup)
+
+test('opens on Overview, and the tabs switch pages', async () => {
+  render(<App />)
+  expect(heading(HERO)).toBeTruthy()
+  expect(tab('Overview').getAttribute('aria-current')).toBe('page')
+  expect(await screen.findByText(/sample scan couldn’t be loaded/)).toBeTruthy()
+
+  goTo(tab('Cases').getAttribute('href') ?? '')
+  expect(heading('Cases')).toBeTruthy()
+  expect(heading(HERO)).toBeNull()
+  expect(screen.getByText(/isn’t built yet/)).toBeTruthy()
+  expect(tab('Cases').getAttribute('aria-current')).toBe('page')
+  expect(document.title).toBe('Cases · BrainSeg')
+
+  goTo(tab('Overview').getAttribute('href') ?? '')
+  expect(heading(HERO)).toBeTruthy()
+})
+
+test('a link to a section opens Overview at that section', async () => {
+  window.location.hash = '#models'
+  render(<App />)
+  await screen.findByText(/sample scan couldn’t be loaded/)
+  expect(scrollIntoView.mock.contexts).toEqual([document.getElementById('models')])
+})
+
+test('the page bar marks the section being read', async () => {
+  render(<App />)
+  await screen.findByText(/sample scan couldn’t be loaded/)
+  const link = screen.getByRole('link', { name: 'The data' })
+  const target = document.getElementById('data')
+  if (!target) {
+    throw new Error('no data section')
+  }
+
+  act(() => sectionsMoved([{ target, isIntersecting: true }]))
+  expect(link.getAttribute('aria-current')).toBe('location')
+
+  act(() => sectionsMoved([{ target, isIntersecting: false }]))
+  expect(link.getAttribute('aria-current')).toBeNull()
+})
+
+test('planned test counts are 20% per type and hospital, and sample scores say so', async () => {
+  render(<App />)
+  await screen.findByText(/sample scan couldn’t be loaded/)
+  const cells = screen.getAllByRole('cell').map((cell) => cell.textContent)
+  expect(cells).toEqual(['75', '73', '148', '18', '16', '34', '3', '13', '16'])
+  expect(screen.getByText(/Made-up numbers/)).toBeTruthy()
+})

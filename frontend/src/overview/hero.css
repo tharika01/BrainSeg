@@ -1,0 +1,126 @@
+/* The hero is film: black in both themes, like the scans. */
+.hero {
+  background: var(--film);
+  color: var(--film-ink);
+}
+
+.hero .wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 12px;
+  min-height: min(680px, 86vh);
+}
+
+.hero :focus-visible {
+  outline-color: var(--film-ink);
+}
+
+.hero h1 {
+  margin: 0;
+}
+
+.hero p {
+  max-width: 44ch;
+  margin: 16px 0 0;
+  color: var(--film-mute);
+}
+
+.hero .button {
+  margin-top: 24px;
+  background: var(--film-accent);
+  border-color: var(--film-accent);
+  color: var(--on-film-accent);
+}
+
+.stages {
+  margin: 32px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stages button {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 0;
+  border: 0;
+  border-top: 1px solid var(--film-line);
+  background: none;
+  color: var(--film-mute);
+  text-align: left;
+  cursor: pointer;
+}
+
+.stages button[aria-pressed='true'] {
+  color: var(--film-ink);
+}
+
+.stages span {
+  display: block;
+  color: var(--film-mute);
+  font-size: 14px;
+}
+
+.brain {
+  display: block;
+  width: 100%;
+  height: min(640px, 80vh);
+  cursor: grab;
+  /* Sideways drags turn the brain; up and down still scrolls the page on a phone. */
+  touch-action: pan-y;
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 90%, transparent);
+}
+
+.brain:active {
+  cursor: grabbing;
+}
+
+/* The fade at the sides would hide an outline, so focus brings the edges back. */
+.brain:focus-visible {
+  outline-offset: -3px;
+  mask-image: none;
+}
+
+.no-brain {
+  display: grid;
+  place-items: center;
+  min-height: min(640px, 80vh);
+  padding: 20px;
+  color: var(--film-mute);
+  text-align: center;
+}
+
+.cut {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--film-mute);
+  font-size: 14px;
+}
+
+.cut input {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  accent-color: var(--film-ink);
+}
+
+.hero .film-note {
+  max-width: none;
+  margin: 4px 0 20px;
+  font-size: 14px;
+}
+
+@media (max-width: 960px) {
+  .hero .wrap {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 32px;
+  }
+
+  .brain,
+  .no-brain {
+    height: 420px;
+    min-height: 0;
+  }
+}
