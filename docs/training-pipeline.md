@@ -1,0 +1,75 @@
+# Training pipeline
+
+How BrainSeg's models are trained and tested. This is the agreed design; it is not built yet.
+
+## Labels
+
+One row per patient records the type label, the reason, any flags and the hospital's original values. The hospital files are never changed. The rule is in [ADR 0001](adr/0001-type-labels-need-tested-genes.md).
+
+| Type | UCSF | UTSW | Total |
+|---|---|---|---|
+| Glioblastoma | 368 | 364 | 732 |
+| Astrocytoma | 84 | 77 | 161 |
+| Oligodendroglioma | 13 | 63 | 76 |
+| **Labelled** | **465** | **504** | **969** |
+| Unlabelled | 30 | 121 | 151 |
+
+Flagged labels: UTSW glioblastomas under 55 whose IDH was checked only by tissue stain (43), and UCSF oligodendrogliomas marked "relative co-deletion" (4). One UTSW patient whose two hospital tables disagree on 1p/19q is unlabelled.
+
+## Scans
+
+UTSW supplies two skull-stripped versions of each scan. We keep a voxel if either version kept it, because each tool cut away more than 5% of the tumor in about 50 of the 362 hand-outlined patients. Combined, that falls to 10. See [experiment 002](../experiments/002-utsw-skull-removal/results.md).
+
+## Split
+
+The final test set is 20% of each type from each hospital, chosen by patient and opened once for each release. The other 80%, the development set, uses five-fold cross-validation: five rounds, each holding back a different fifth for checking. A single validation set would hold only about 12 oligodendrogliomas.
+
+## Outlines
+
+Classifiers use the whole-tumor outline from MONAI's pretrained model, in training and testing alike. See [ADR 0002](adr/0002-classifiers-use-monai-whole-tumor-outline.md).
+
+Patients with a poor outline stay in, because the app will meet poor outlines too. An empty outline cannot train a classifier, and counts as a missed tumor in the final test.
+
+## Models
+
+Two kinds of model learn from the same patients and folds. See [ADR 0003](adr/0003-compare-radiomics-with-two-networks.md).
+
+```mermaid
+flowchart LR
+    S[Four scans] --> O[MONAI outline]
+    S --> R[Radiomics measurements]
+    O --> R
+    S --> C[144 mm cube]
+    O --> C
+    R --> L[Logistic regression]
+    C --> N[ResNet-18 or DenseNet-121]
+```
+
+Full training runs on the M4 Max first. The same code runs on the RTX 5090.
+
+## Choosing a model
+
+The winner has the highest balanced accuracy: the share found correctly for each type, averaged over the three. Always answering glioblastoma scores 33%, compared with about 75% on plain accuracy.
+
+## Hospital check
+
+Most oligodendrogliomas come from UTSW, so a model could learn to recognise the hospital instead of the tumor. Within the development set, we train on each hospital alone and test on the other. A large drop is a warning. Training on UCSF alone is the weaker check, because it has only about 10 oligodendrogliomas to learn from.
+
+## Uncertain
+
+A type is named only when radiomics and the better network agree and both are confident enough. The cutoff comes from held-back answers. See [ADR 0004](adr/0004-say-uncertain-when-evidence-is-weak.md).
+
+## Experiments, releases and the final test
+
+Every experiment is saved in MLflow, good or bad. The final test reports the share found for each type, how often the result is "Uncertain", each hospital separately, and a likely range for every score. See [ADR 0005](adr/0005-track-every-experiment-and-test-each-release-once.md).
+
+## Build order
+
+Each step is its own pull request. It passes the checks in its decision record and in the [verification guide](../.agents/skills/verify-brainseg/models.md), and adds their commands to that guide.
+
+1. **Labels and split:** the label table, the final test set and the five folds. The website's patient counts are corrected to match.
+2. **Outlines:** combine the UTSW scans, prepare every scan and run MONAI's model on all 1,120 patients.
+3. **Tracking and radiomics:** MLflow, the measurements and the first classifier.
+4. **Networks:** ResNet-18 and DenseNet-121 through all five folds, then the hospital check.
+5. **Uncertain:** the confidence adjustment, the cutoff and the rule that gives one result.
+6. **First release:** assemble it, open the final test and publish the result.

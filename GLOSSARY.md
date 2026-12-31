@@ -1,0 +1,76 @@
+# BrainSeg
+
+The words BrainSeg uses for brain scans, tumor types and the evidence behind each result.
+
+## Language
+
+### Tumor
+
+**Type**:
+The kind of tumor: glioblastoma, astrocytoma or oligodendroglioma, defined by the IDH and 1p/19q gene tests.
+_Avoid_: Class, diagnosis, subtype
+
+**Whole tumor**:
+Everything the tumor affects on the scan: dead core, active tumor and swelling together.
+_Avoid_: Lesion, mask
+
+**Region**:
+One of the three parts of the whole tumor: dead core, active tumor or swelling.
+_Avoid_: Label, sub-region
+
+**Outline**:
+The set of points on a scan marked as tumor, drawn by a model or by a hospital.
+_Avoid_: Mask, segmentation
+
+### Results
+
+**Uncertain**:
+The result given when the evidence does not support naming one type.
+_Avoid_: Unknown, other
+
+**No tumor region detected**:
+The result given when the outline is empty. It does not mean the patient is healthy.
+_Avoid_: Healthy, clear, normal
+
+### Evidence
+
+**Type label**:
+The type we accept as true for a patient, decided by our rules rather than copied from the hospital.
+_Avoid_: Ground truth, diagnosis
+
+**Unlabelled patient**:
+A patient whose gene tests do not settle one type.
+_Avoid_: Uncertain (that is a result), excluded
+
+**Flagged label**:
+A type label we use while recording a known weakness in its evidence.
+
+**Final test set**:
+The patients locked away while models are developed, and used once for each release.
+_Avoid_: Validation set, holdout
+
+**Development set**:
+Every labelled patient outside the final test set, used to train and compare models.
+_Avoid_: Training set (that is only part of it)
+
+**Held-back answer**:
+A model's answer for a development patient it never trained on.
+_Avoid_: Validation prediction
+
+### Versions
+
+**Experiment**:
+One numbered question we tested, written up whether it worked or not.
+_Avoid_: Trial, attempt
+
+**Run**:
+One training of one model with one set of settings. An experiment can have many.
+_Avoid_: Experiment (that is the question the runs answer)
+
+**Release**:
+One numbered set of all the models and settings behind a result, tested together.
+_Avoid_: Model version, build
+
+**In use**:
+The mark on the one release the app takes its results from.
+_Avoid_: Production, live, champion
