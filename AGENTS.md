@@ -17,6 +17,14 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 - **Patient data stays local.** Scans, weights and patient tables live in `data/`, outside Git, logs and third-party services.
 - **Runs on both machines.** Model code picks its device at runtime: CUDA, then Apple MPS, then CPU.
 
+## Making a change
+
+1. Branch from an up-to-date `main`, which accepts changes only through pull requests.
+2. Write the change with its tests: unit tests for logic, integration tests for API endpoints, storage and the pipeline. Every behaviour the change adds or alters has a test that fails without it.
+3. Run `make format`, then `make check`.
+4. Commit in sensible groups with Conventional Commit messages (`feat(backend): ...`), and open a pull request whose title and description say what changed, why, and how it was tested.
+5. Merge once the Backend and Frontend checks are green, with a rebase merge so the commits stay separate.
+
 ## Conventions
 
 - Python dependencies go through `uv add` in `backend/`; frontend ones through `pnpm add` in `frontend/`.
