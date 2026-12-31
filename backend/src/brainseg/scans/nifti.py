@@ -15,4 +15,4 @@ def load_image(path: Path) -> Any:  # noqa: ANN401 (nibabel does not say what it
 
 def save_image(values: npt.NDArray[Any], affine: npt.NDArray[np.float64], path: Path) -> None:
     """Save values with their position in the head."""
-    nib.save(nib.Nifti1Image(values, affine), path)  # type: ignore[no-untyped-call]
+    nib.save(nib.Nifti1Image(values, affine), path)

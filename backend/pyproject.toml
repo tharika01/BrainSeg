@@ -73,10 +73,12 @@ strict = true
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "possibly-undefined", "redundant-expr", "truthy-bool"]
 files = ["src", "tests"]
+# These libraries leave some of their functions untyped.
+untyped_calls_exclude = ["nibabel", "torch"]
 
 [[tool.mypy.overrides]]
 # These libraries ship no type information.
-module = ["joblib.*", "radiomics.*", "sklearn.*"]
+module = ["joblib.*", "radiomics.*", "scipy.*", "sklearn.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

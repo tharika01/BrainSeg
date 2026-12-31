@@ -1,4 +1,4 @@
-.PHONY: setup dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes mlflow backup
+.PHONY: setup dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -57,6 +57,18 @@ verify-runs: ## Recount every saved run's scores with separate code
 
 review-mistakes: ## Draw the most confident mistakes, for a person to look at
 	cd backend && uv run python -m brainseg.classify.scoring.mistakes
+
+cubes: ## Cut the cube around every development patient's tumor
+	cd backend && uv run python -m brainseg.classify.networks.cubes
+
+train-networks: ## Train both networks through all five folds (many hours; safe to stop and restart)
+	cd backend && uv run python -m brainseg.classify.networks.train
+
+hospital-check: ## Train on one hospital and test on the other
+	cd backend && uv run python -m brainseg.classify.networks.hospital_check
+
+verify-networks: ## Check that each network can learn, before spending hours on it
+	cd backend && uv run python -m brainseg.classify.networks.verify
 
 mlflow: ## Browse every saved run at http://localhost:5711
 	cd backend && MLFLOW_DISABLE_TELEMETRY=true uv run mlflow ui --port 5711 --backend-store-uri sqlite:///../data/mlflow/mlflow.db
