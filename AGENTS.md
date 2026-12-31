@@ -7,6 +7,8 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 ## Where to look
 
 - [.agents/skills/scan-data/SKILL.md](.agents/skills/scan-data/SKILL.md): label, split and file rules. Read it before any code touches scans, labels, training or metrics.
+- [.agents/skills/verify-brainseg/SKILL.md](.agents/skills/verify-brainseg/SKILL.md): how to prove the app, data and models work. Follow it before calling a change to any of them done.
+- [experiments/README.md](experiments/README.md): every question we tested and what we found. Read it before trying something new. Each new experiment gets its own numbered folder there.
 - `sandbox/prototype/index.html`: the approved look and flow, when present (it is not in Git). Match how it looks and behaves; write the code fresh.
 
 ## Rules
@@ -33,6 +35,7 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 - When code hits a lint limit, split it into smaller named pieces. Silence a rule only where it is wrong for that line, naming the rule and the reason beside it.
 - Colors come from `frontend/src/tokens.css`. Every screen works in light and dark; scans sit on `--film` black in both.
 - On-screen text is plain English for someone with no medical training. Use these names: Check scans, Find tumor, Identify type, Explain; Dead core, Active tumor, Swelling.
+- Every ADR in `docs/adr/` has these sections: Problem, Decision (including what we will build), Alternatives considered (and why not), How we will verify it, Consequences.
 - Design each component with the owner before building it. Once they agree, document it in `docs/`, in the same change that builds it.
 
 ## Gotchas
