@@ -16,13 +16,56 @@ build-backend = "uv_build"
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# Preview rules run only when named in full, as PLR1702 (nesting depth) is.
+preview = true
+explicit-preview-rules = true
+select = [
+    # Likely bugs
+    "E", "W", "F", "B", "A", "ARG", "ASYNC", "BLE", "DTZ", "FAST", "PGH", "PL", "RET", "RUF", "TRY",
+    # Security
+    "S",
+    # Simple, consistent code
+    "ANN", "C4", "C90", "FBT", "I", "ICN", "N", "NPY", "PERF", "PIE", "PT", "PTH", "SIM", "SLF", "TID", "UP",
+    # Logging instead of print
+    "G", "LOG", "T10", "T20",
+    # Short docstrings, no commented-out code, and every TODO links to an issue
+    "D", "ERA", "TD",
+    # Nesting depth
+    "PLR1702",
+]
+ignore = [
+    "D100", "D104", "D105", "D107", # File, package, magic method and __init__ docstrings are optional
+    "TD002",                        # The linked issue says who owns a TODO
+    "TRY003",                       # Error messages may be written where they are raised
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests use assert and plain numbers, and their names say what they check.
+"tests/**" = ["D", "PLR2004", "S101"]
+
+# Keep these limits equal to the ones in frontend/.oxlintrc.json.
+[tool.ruff.lint.mccabe]
+max-complexity = 8
+
+[tool.ruff.lint.pylint]
+max-args = 5
+max-branches = 8
+max-nested-blocks = 3
+max-returns = 4
+max-statements = 30
+
+[tool.ruff.lint.pydocstyle]
+convention = "pep257"
 
 [tool.mypy]
 strict = true
+warn_unreachable = true
+enable_error_code = ["ignore-without-code", "possibly-undefined", "redundant-expr", "truthy-bool"]
 files = ["src", "tests"]
 
 [tool.pytest.ini_options]
+addopts = ["--strict-markers", "--strict-config"]
+filterwarnings = ["error"]
 testpaths = ["tests"]
 pythonpath = ["src"]
 
