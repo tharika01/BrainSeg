@@ -9,7 +9,10 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-  font: 400 16px/1.55 'Geologica Variable', system-ui, sans-serif;
+  font:
+    400 16px/1.55 'Geologica Variable',
+    system-ui,
+    sans-serif;
 }
 
 button {
