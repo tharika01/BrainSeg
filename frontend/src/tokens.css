@@ -1,0 +1,29 @@
+/* Cobalt: the one place colors are defined. Components use the variables. */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#ffffff, #15171c);
+  --ink: light-dark(#15171c, #f1f2f4);
+  --mute: light-dark(#5a5f6b, #a9aeba);
+  --line: light-dark(#d9dce2, #343842);
+  --soft: light-dark(#f3f4f6, #20232a);
+  --accent: light-dark(#1b3fa8, #9db4ff);
+  --on-accent: light-dark(#ffffff, #101a3a);
+  --danger: light-dark(#b3261e, #ff9d92);
+
+  /* Scans always sit on black, in both themes. */
+  --film: #000000;
+
+  /* Tumor regions: the same in both themes, everywhere they appear. */
+  --region-core: #e5533d;
+  --region-active: #f5b82e;
+  --region-swelling: #35a58e;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
