@@ -2,7 +2,7 @@
 
 Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A student project held to production standards, whose owner is learning computer vision along the way: explain ML choices in plain words.
 
-`make check` is the gate: work is done when it passes. `make dev` runs the API and website together.
+`make check` is the gate: work is done when it passes. GitHub runs the same checks on every pull request to `main`. `make format` fixes what can be fixed automatically. `make dev` runs the API and website together.
 
 ## Where to look
 
@@ -20,6 +20,8 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 ## Conventions
 
 - Python dependencies go through `uv add` in `backend/`; frontend ones through `pnpm add` in `frontend/`.
+- Comments are short and say why: the reason, the unit, the medical or ML idea a newcomer would miss. Clear names say what the code does. Every public Python function and class has a one-line docstring.
+- When code hits a lint limit, split it into smaller named pieces. Silence a rule only where it is wrong for that line, naming the rule and the reason beside it.
 - Colors come from `frontend/src/tokens.css`. Every screen works in light and dark; scans sit on `--film` black in both.
 - On-screen text is plain English for someone with no medical training. Use these names: Check scans, Find tumor, Identify type, Explain; Dead core, Active tumor, Swelling.
 - Design each component with the owner before building it. Once they agree, document it in `docs/`, in the same change that builds it.
