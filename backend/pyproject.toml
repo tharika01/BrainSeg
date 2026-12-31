@@ -1,0 +1,35 @@
+[project]
+name = "brainseg"
+version = "0.1.0"
+description = "BrainSeg API, analysis pipeline and model training"
+# Capped at 3.12 so the PyTorch and MONAI versions we need later will install.
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi[standard]>=0.170.8",
+]
+
+[build-system]
+requires = ["uv_build>=0.11.8,<0.12.0"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
