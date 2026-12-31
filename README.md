@@ -16,12 +16,12 @@ The answer is one of glioblastoma (IDH-wildtype), astrocytoma (IDH-mutant), olig
 
 ## Status
 
-Early setup. The website has its [Overview page](docs/overview-page.md) and the API starts. Cases and the analysis aren't built, and no model is trained yet.
+Early setup. The website has its [Overview page](docs/overview-page.md) and the API starts. The type labels and the final test split are built. Cases and the analysis aren't, and no model is trained yet.
 
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) 24 and [pnpm](https://pnpm.io/).
-̌
+
 ```bash
 make setup
 ```

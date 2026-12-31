@@ -1,10 +1,10 @@
 # Training pipeline
 
-How BrainSeg's models are trained and tested. This is the agreed design; it is not built yet.
+How BrainSeg's models are trained and tested. This is the agreed design, built one step at a time: the [build order](#build-order) says what exists.
 
 ## Labels
 
-One row per patient records the type label, the reason, any flags and the hospital's original values. The hospital files are never changed. The rule is in [ADR 0001](adr/0001-type-labels-need-tested-genes.md).
+One row per patient records the type label, the reason, any flags and the hospital's original values. The hospital files are never changed. `make labels` writes the table to `data/derived/patients.csv`, and `make verify-data` checks it. The rule is in [ADR 0001](adr/0001-type-labels-need-tested-genes.md).
 
 | Type | UCSF | UTSW | Total |
 |---|---|---|---|
@@ -22,7 +22,7 @@ UTSW supplies two skull-stripped versions of each scan. We keep a voxel if eithe
 
 ## Split
 
-The final test set is 20% of each type from each hospital, chosen by patient and opened once for each release. The other 80%, the development set, uses five-fold cross-validation: five rounds, each holding back a different fifth for checking. A single validation set would hold only about 12 oligodendrogliomas.
+The final test set is 20% of each type from each hospital, 195 patients in all, chosen by patient and opened once for each release. Once written, it cannot be changed by rebuilding the table. The other 774 patients, the development set, uses five-fold cross-validation: five rounds, each holding back a different fifth for checking. A single validation set would hold only about 12 oligodendrogliomas.
 
 ## Outlines
 
@@ -67,7 +67,7 @@ Every experiment is saved in MLflow, good or bad. The final test reports the sha
 
 Each step is its own pull request. It passes the checks in its decision record and in the [verification guide](../.agents/skills/verify-brainseg/models.md), and adds their commands to that guide.
 
-1. **Labels and split:** the label table, the final test set and the five folds. The website's patient counts are corrected to match.
+1. **Labels and split (built):** the label table, the final test set and the five folds. The website's patient counts are corrected to match.
 2. **Outlines:** combine the UTSW scans, prepare every scan and run MONAI's model on all 1,120 patients.
 3. **Tracking and radiomics:** MLflow, the measurements and the first classifier.
 4. **Networks:** ResNet-18 and DenseNet-121 through all five folds, then the hospital check.

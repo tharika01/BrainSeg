@@ -35,4 +35,3 @@ Explains BrainSeg to someone with no medical training, using one sample scan. Ho
 - The picture says "Loading" for a moment. Wait for it before judging.
 - A hidden browser pane may not draw the 3D brain. Show the pane first.
 - With reduced motion on, views change at once instead of gliding. That is intended.
-- Known mismatch, found 2026-12-31: The data still shows counts from before the label rules were agreed (374 UCSF glioblastomas, now 368). Step 1 of the build order corrects it.
