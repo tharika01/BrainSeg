@@ -29,3 +29,16 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 - `ModuleNotFoundError: No module named 'brainseg'` on macOS: `backend/.venv` picked up the hidden file flag, and Python skips hidden `.pth` files. `make` targets and pytest already work around it. For any other `uv run python` command, set `PYTHONPATH=src` from `backend/`.
 - The website uses port 5710 and the API 8710, both fixed, because the usual defaults collide with other local projects.
 
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels, unchanged. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the root. See `docs/agents/domain.md`.
