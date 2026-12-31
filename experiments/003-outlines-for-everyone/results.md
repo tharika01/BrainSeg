@@ -30,11 +30,13 @@ Scan order: over five UCSF glioblastomas, active-tumor overlap averaged 0.86 in 
 ## What went wrong
 
 - We expected software-only outlines to agree better with ours. Their median is no different, and more of them score under 0.5: 22 of 263 (8%), compared with 13 of 362 (4%) checked by hand at the same hospital. Nobody corrected those outlines, so a low score there may be the hospital's error, ours or both.
+- **Most poor scores come from ours being much larger.** In 48 of the 54, our outline is more than twice the size of the hospital's. Nine patients have almost no overlap. The hospital marked under 2 ml in all nine and nothing at all in three, while ours covers 15 to 69 ml. Six of the nine have software-only hospital outlines.
+- **It is not a flipped scan.** Mirroring the hospital's outline in any direction gave no overlap for those nine either.
 - Unlabelled patients did worst, with 16 of 151 (11%) under 0.5. They do not train or test a classifier.
 
 ## What it does not show
 
-- Why the 54 poor outlines failed. The scores alone cannot say.
+- Which side is right when they disagree. On the review sheet, some of ours follow a clear bright area the hospital left unmarked, and others are scattered patches on both sides of the brain. Only an expert could judge them.
 - UCSF's outlines began as the output of models trained on BraTS, which may favor this model.
 - 13 UCSF oligodendrogliomas are too few to compare with the other groups.
 - Whether poorer outlines make the type harder to name. That needs the classifiers.
