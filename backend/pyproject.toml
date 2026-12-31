@@ -6,6 +6,11 @@ description = "BrainSeg API, analysis pipeline and model training"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi[standard]>=0.170.8",
+    "monai==1.6.2",
+    "nibabel==5.5.0",
+    "numpy>=2.6.0",
+    "pillow>=13.0.0",
+    "torch==2.15.0",
 ]
 
 [build-system]

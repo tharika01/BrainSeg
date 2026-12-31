@@ -1,4 +1,4 @@
-.PHONY: setup dev api web check check-backend check-frontend format labels verify-data
+.PHONY: setup dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -36,3 +36,9 @@ labels: ## Build the label table and the split from the hospitals' tables
 
 verify-data: ## Check the label table, the split and that the hospital files are unchanged
 	cd backend && uv run python -m brainseg.patients.verify
+
+outlines: ## Outline the tumor for every patient (about 30 minutes; safe to stop and restart)
+	cd backend && uv run python -m brainseg.scans.outline_everyone
+
+verify-outlines: ## Compare every outline with the hospital's and draw some to look at
+	cd backend && uv run python -m brainseg.scans.verify
