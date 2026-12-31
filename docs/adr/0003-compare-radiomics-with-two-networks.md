@@ -39,4 +39,4 @@ Each network sees a 144 mm cube centered on the tumor, at 1.5 mm per voxel, hold
 
 - Five folds take about 10 hours per network on the M4 Max, estimated from a short speed test that left out loading time.
 - About 1.4% of tumors are longer than the cube and lose a little at the edges.
-- PyRadiomics' latest release has no ready-made build for Python 3.12. We expect to pin a newer version from its repository, which is not tested yet.
+- PyRadiomics' latest release has no ready-made build for Python 3.12. We build a pinned newer version from its repository instead.

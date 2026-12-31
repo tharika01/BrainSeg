@@ -7,6 +7,7 @@ One folder for each question we tested, including the ones that didn't work.
 | [001](001-monai-outline-check/experiment.md) | Can we trust MONAI's tumor outline? | The whole tumor, yes. Its inner regions, no. | [Finished](001-monai-outline-check/results.md) |
 | [002](002-utsw-skull-removal/experiment.md) | Which UTSW skull-removal version should we use? | Both, combined. | [Finished](002-utsw-skull-removal/results.md) |
 | [003](003-outlines-for-everyone/experiment.md) | Does MONAI's outline hold for every patient? | Yes for most. About 1 in 20 is poor. | [Finished](003-outlines-for-everyone/results.md) |
+| [004](004-radiomics-first-model/experiment.md) | How well do tumor measurements name the type? | 69% balanced accuracy. Weak on oligodendroglioma. | [Finished](004-radiomics-first-model/results.md) |
 
 ## What's in a folder
 
@@ -18,7 +19,7 @@ One folder for each question we tested, including the ones that didn't work.
 
 ## Add an experiment
 
-1. Copy `_template/` to the next number and a short name, such as `003-radiomics-first-model`.
+1. Copy `_template/` to the next number and a short name, such as `005-two-networks`.
 2. Fill in `experiment.md` before running anything.
 3. Run it. If it trains models, put the MLflow run numbers in `experiment.md`.
 4. Write `results.md`, whatever the result, and add a row to the table above.
