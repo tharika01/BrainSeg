@@ -6,6 +6,7 @@ One folder for each question we tested, including the ones that didn't work.
 |---|---|---|---|
 | [001](001-monai-outline-check/experiment.md) | Can we trust MONAI's tumor outline? | The whole tumor, yes. Its inner regions, no. | [Finished](001-monai-outline-check/results.md) |
 | [002](002-utsw-skull-removal/experiment.md) | Which UTSW skull-removal version should we use? | Both, combined. | [Finished](002-utsw-skull-removal/results.md) |
+| [003](003-outlines-for-everyone/experiment.md) | Does MONAI's outline hold for every patient? | Yes for most. About 1 in 20 is poor. | [Finished](003-outlines-for-everyone/results.md) |
 
 ## What's in a folder
 
