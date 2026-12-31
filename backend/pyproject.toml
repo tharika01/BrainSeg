@@ -6,10 +6,14 @@ description = "BrainSeg API, analysis pipeline and model training"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi[standard]>=0.170.8",
+    "joblib>=1.6.0",
+    "mlflow>=3.19.0",
     "monai==1.6.2",
     "nibabel==5.5.0",
     "numpy>=2.6.0",
     "pillow>=13.0.0",
+    "pyradiomics",
+    "scikit-learn>=1.10.0",
     "torch==2.15.0",
 ]
 
@@ -70,11 +74,19 @@ warn_unreachable = true
 enable_error_code = ["ignore-without-code", "possibly-undefined", "redundant-expr", "truthy-bool"]
 files = ["src", "tests"]
 
+[[tool.mypy.overrides]]
+# These libraries ship no type information.
+module = ["joblib.*", "radiomics.*", "sklearn.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 addopts = ["--strict-markers", "--strict-config"]
 filterwarnings = ["error"]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.uv.sources]
+pyradiomics = { git = "https://github.com/AIM-Harvard/pyradiomics", rev = "8ed579383b44806651c463d5e691f3b2b57522ab" }
 
 [dependency-groups]
 dev = [
