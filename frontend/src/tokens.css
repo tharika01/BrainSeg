@@ -13,6 +13,13 @@
 
   /* Scans always sit on black, in both themes. */
   --film: #000000;
+  --film-ink: #f1f2f4;
+  --film-mute: #c3c7d0;
+  --film-line: #ffffff33;
+
+  /* The main button on black, where --accent would be too dark or too pale. */
+  --film-accent: #2f59d9;
+  --on-film-accent: #ffffff;
 
   /* Tumor regions: the same in both themes, everywhere they appear. */
   --region-core: #e5533d;
