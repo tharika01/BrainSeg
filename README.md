@@ -1,0 +1,59 @@
+# BrainSeg
+
+BrainSeg reads a brain MRI, outlines the tumor, suggests which of three glioma types it is, and explains the result in plain language. It is a student project for learning and demonstration. **It is not a medical device and must not be used for diagnosis.**
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Four MRI scans<br/>T1, T1 contrast, T2, FLAIR"] --> B["Check<br/>all four line up"]
+    B --> C["Find tumor<br/>U-Net outlines it"]
+    C --> D["Identify type<br/>ResNet and DenseNet"]
+    D --> E["Explain<br/>plain sentences"]
+```
+
+The answer is one of glioblastoma (IDH-wildtype), astrocytoma (IDH-mutant), oligodendroglioma, or **uncertain** when the models disagree or aren't confident.
+
+## Status
+
+Early setup. The API and website start and talk to each other. No analysis is built and no model is trained yet.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) 24 and [pnpm](https://pnpm.io/).
+̌
+```bash
+make setup
+```
+
+```bash
+make dev
+```
+
+Then open http://localhost:5710. The API's own documentation is at http://localhost:8710/docs.
+
+Before committing, run every check:
+
+```bash
+make check
+```
+
+## What's where
+
+| Path | What it holds |
+|---|---|
+| `backend/` | Python: the API, the analysis pipeline and model training |
+| `frontend/` | The website, in React and TypeScript |
+| `docs/` | How each part works and why, written as we build it |
+| `AGENTS.md`, `.agents/` | Instructions for coding agents such as Claude Code and Codex |
+| `data/` | Datasets on your own machine. Never in Git |
+| `sandbox/` | Throwaway experiments. Never in Git |
+
+## Data
+
+Training uses two public datasets, both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+
+- [UCSF-PDGM](https://doi.org/10.7937/tcia.bdgf-8v37), from the University of California, San Francisco
+- [UTSW-Glioma](https://doi.org/10.7937/dfae-1b86), from UT Southwestern Medical Center
+
+Both are published by [The Cancer Imaging Archive](https://www.cancerimagingarchive.net/). Never try to identify a patient from them.

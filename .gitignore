@@ -1,0 +1,41 @@
+# Throwaway experiments, including the UI prototype
+/sandbox/
+
+# Medical scans, datasets and trained models never go in Git
+/data/
+*.nii
+*.nii.gz
+*.dcm
+*.npz
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+mlruns/
+mlartifacts/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Frontend
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Editors, system and personal agent settings
+.DS_Store
+.idea/
+.vscode/
+.claude/*
+!.claude/skills
+*.log
