@@ -26,7 +26,7 @@ The final test set is 20% of each type from each hospital, 195 patients in all, 
 
 ## Outlines
 
-Classifiers use the whole-tumor outline from MONAI's pretrained model, in training and testing alike. See [ADR 0002](adr/0002-classifiers-use-monai-whole-tumor-outline.md).
+Classifiers use the whole-tumor outline from MONAI's pretrained model, in training and testing alike. `make outlines` draws one for every patient, and can be stopped and restarted. `make verify-outlines` compares them with the hospitals' own. See [ADR 0002](adr/0002-classifiers-use-monai-whole-tumor-outline.md).
 
 Patients with a poor outline stay in, because the app will meet poor outlines too. An empty outline cannot train a classifier, and counts as a missed tumor in the final test.
 
@@ -68,7 +68,7 @@ Every experiment is saved in MLflow, good or bad. The final test reports the sha
 Each step is its own pull request. It passes the checks in its decision record and in the [verification guide](../.agents/skills/verify-brainseg/models.md), and adds their commands to that guide.
 
 1. **Labels and split (built):** the label table, the final test set and the five folds. The website's patient counts are corrected to match.
-2. **Outlines:** combine the UTSW scans, prepare every scan and run MONAI's model on all 1,120 patients.
+2. **Outlines (built):** combine the UTSW scans, prepare every scan and run MONAI's model on all 1,120 patients.
 3. **Tracking and radiomics:** MLflow, the measurements and the first classifier.
 4. **Networks:** ResNet-18 and DenseNet-121 through all five folds, then the hospital check.
 5. **Uncertain:** the confidence adjustment, the cutoff and the rule that gives one result.

@@ -11,8 +11,8 @@ The pipeline is built one step at a time. The pull request that builds a step ad
 | Label counts | They match `docs/adr/0001-type-labels-need-tested-genes.md` exactly | `make verify-data` |
 | No shared patients | No patient is in two folds, or in both the development and final test sets | `make verify-data` |
 | Raw files untouched | Their checksums match the first record in `data/derived/` | `make verify-data` |
-| Scan order | Swapping T1 and T1 contrast makes the check fail | Step 2 |
-| Look at it | A person views about 12 prepared patients with outlines drawn on, including the worst overlaps | Step 2 |
+| Scan order | Swapping T1 and T1 contrast makes the check fail | `make verify-outlines` |
+| Look at it | A person views about 12 prepared patients with outlines drawn on, including the worst overlaps | `make verify-outlines`, then open `data/derived/review/outlines.png` |
 
 ## Training
 
