@@ -38,6 +38,12 @@ Before committing, run every check:
 make check
 ```
 
+GitHub runs the same checks on every pull request to `main`. To fix formatting and simple problems automatically:
+
+```bash
+make format
+```
+
 ## What's where
 
 | Path | What it holds |
