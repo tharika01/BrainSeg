@@ -13,6 +13,8 @@ from brainseg.patients.split import Group
 from brainseg.patients.table import PatientRow
 
 TYPES = tuple(TumorType)
+# The balanced accuracy of a model that has learned nothing.
+GUESSING = 1 / len(TYPES)
 # Kept out of MLflow, because every row names a patient.
 ANSWERS = DATA / "derived" / "answers"
 

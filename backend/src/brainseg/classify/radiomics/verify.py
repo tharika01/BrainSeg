@@ -11,12 +11,11 @@ import numpy as np
 
 from brainseg.classify.radiomics.measure import read_measurements
 from brainseg.classify.radiomics.model import cross_validate, train_logistic
-from brainseg.classify.scoring.answers import Numbers, development_patients
+from brainseg.classify.scoring.answers import GUESSING, Numbers, development_patients
 from brainseg.classify.scoring.scores import balanced_accuracy
 from brainseg.patients.table import PatientRow, read_table
 
 SHUFFLES = 5
-GUESSING = 1 / 3
 # Five shuffles still vary by a few points through luck.
 LEEWAY = 0.06
 

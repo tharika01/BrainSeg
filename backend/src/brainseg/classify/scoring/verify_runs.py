@@ -10,11 +10,14 @@ import mlflow
 from mlflow.entities import Run
 from sklearn.metrics import balanced_accuracy_score, recall_score
 
-from brainseg.classify.scoring.answers import ANSWERS
-from brainseg.classify.scoring.tracking import RECORDS, use_records
+from brainseg.classify.scoring.answers import ANSWERS, GUESSING
+from brainseg.classify.scoring.tracking import (
+    CROSS_VALIDATION,
+    HOSPITAL_CHECK,
+    RECORDS,
+    use_records,
+)
 from brainseg.patients.table import LABEL_TABLE
-
-GUESSING = 1 / 3
 
 log = logging.getLogger(__name__)
 Row = dict[str, str]
@@ -68,15 +71,24 @@ def check_run(run: Run, table: list[Row], folder: Path = ANSWERS) -> list[str]:
     return patient_problems(answers, table) + score_problems(answers, metrics)
 
 
+def finished_runs(folder: Path = RECORDS) -> list[Run]:
+    """Return every finished run that saved answers to recount."""
+    use_records(folder)
+    return [
+        run
+        for kind in (CROSS_VALIDATION, HOSPITAL_CHECK)
+        for run in mlflow.search_runs(
+            search_all_experiments=True,
+            filter_string=f"attributes.status = 'FINISHED' and tags.kind = '{kind}'",
+            output_format="list",
+        )
+    ]
+
+
 def main() -> None:
     """Check every finished run, and fail if any score cannot be reproduced."""
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    use_records(RECORDS)
-    runs = mlflow.search_runs(
-        search_all_experiments=True,
-        filter_string="attributes.status = 'FINISHED' and tags.kind = 'cross-validation'",
-        output_format="list",
-    )
+    runs = finished_runs()
     table = read_rows(LABEL_TABLE)
     problems = [f"{run.info.run_name}: {p}" for run in runs for p in check_run(run, table)]
     if problems or not runs:

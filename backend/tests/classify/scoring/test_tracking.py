@@ -9,8 +9,14 @@ import pytest
 
 from brainseg.classify.radiomics.train import EXPERIMENT, train_and_record
 from brainseg.classify.scoring import tracking
-from brainseg.classify.scoring.verify_runs import check_run, patient_problems, score_problems
-from tests.classify.helpers import cohort, easy_measurements
+from brainseg.classify.scoring.answers import Answers, type_places
+from brainseg.classify.scoring.verify_runs import (
+    check_run,
+    finished_runs,
+    patient_problems,
+    score_problems,
+)
+from tests.classify.helpers import cohort, easy_measurements, sure_of
 
 
 @pytest.fixture(autouse=True)
@@ -67,6 +73,18 @@ def test_a_failed_run_is_kept_and_marked(tmp_path: Path) -> None:
 
     (run,) = mlflow.search_runs(experiment_names=["004"], output_format="list")
     assert run.info.status == "FAILED"
+
+
+def test_hospital_checks_are_recounted_too(tmp_path: Path) -> None:
+    patients = cohort()
+    answers = Answers(patients, sure_of(type_places(patients).tolist()))
+    for kind in (tracking.CROSS_VALIDATION, tracking.HOSPITAL_CHECK, "something else"):
+        with tracking.tracked_run("any", kind, {}, tmp_path) as run_id:
+            tracking.record_answers(answers, run_id, tmp_path, kind=kind)
+
+    found = {run.info.run_name for run in finished_runs(tmp_path)}
+
+    assert found == {tracking.CROSS_VALIDATION, tracking.HOSPITAL_CHECK}
 
 
 def test_recounting_notices_wrong_scores_and_wrong_patients() -> None:
