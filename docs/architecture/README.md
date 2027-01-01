@@ -4,7 +4,7 @@ How BrainSeg fits together.
 
 | Folder | Start here | Also inside |
 |---|---|---|
-| `frontend/` | [The user flow](frontend/README.md) through Cases | [Overview page](frontend/overview-page.md) |
+| `frontend/` | [The user flow](frontend/README.md) through Cases | [Wireframes](frontend/wireframes.md), [Overview page](frontend/overview-page.md) |
 | `backend/` | [The components](backend/README.md) behind Cases | [Training pipeline](backend/training-pipeline.md) |
 
 The Overview page exists and the models are being trained. **Cases and the analysis are designed here but not built yet.**
