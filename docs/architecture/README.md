@@ -1,31 +1,29 @@
 # Architecture
 
-How BrainSeg fits together. This is the design for Cases and the analysis. **Nothing described here is built yet.**
+How BrainSeg fits together.
 
-| Page | What it covers |
-|---|---|
-| [Frontend](frontend.md) | The user flow: what people see, and where each click leads |
-| [Backend](backend.md) | The components, and how a case moves through them |
+| Folder | Start here | Also inside |
+|---|---|---|
+| `frontend/` | [The user flow](frontend/README.md) through Cases | [Overview page](frontend/overview-page.md) |
+| `backend/` | [The components](backend/README.md) behind Cases | [Training pipeline](backend/training-pipeline.md) |
 
-Model training is separate: see [training pipeline](../training-pipeline.md).
+The Overview page exists and the models are being trained. **Cases and the analysis are designed here but not built yet.**
 
 ## The whole system
 
 ```mermaid
 flowchart LR
-    U([Person]) --> W[Website]
-    W -->|requests| A[API]
-    A -->|records and jobs| P[(Postgres)]
-    A -->|scan files| F[(File store)]
-    P -->|outline jobs| O[Outline worker]
-    P -->|type jobs| T[Type worker]
-    O --> P
-    O --> F
-    T --> P
-    T --> F
+    W[Website] <--> A[API] <--> S[(Storage)] <--> K[Workers]
 ```
 
-The API only does quick work. The models run in separate programs called workers, so a long analysis never holds up someone else's request.
+| Part | Its job |
+|---|---|
+| Website | What people see and click |
+| API | Answers the website quickly. It never runs a model |
+| Storage | Remembers everything: cases, scans, waiting jobs and results |
+| Workers | Separate programs that run the models |
+
+The API and the workers never talk directly. The API leaves a job in storage, and a worker picks it up. That is why a long analysis never holds up someone else's request.
 
 ## Case operations
 
