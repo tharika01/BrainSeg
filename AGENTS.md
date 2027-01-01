@@ -9,6 +9,7 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 - [.agents/skills/scan-data/SKILL.md](.agents/skills/scan-data/SKILL.md): label, split and file rules. Read it before any code touches scans, labels, training or metrics.
 - [.agents/skills/verify-brainseg/SKILL.md](.agents/skills/verify-brainseg/SKILL.md): how to prove the app, data and models work. Follow it before calling a change to any of them done.
 - [experiments/README.md](experiments/README.md): every question we tested and what we found. Read it before trying something new. Each new experiment gets its own numbered folder there.
+- [docs/architecture/README.md](docs/architecture/README.md): how the website, API, queues and workers fit together, and which case operations are designed. Read it before designing or building any part of Cases.
 - `sandbox/prototype/index.html`: the approved look and flow, when present (it is not in Git). Match how it looks and behaves; write the code fresh.
 
 ## Rules

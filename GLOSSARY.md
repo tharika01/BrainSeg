@@ -22,6 +22,24 @@ _Avoid_: Label, sub-region
 The set of points on a scan marked as tumor, drawn by a model or by a hospital.
 _Avoid_: Mask, segmentation
 
+### Cases
+
+**Case**:
+One patient's four scans from a single visit, with everything BrainSeg found in them. A later visit is a new case.
+_Avoid_: Patient, study, record
+
+**Draft**:
+A case whose scans can still be changed. Starting an analysis ends this.
+_Avoid_: Pending, open
+
+**Blank case**:
+A draft that has never been given a scan or a new name. Each person has at most one.
+_Avoid_: Empty case (a draft whose scans were removed is also empty)
+
+**Analysis**:
+One pass of a case through the steps, from checking the scans to explaining the result. A case can have several.
+_Avoid_: Run (that is training), job
+
 ### Results
 
 **Uncertain**:
@@ -65,7 +83,7 @@ _Avoid_: Trial, attempt
 
 **Run**:
 One training of one model with one set of settings. An experiment can have many.
-_Avoid_: Experiment (that is the question the runs answer)
+_Avoid_: Experiment (that is the question the runs answer), analysis (that is a case going through the app)
 
 **Release**:
 One numbered set of all the models and settings behind a result, tested together.
