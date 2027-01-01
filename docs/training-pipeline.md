@@ -47,6 +47,8 @@ flowchart LR
 
 `make radiomics` measures every development patient, and `make train-radiomics` trains the first classifier. Logistic regression is the bar for the networks: 69% balanced accuracy in [experiment 004](../experiments/004-radiomics-first-model/results.md).
 
+For the networks, `make cubes` cuts out the area around each tumor, `make verify-networks` checks in a few minutes that both can learn, and `make train-networks` trains them. Training takes many hours. After an interruption, run it again: finished folds are kept, and only the unfinished one starts over.
+
 Full training runs on the M4 Max first. The same code runs on the RTX 5090.
 
 ## Choosing a model
@@ -55,7 +57,7 @@ The winner has the highest balanced accuracy: the share found correctly for each
 
 ## Hospital check
 
-Most oligodendrogliomas come from UTSW, so a model could learn to recognise the hospital instead of the tumor. Within the development set, we train on each hospital alone and test on the other. A large drop is a warning. Training on UCSF alone is the weaker check, because it has only about 10 oligodendrogliomas to learn from.
+Most oligodendrogliomas come from UTSW, so a model could learn to recognise the hospital instead of the tumor. Within the development set, we train on each hospital alone and test on the other. A large drop is a warning. `make hospital-check` runs it for radiomics and both networks. Training on UCSF alone is the weaker check, because it has only about 10 oligodendrogliomas to learn from.
 
 ## Uncertain
 
