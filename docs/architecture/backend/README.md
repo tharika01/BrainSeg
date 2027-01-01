@@ -1,31 +1,13 @@
 # Backend: the components
 
-```mermaid
-flowchart TB
-    API["API<br/>checks requests, reads and saves"]
-    subgraph PG[Postgres]
-        REC["Records<br/>cases, scans, analyses, results"]
-        Q1[["Outline queue"]]
-        Q2[["Type queue"]]
-    end
-    FS[("File store<br/>scans, previews, outlines")]
-    OW["Outline worker<br/>checks scans, finds the tumor"]
-    TW["Type worker<br/>identifies the type, explains"]
-    REL["Release in use<br/>the trained models"]
+This is what happens after someone clicks Start analysis:
 
-    API --> REC
-    API -->|Start analysis| Q1
-    API --> FS
-    Q1 --> OW
-    OW -->|tumor found| Q2
-    Q2 --> TW
-    OW --> REC
-    TW --> REC
-    OW <--> FS
-    TW <--> FS
-    REL --> OW
-    REL --> TW
+```mermaid
+flowchart LR
+    A[API] --> Q1[[Outline queue]] --> O[Outline worker] --> Q2[[Type queue]] --> T[Type worker]
 ```
+
+Each part hands over to the next and is then free for other work. Everything they save goes to two places: **Postgres** for records and queues, and the **file store** for scans and pictures.
 
 | Component | Its job | What it never does |
 |---|---|---|
@@ -50,31 +32,28 @@ The database, API and website share these lists. Any other value is rejected.
 ## How a case's status changes
 
 ```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> draft: Create
-    draft --> analyzing: Start analysis
-    analyzing --> done: any result
-    analyzing --> failed: something broke
-    analyzing --> cancelled: Cancel
-    failed --> analyzing: Rerun analysis
-    cancelled --> analyzing: Rerun analysis
-    done --> analyzing: newer release
-    failed --> draft: change scans
-    cancelled --> draft: change scans
+flowchart LR
+    D[draft] -->|Start analysis| A[analyzing]
+    A -->|finished| E[done]
+    A -->|stopped| X[failed or cancelled]
 ```
+
+| From | What you can do next | New status |
+|---|---|---|
+| `failed` or `cancelled` | Rerun analysis | `analyzing` |
+| `failed` or `cancelled` | Change scans | `draft` |
+| `done` | Rerun analysis, when a newer release is in use | `analyzing` |
 
 Scans can change only in `draft`. The API enforces this, so a second tab can't change scans the models are reading.
 
 ## Records
 
 ```mermaid
-erDiagram
-    OWNER ||--o{ CASE : has
-    CASE ||--o{ SCAN : "holds, one per scan type"
-    CASE ||--o{ ANALYSIS : "has, one per start or rerun"
-    ANALYSIS ||--|{ STEP : "moves through"
-    ANALYSIS ||--o| RESULT : "ends in"
+flowchart LR
+    C[Case] --> S[Up to four scans]
+    C --> A[One analysis for each start or rerun]
+    A --> T[Four steps]
+    A --> R[One result]
 ```
 
 - **A case** is one patient's four scans from a single visit. It stores no patient details.
@@ -85,36 +64,36 @@ The columns are agreed operation by operation.
 
 ## Queues and workers
 
+**1. Starting is quick.** The person gets an answer before any model runs.
+
 ```mermaid
 sequenceDiagram
-    actor U as Person
     participant W as Website
     participant A as API
     participant P as Postgres
+    W->>A: Start analysis
+    A->>P: Save the status and the outline job
+    A-->>W: "analyzing"
+```
+
+**2. The workers do the slow part**, one after the other.
+
+```mermaid
+sequenceDiagram
+    participant P as Postgres
     participant O as Outline worker
     participant T as Type worker
-
-    U->>W: Start analysis
-    W->>A: Start
-    A->>P: Save "analyzing" and the outline job, together
-    A-->>W: "analyzing", straight away
-    P-->>O: New job
-    O->>P: Claim it
-    O->>O: Check scans and find the tumor
-    alt Tumor found
-        O->>P: Save the outline and the type job, together
-        P-->>T: New job
-        T->>P: Claim it
-        T->>T: Identify the type and explain it
-        T->>P: Save the result and "done", together
-    else No tumor region detected
-        O->>P: Save the result and "done", skip the other steps
-    end
-    loop While analyzing
-        W->>A: What is the status?
-        A-->>W: Current step
-    end
+    P->>O: Outline job
+    O->>P: Save the outline and the type job
+    P->>T: Type job
+    T->>P: Save the result and "done"
 ```
+
+If no tumor region is detected, the outline worker saves that result and "done" itself, and the type worker isn't needed.
+
+**3. Meanwhile, the website keeps asking** the API for the status, and shows each step as it finishes.
+
+What keeps this reliable:
 
 - **Waking a worker:** Postgres tells the workers as soon as a job is saved (`LISTEN/NOTIFY`). They also check every few seconds, in case they missed it.
 - **One job, one worker:** claiming a job locks it, and other workers skip it (`FOR UPDATE SKIP LOCKED`).

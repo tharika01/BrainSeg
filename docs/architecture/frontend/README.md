@@ -5,19 +5,15 @@ The website has two tabs, Overview and Cases. Everything about a case happens in
 ## From scans to a result
 
 ```mermaid
-flowchart TD
-    L[Cases list] -->|New case| D["Case page, Draft:<br/>add, replace or remove<br/>the four scans"]
-    L -->|Click a case| S{Its status?}
-    S -->|Draft| D
-    S -->|Analyzing| R["Progress:<br/>four steps, updated live"]
-    S -->|Done| E["Result:<br/>outline, type and explanation"]
-    S -->|Failed or Cancelled| X["What happened, and<br/>Rerun analysis"]
-    D -->|Start analysis| R
-    R -->|Finished| E
-    R -->|Something broke, or Cancel| X
-    X -->|Rerun analysis| R
-    X -->|Change scans| D
+flowchart LR
+    L[Cases list] -->|New case| D[Add four scans]
+    D -->|Start analysis| P[Watch progress]
+    P --> R[See the result]
 ```
+
+If the analysis fails or is cancelled, the page says what happened and offers two ways on: Rerun analysis, or Change scans.
+
+Clicking a case in the list opens it wherever it had got to.
 
 People can leave at any point. The case is stored on the server, so it is in the same place when they return, even if their session ended. Only an upload still in progress is lost.
 

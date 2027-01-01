@@ -4,7 +4,7 @@ How BrainSeg's models are trained and tested. This is the agreed design, built o
 
 ## Labels
 
-One row per patient records the type label, the reason, any flags and the hospital's original values. The hospital files are never changed. `make labels` writes the table to `data/derived/patients.csv`, and `make verify-data` checks it. The rule is in [ADR 0001](adr/0001-type-labels-need-tested-genes.md).
+One row per patient records the type label, the reason, any flags and the hospital's original values. The hospital files are never changed. `make labels` writes the table to `data/derived/patients.csv`, and `make verify-data` checks it. The rule is in [ADR 0001](../../adr/0001-type-labels-need-tested-genes.md).
 
 | Type | UCSF | UTSW | Total |
 |---|---|---|---|
@@ -18,7 +18,7 @@ Flagged labels: UTSW glioblastomas under 55 whose IDH was checked only by tissue
 
 ## Scans
 
-UTSW supplies two skull-stripped versions of each scan. We keep a voxel if either version kept it, because each tool cut away more than 5% of the tumor in about 50 of the 362 hand-outlined patients. Combined, that falls to 10. See [experiment 002](../experiments/002-utsw-skull-removal/results.md).
+UTSW supplies two skull-stripped versions of each scan. We keep a voxel if either version kept it, because each tool cut away more than 5% of the tumor in about 50 of the 362 hand-outlined patients. Combined, that falls to 10. See [experiment 002](../../../experiments/002-utsw-skull-removal/results.md).
 
 ## Split
 
@@ -26,13 +26,13 @@ The final test set is 20% of each type from each hospital, 195 patients in all, 
 
 ## Outlines
 
-Classifiers use the whole-tumor outline from MONAI's pretrained model, in training and testing alike. `make outlines` draws one for every patient, and can be stopped and restarted. `make verify-outlines` compares them with the hospitals' own. See [ADR 0002](adr/0002-classifiers-use-monai-whole-tumor-outline.md).
+Classifiers use the whole-tumor outline from MONAI's pretrained model, in training and testing alike. `make outlines` draws one for every patient, and can be stopped and restarted. `make verify-outlines` compares them with the hospitals' own. See [ADR 0002](../../adr/0002-classifiers-use-monai-whole-tumor-outline.md).
 
 Patients with a poor outline stay in, because the app will meet poor outlines too. An empty outline cannot train a classifier, and counts as a missed tumor in the final test.
 
 ## Models
 
-Two kinds of model learn from the same patients and folds. See [ADR 0003](adr/0003-compare-radiomics-with-two-networks.md).
+Two kinds of model learn from the same patients and folds. See [ADR 0003](../../adr/0003-compare-radiomics-with-two-networks.md).
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ flowchart LR
     C --> N[ResNet-18 or DenseNet-121]
 ```
 
-`make radiomics` measures every development patient, and `make train-radiomics` trains the first classifier. Logistic regression is the bar for the networks: 69% balanced accuracy in [experiment 004](../experiments/004-radiomics-first-model/results.md).
+`make radiomics` measures every development patient, and `make train-radiomics` trains the first classifier. Logistic regression is the bar for the networks: 69% balanced accuracy in [experiment 004](../../../experiments/004-radiomics-first-model/results.md).
 
 For the networks, `make cubes` cuts out the area around each tumor, `make verify-networks` checks in a few minutes that both can learn, and `make train-networks` trains them. Training takes many hours. After an interruption, run it again: finished folds are kept, and only the unfinished one starts over.
 
@@ -61,11 +61,11 @@ Most oligodendrogliomas come from UTSW, so a model could learn to recognise the 
 
 ## Uncertain
 
-A type is named only when radiomics and the better network agree and both are confident enough. The cutoff comes from held-back answers. See [ADR 0004](adr/0004-say-uncertain-when-evidence-is-weak.md).
+A type is named only when radiomics and the better network agree and both are confident enough. The cutoff comes from held-back answers. See [ADR 0004](../../adr/0004-say-uncertain-when-evidence-is-weak.md).
 
 ## Experiments, releases and the final test
 
-Every experiment is saved in MLflow, good or bad. `make mlflow` opens the records in a browser. The final test reports the share found for each type, how often the result is "Uncertain", each hospital separately, and a likely range for every score. See [ADR 0005](adr/0005-track-every-experiment-and-test-each-release-once.md).
+Every experiment is saved in MLflow, good or bad. `make mlflow` opens the records in a browser. The final test reports the share found for each type, how often the result is "Uncertain", each hospital separately, and a likely range for every score. See [ADR 0005](../../adr/0005-track-every-experiment-and-test-each-release-once.md).
 
 ### Backups
 
@@ -81,7 +81,7 @@ Use an encrypted drive, never a cloud folder: the copy holds patient tables. To 
 
 ## Build order
 
-Each step is its own pull request. It passes the checks in its decision record and in the [verification guide](../.agents/skills/verify-brainseg/models.md), and adds their commands to that guide.
+Each step is its own pull request. It passes the checks in its decision record and in the [verification guide](../../../.agents/skills/verify-brainseg/models.md), and adds their commands to that guide.
 
 1. **Labels and split (built):** the label table, the final test set and the five folds. The website's patient counts are corrected to match.
 2. **Outlines (built):** combine the UTSW scans, prepare every scan and run MONAI's model on all 1,120 patients.

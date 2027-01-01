@@ -1,6 +1,6 @@
 # Overview page
 
-Explains BrainSeg to someone with no medical training, using one sample scan. How it works inside: `docs/overview-page.md`.
+Explains BrainSeg to someone with no medical training, using one sample scan. How it works inside: `docs/architecture/frontend/overview-page.md`.
 
 ## Sub-features
 
@@ -26,7 +26,7 @@ Explains BrainSeg to someone with no medical training, using one sample scan. Ho
 - **Tabs.** Click Cases. The heading is "Cases" and the text says it isn't built yet. Click Overview to return.
 - **Theme.** Click "Switch to dark theme". The page turns dark and the button now reads "Switch to light theme". Reload: it is still dark. Switch back.
 - **Honesty.** The scores under The models carry the words "Made-up numbers" until real ones replace them.
-- **Numbers.** Patient counts match the table in `docs/training-pipeline.md`.
+- **Numbers.** Patient counts match the table in `docs/architecture/backend/training-pipeline.md`.
 - **Errors.** The browser console has none.
 
 ## Gotchas
