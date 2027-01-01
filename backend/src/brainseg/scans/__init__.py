@@ -1,1 +1,1 @@
-"""Read MRI scans and outline the tumor on them."""
+"""Open and combine the scan files the hospitals published."""

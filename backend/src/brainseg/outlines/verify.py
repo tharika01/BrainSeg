@@ -11,17 +11,17 @@ from dataclasses import asdict, dataclass
 import numpy as np
 
 from brainseg.device import pick_device
+from brainseg.outlines.model import ACTIVE, load_outline_model, outline_path, read_outline
+from brainseg.outlines.review import REVIEW, draw_review
 from brainseg.paths import DATA
 from brainseg.patients.labels import TumorType
 from brainseg.patients.table import PatientRow, read_table
-from brainseg.scans.outline import ACTIVE, load_outline_model, outline_path, read_outline
 from brainseg.scans.read import (
     Outline,
     read_active_tumor,
     read_hospital_outline,
     read_scans,
 )
-from brainseg.scans.review import REVIEW, draw_review
 
 SCORES = DATA / "derived" / "outline-scores.csv"
 POOR_OVERLAP = 0.5
