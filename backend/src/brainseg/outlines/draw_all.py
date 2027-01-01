@@ -5,15 +5,15 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from brainseg.device import pick_device
-from brainseg.parallel import prepare_ahead
-from brainseg.patients.table import PatientRow, read_table
-from brainseg.scans.outline import (
+from brainseg.outlines.model import (
     OUTLINES,
     OutlineModel,
     load_outline_model,
     outline_path,
     save_outline,
 )
+from brainseg.parallel import prepare_ahead
+from brainseg.patients.table import PatientRow, read_table
 from brainseg.scans.read import RAW, read_scans
 
 log = logging.getLogger(__name__)

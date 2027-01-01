@@ -4,9 +4,8 @@ import numpy as np
 import pytest
 import torch
 
-from brainseg.parallel import prepare_ahead
-from brainseg.scans.nifti import load_image
-from brainseg.scans.outline import (
+from brainseg.outlines.draw_all import outline_missing
+from brainseg.outlines.model import (
     OutlineModel,
     WrongWeightsError,
     load_outline_model,
@@ -14,9 +13,10 @@ from brainseg.scans.outline import (
     read_outline,
     standardize,
 )
-from brainseg.scans.outline_everyone import outline_missing
-from brainseg.scans.review import edge
-from brainseg.scans.verify import OutlineScore, overlap, summary
+from brainseg.outlines.review import edge
+from brainseg.outlines.verify import OutlineScore, overlap, summary
+from brainseg.parallel import prepare_ahead
+from brainseg.scans.nifti import load_image
 from tests.scans.fake_patient import SIZE, filled, make_patient, save, save_ucsf
 
 FLIPPED = np.diag([-1.0, -1, 1, 1])

@@ -7,9 +7,9 @@ import numpy as np
 import numpy.typing as npt
 from PIL import Image, ImageDraw
 
+from brainseg.outlines.model import read_outline
 from brainseg.paths import DATA
 from brainseg.patients.table import PatientRow
-from brainseg.scans.outline import read_outline
 from brainseg.scans.read import SCAN_ORDER, Outline, read_hospital_outline, read_scans
 
 REVIEW = DATA / "derived" / "review" / "outlines.png"

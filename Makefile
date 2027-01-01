@@ -38,7 +38,7 @@ verify-data: ## Check the label table, the split and that the hospital files are
 	cd backend && uv run python -m brainseg.patients.verify
 
 outlines: ## Outline the tumor for every patient (about 30 minutes; safe to stop and restart)
-	cd backend && uv run python -m brainseg.scans.outline_everyone
+	cd backend && uv run python -m brainseg.outlines.draw_all
 
 verify-outlines: ## Compare every outline with the hospital's and draw some to look at
-	cd backend && uv run python -m brainseg.scans.verify
+	cd backend && uv run python -m brainseg.outlines.verify
