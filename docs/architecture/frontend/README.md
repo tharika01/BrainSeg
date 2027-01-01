@@ -30,7 +30,7 @@ One case page serves every status, so a link or a refresh always shows where the
 
 | Status | On the page | Buttons |
 |---|---|---|
-| Draft | Four scan slots with previews | Start analysis, Rename, Delete |
+| Draft | Four scan slots with previews | Start analysis, Rename, Delete. On a blank case, Use the sample patient |
 | Analyzing | The four steps. The outline appears as soon as it is ready | Cancel, Rename, Delete |
 | Done | The result. Every finished step can be opened | Rename, Delete, and Rerun analysis when a newer release is in use |
 | Failed | Which step failed, in plain words | Rerun analysis, Change scans, Rename, Delete |

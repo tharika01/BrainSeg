@@ -1,0 +1,337 @@
+# Check each scan as it arrives and keep nothing that names the patient
+
+## Problem
+
+A case needs four scans. People will pick the wrong file, lose their connection halfway, or open the case in two tabs.
+
+Two mistakes are worse because nothing looks broken:
+
+- **A scan unlike the ones our models learned from.** With a different size, spacing or direction, a model may still give an answer, and it can be wrong.
+- **A patient's name inside the file.** Scans have free-text notes, and a compressed file can carry its original file name. All 40 of the UCSF scans we sampled did. Renaming the file on disk removes neither.
+
+## Decision
+
+- **Each scan uploads on its own.** All four can run at once, and one failure doesn't affect the others.
+- **Adding and replacing are the same request**, so trying again is always safe.
+- **Every file is checked during the upload.** A bad file is refused straight away, in plain words.
+- **We accept one format for now:** the one our models were trained and tested on.
+- **We save a clean copy under our own name**, such as `case-7f3a9c_t1.nii.gz`. The original file name never leaves the person's computer.
+- **A replacement takes over only after it passes.** Until then the earlier scan stays.
+- **Scans change only while the case is a draft.**
+- **Replace and Remove don't ask "are you sure?"** The person still has the original file.
+- **The sample patient goes through the real thing:** the same checks, queue and models as any other case. Its result is never made up.
+
+### What we accept
+
+| Check | Must be |
+|---|---|
+| File type | One 3D NIfTI scan, `.nii` or `.nii.gz` |
+| Size | 240 × 240 × 155 points |
+| Spacing | 1 mm between points |
+| Direction | Stored the same way round as our training scans (left, posterior, superior) |
+| Contents | Complete, with no invalid numbers, and not all one value |
+| File size | At most 50 MB, and at most 500 MB unpacked |
+
+In a sample of 120 files from our two datasets, every full scan had this size, spacing and direction. Our largest scan file is about 7 MB.
+
+The file's contents decide its type, not its name.
+
+### What we will build
+
+| Request | What it does |
+|---|---|
+| `PUT /api/cases/{case_id}/scans/{scan_type}` | Adds or replaces one scan. The body is the file itself |
+| `DELETE /api/cases/{case_id}/scans/{scan_type}` | Empties the slot |
+| `GET /api/cases/{case_id}/scans/{scan_type}/preview` | The small picture |
+| `POST /api/cases/{case_id}/sample-scans` | Fills a blank case with the sample patient |
+| `GET /api/cases/{case_id}` | The case, its scans and whether it can start |
+
+`scan_type` is `t1`, `t1_contrast`, `t2` or `flair`.
+
+The website sends the file without its name. It never puts the name in the address or the request.
+
+| Reply | When |
+|---|---|
+| `200 OK` | The scan was saved, or the sample was added |
+| `204 No Content` | The slot is empty now, even if it already was |
+| `404 Not Found` | No such case for this owner, or no preview |
+| `409 Conflict` | The case isn't a draft. For the sample: the case isn't blank |
+| `413 Content Too Large` | Over a size limit |
+| `422 Unprocessable Content` | The file was refused, or the scan type doesn't exist |
+| `503 Service Unavailable` | The database or file store can't be used. For the sample: its scans aren't on this computer |
+
+A saved scan comes back like this:
+
+```json
+{
+  "id": "b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11",
+  "scan_type": "t1",
+  "file_name": "case-7f3a9c_t1.nii.gz",
+  "is_sample": false,
+  "added_at": "2027-01-01T10:16:00Z"
+}
+```
+
+A refused one comes back with a fixed `code`, and a `message` to show:
+
+```json
+{
+  "code": "wrong_size",
+  "message": "This scan is 512 × 512 × 24 points. BrainSeg needs 240 × 240 × 155."
+}
+```
+
+A draft case adds its scans and what stands in the way of starting:
+
+```json
+{
+  "id": "7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4",
+  "name": "case-7f3a9c",
+  "status": "draft",
+  "created_at": "2027-01-01T10:15:00Z",
+  "scans": [],
+  "missing_scans": ["t1", "t1_contrast", "t2", "flair"],
+  "scan_problems": [],
+  "can_add_sample": true
+}
+```
+
+`scan_problems` can hold `scans_do_not_line_up` and `same_scan_twice`. Both are worked out as soon as two scans are in. Start analysis needs both lists empty, and the server checks again when it is pressed. What this request returns after a draft is decided with Open.
+
+### What happens to a file
+
+```mermaid
+flowchart LR
+    T[Temporary file] --> C[Check] --> N[Clean copy and preview] --> S[Save] --> P[Point the slot at it]
+```
+
+1. **Receive** it into a temporary file, stopping at the size limit.
+2. **Check** it against the table above.
+3. **Make a clean copy.** We write a new file with the same stored numbers, scaling and position. Free-text fields, extra blocks and the old compressed name are left out. We also make the preview and a fingerprint.
+4. **Save** the copy in a folder named by the full case and scan IDs. Two cases with the same short name can't mix.
+5. **Point the slot at it**, in one database step that first locks the case and confirms it is still a draft. The same step clears `is_blank`.
+6. **Delete the replaced file**, unless an earlier analysis used it.
+
+If anything fails before step 5, the case hasn't changed. Leftover files with no record are cleaned up once they are a day old, so an upload in progress is never touched.
+
+On our scans, reading and checking took about 0.04 seconds and compressing the copy about 0.15, so this fits inside the upload.
+
+What is saved for each scan:
+
+| Field | Why |
+|---|---|
+| `id` | A new one for each upload, so a replaced scan is never mistaken for the old one |
+| `case_id`, `scan_type` | Which slot it fills |
+| `fingerprint` | Shows if the file ever changes, and finds the same scan used twice |
+| `position` | Shows whether the scans line up, without opening the files |
+| `is_sample` | Keeps the sample label while any sample scan is in the case |
+| `added_at` | When it was saved, in UTC |
+
+The fingerprint covers the scan's values and position, so the same scan matches even when it was compressed differently.
+
+### User flows
+
+**1. Add a scan**
+
+```mermaid
+sequenceDiagram
+    actor U as Person
+    participant W as Website
+    participant A as API
+    participant S as Storage
+    U->>W: Choose file
+    W->>A: PUT the file
+    W-->>U: Uploading, 62%
+    A->>A: Check it and make a clean copy
+    A->>S: Save the file, then the record
+    A-->>W: 200 and the scan
+    W->>A: GET the case
+    A-->>W: Its scans and what is missing
+    W-->>U: Preview and our file name
+```
+
+Storage means Postgres for records and the file store for files. After every change the website asks for the case again, so replies that arrive out of order can't leave the page wrong.
+
+**2. The file is refused**
+
+```mermaid
+sequenceDiagram
+    actor U as Person
+    participant W as Website
+    participant A as API
+    U->>W: Choose file
+    W->>A: PUT the file
+    A->>A: Check it: wrong size
+    A->>A: Delete the temporary file
+    A-->>W: 422 and the reason
+    W-->>U: The reason, and Choose file
+```
+
+When this was a replacement, the earlier scan is still there and the row says so.
+
+**3. Replace a scan**
+
+```mermaid
+sequenceDiagram
+    participant W as Website
+    participant A as API
+    participant S as Storage
+    W->>A: PUT the new file
+    A->>A: Check it and make a clean copy
+    A->>S: Save the new file
+    A->>S: Point the slot at it
+    A->>S: Delete the old file
+    A-->>W: 200 and the new scan
+```
+
+**4. Stop, a lost connection or a closed page**
+
+```mermaid
+sequenceDiagram
+    actor U as Person
+    participant W as Website
+    participant A as API
+    U->>W: Stop
+    W--xA: The upload ends early
+    A->>A: Delete the temporary file
+    W->>A: GET the case
+    A-->>W: The slot as it was
+    W-->>U: Empty, or the earlier scan
+```
+
+If Stop comes just after the scan was saved, the row shows the new scan. The person can remove it.
+
+**5. Remove a scan**
+
+```mermaid
+sequenceDiagram
+    actor U as Person
+    participant W as Website
+    participant A as API
+    participant S as Storage
+    U->>W: Remove
+    W->>A: DELETE the scan
+    A->>S: Empty the slot, then delete the file
+    A-->>W: 204
+    W-->>U: "Not added yet"
+```
+
+**6. Two tabs**
+
+| What happens | Result |
+|---|---|
+| Both upload to the same slot | The last to finish wins |
+| One starts the analysis while the other uploads | The upload gets 409, its file is deleted, and the page shows the analysis |
+
+**7. The scans don't work together**
+
+```mermaid
+flowchart LR
+    A[Two or more scans in] --> L{Line up, and all different?}
+    L -->|Yes| O[Start once all four are in]
+    L -->|No| B[Start stays off, with the reason]
+```
+
+The scans are kept, because we can't tell which one is wrong.
+
+**8. Use the sample patient**
+
+```mermaid
+sequenceDiagram
+    actor U as Person
+    participant W as Website
+    participant A as API
+    participant S as Storage
+    U->>W: Use the sample patient
+    W->>A: POST sample-scans
+    A->>A: Same checks and clean copies
+    A->>S: Save all four together, or none
+    A-->>W: 200 and the case
+    W-->>U: Four scans, and the sample notice
+```
+
+The person then presses Start analysis, as with any case. The button shows only on a blank case, on a computer that has the sample's scans in `data/`. They are the same patient as on the Overview page. The scans stay in `data/`.
+
+### Messages
+
+| Code or problem | Message |
+|---|---|
+| `not_a_scan` | "We can't read this file as a scan. Choose a .nii or .nii.gz file." |
+| `damaged` | "This file looks damaged or incomplete. Export it again, or choose another." |
+| `not_3d` | "This file isn't a single 3D scan. Choose a file with one scan in it." |
+| `wrong_size` | "This scan is 512 × 512 × 24 points. BrainSeg needs 240 × 240 × 155." |
+| `wrong_spacing` | "The points in this scan are 0.5 × 0.5 × 5 mm apart. BrainSeg needs 1 mm in every direction." |
+| `wrong_direction` | "This scan is stored in a different direction from the ones BrainSeg knows, so we can't use it yet." |
+| `no_position` | "This file doesn't say how the scan sits in the head, so we can't use it." |
+| `blank` | "This scan is blank. Choose another file." |
+| `too_large` | "This file is too large. The limit is 50 MB, or 500 MB unpacked." |
+| `not_a_draft` | "This case is already being analyzed, so its scans can't change." The wording follows the case's status |
+| `scans_do_not_line_up` | "These scans don't line up. Use four from the same visit, prepared the same way." |
+| `same_scan_twice` | "T1 and T2 are the same scan. Replace one of them." It names the two rows |
+| A failed replacement | The reason, then "Your earlier scan is still here." |
+| The connection drops | "The upload didn't finish. Check your connection, then try again." |
+| The server can't save | "We couldn't save this scan. Please try again." |
+| Any sample scan in the case | "Sample patient. Our models learned from this patient, so this shows how BrainSeg works, not how accurate it is." |
+
+### What comes later
+
+**Warnings about a likely mistake.** A scan may look like the wrong type, or still show the skull. These will be warnings with Replace and Keep it, because our check can be wrong too. If someone keeps the scan, the result page says so. Each warning needs an experiment first, and is added only if it proves reliable. Until then the page says what the scans must be.
+
+**Prepare scans.** Most people can't resize a scan themselves, so BrainSeg should do it. Resizing alone isn't enough: a scan straight from a hospital also needs its skull removed and the four lined up. If we only resized, such a scan would pass our checks and could give a wrong result. So one background step will do all of it and keep the originals. It gets its own experiment and ADR.
+
+It fits behind the same rows and requests. Scans that are refused today for size, spacing or direction would be accepted and prepared.
+
+## Alternatives considered
+
+| Alternative | Why not |
+|---|---|
+| One upload with all four scans | One bad file or a dropped connection would lose all four. |
+| Check the files only after Start analysis | People would wait in the queue to learn they picked the wrong file. |
+| Accept any size and let the model try | We have only tested one format. A wrong answer looks the same as a right one. |
+| A Resize button | It asks people to fix something they may not understand, and resizing alone isn't enough. |
+| Build Prepare scans first | It can cut away tumor or change the result. We need to measure that before anyone relies on it. |
+| Turn a scan to the right direction now | Easy by itself, but such a file has rarely been prepared like our training scans. It belongs with Prepare scans. |
+| Keep the original file name | It can contain a patient's name. |
+| Name files after the case's own name | People can type anything there, including a patient's name. |
+| Only rename the file | Notes inside the file, and the name inside its compression, would stay. |
+| Show a ready-made result for the sample | It would look like the models had run when they hadn't. |
+| Start the sample by itself | People would miss the step they need for their own scans. |
+| Block every change once a sample is added | Not needed. The notice stays while any sample scan is in the case. |
+
+## How we will verify it
+
+API tests run against a real Postgres and a temporary file store, using small made-up scans:
+
+- A good `.nii` and a good `.nii.gz` are each saved, and come back with our file name and a preview.
+- Each refusal in the table has a file that triggers it, returns its code, and leaves the slot and the store as they were.
+- A small compressed file that unpacks past the limit is stopped at the limit.
+- After saving, the numbers, scaling and position match the original exactly.
+- A made-up name placed in every free-text field, an extra block and the compressed header appears nowhere in the saved file, the database, the replies or the logs.
+- A bad replacement keeps the earlier scan. A good one removes the old file, unless an analysis used it.
+- An upload that ends early leaves no record and no file.
+- Four uploads at once all succeed. Two to the same slot leave one scan and one file.
+- An upload that finishes after the case stops being a draft gets 409.
+- The first scan clears `is_blank`, also when that scan is removed later.
+- Scans that don't line up, and the same scan in two slots, are reported, and clear once fixed.
+- The sample saves all four scans or none, and only into a blank case.
+- Another owner's case gets 404.
+
+Website tests:
+
+- Each row shows its own progress, error and buttons.
+- Stop, Replace, Remove and Try again work, and a failed replacement still shows the earlier scan.
+- The original file name is never sent.
+- Start analysis is off until all four scans are in with no problems, and says why.
+- The sample button appears only when it can be used, and its notice stays.
+
+By hand, before calling it done: add four real scans from `data/` and check that the saved copies give the same outline as the originals.
+
+## Consequences
+
+- Most scans straight from a hospital are refused until Prepare scans exists. The page says so before anyone uploads.
+- Until the warnings exist, swapping T1 and T1 with contrast isn't caught. In our trial that spoiled the outline without an error, so the experiment for it should come early.
+- We don't keep the exact file someone sent, only the clean copy. The image itself is the same.
+- People see our file name, not theirs. The row's label and preview show what is in it.
+- Cleaning the file can't remove a name typed as the case's own name. Rename asks people not to do that.
+- The sample looks better than a new patient would, because our models trained on it. The notice says so.
+- Changing models may change what we accept, so the accepted format belongs to the release.
