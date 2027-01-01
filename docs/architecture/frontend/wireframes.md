@@ -28,7 +28,7 @@ Agreed. The behaviour is in [ADR 0006](../../adr/0006-create-a-case.md).
 | Creating | Blank case |
 |---|---|
 | ![Creating screen](wireframes/creating.png) | ![Blank case screen](wireframes/blank-case.png) |
-| The button is off while the case is made, so a double click does nothing. | Four empty slots. Start analysis stays off and says what is missing. On a phone the slots stack in one column. |
+| The button is off while the case is made, so a double click does nothing. | Four empty slots, one row each. Start analysis stays off and says what is missing. |
 
 | Couldn’t create |   |
 |---|---|
@@ -37,7 +37,7 @@ Agreed. The behaviour is in [ADR 0006](../../adr/0006-create-a-case.md).
 
 ## 2. Add scans
 
-Proposal.
+The list layout is agreed. The rest is a proposal. Each row has a small preview, the file name or what went wrong, and its own buttons.
 
 | Uploading | A scan needs attention |
 |---|---|
@@ -48,20 +48,6 @@ Proposal.
 |---|---|
 | ![Ready to start screen](wireframes/ready-to-start.png) |   |
 | All four are in, so Start analysis is on. |   |
-
-## Add scans: pick a layout
-
-Four ways to lay out the same page, at the same moment: T1 and T1 with contrast are in, T2 is uploading and FLAIR is missing. We keep one.
-
-| A. Four across | B. A list |
-|---|---|
-| ![A. Four across screen](wireframes/layout-four.png) | ![B. A list screen](wireframes/layout-list.png) |
-| Big previews side by side. This is the layout in the other pictures. | File name, progress and buttons line up, one scan per row. |
-
-| C. Drop all four at once | D. One at a time |
-|---|---|
-| ![C. Drop all four at once screen](wireframes/layout-drop.png) | ![D. One at a time screen](wireframes/layout-guide.png) |
-| Fastest to use. BrainSeg guesses each type and you check the guess. | Explains each scan as you add it. Slowest to use. |
 
 ## 3. Rename and delete
 
