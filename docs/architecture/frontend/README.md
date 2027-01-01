@@ -38,6 +38,29 @@ One case page serves every status, so a link or a refresh always shows where the
 
 "Uncertain" and "No tumor region detected" are results, so those cases are Done, not Failed.
 
+## Screen sketches
+
+These show what goes where, not the final look, which follows the website's own colors and type. Names and results are examples. The other screens are sketched as we design their operations.
+
+### The Cases list
+
+![The Cases list, with a New case button above one row per case](sketches/cases-list.svg)
+
+1. **New case** opens a blank case straight away. While it works, the button is off and reads "Creating…". If it fails, the message and a Try again button appear just below this heading.
+2. **Each row** is one case. Clicking it opens the case. The picture is a preview of a scan, and is plain grey until there is one.
+3. **The status** is always a word, never only a color.
+
+With no cases yet, the rows are replaced by "No cases yet" and a line inviting you to start one.
+
+### A blank case
+
+![A blank case, with four empty scan slots](sketches/blank-case.svg)
+
+1. **The name** starts as a short code. Rename works at any time, and asks people not to use a patient's real name.
+2. **The status** stays at the top of the page through every stage.
+3. **Four slots**, one for each scan. On a phone they stack in one column.
+4. **Start analysis** stays off until all four scans are in, and the line beside it says what is missing.
+
 ## Rules for every page
 
 - **The server decides what is allowed.** Hiding a button is a courtesy. The API checks the same rule, because the case may be open in another tab.
