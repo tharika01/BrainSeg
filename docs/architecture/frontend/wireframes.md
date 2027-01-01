@@ -1,6 +1,6 @@
 # Wireframes
 
-Every screen in Cases, grouped by user flow. They show what goes where, not the final look: the website keeps its own colors, type and dark theme. **Only Create is agreed.** The rest are proposals, updated as we design each operation.
+Every screen in Cases, grouped by user flow. They show what goes where, not the final look: the website keeps its own colors, type and dark theme. **Create and Add scans are agreed.** The rest are proposals, updated as we design each operation.
 
 The brain is a drawing, and the results are made-up sample values. "Skip ahead" links stand in for waiting on the models and won't be in the app. Click a picture to see it larger.
 
@@ -37,17 +37,29 @@ Agreed. The behaviour is in [ADR 0006](../../adr/0006-create-a-case.md).
 
 ## 2. Add scans
 
-The list layout is agreed. The rest is a proposal. Each row has a small preview, the file name or what went wrong, and its own buttons.
+Agreed. The behaviour is in [ADR 0007](../../adr/0007-add-a-scan.md). Each row has a small preview, our file name or what went wrong, and its own buttons.
 
-| Uploading | A scan needs attention |
+| Uploading | A file is refused |
 |---|---|
-| ![Uploading screen](wireframes/uploading.png) | ![A scan needs attention screen](wireframes/check-scan.png) |
-| Each scan shows a preview once it is in. | A likely mix-up is a warning you can overrule. A file we can’t read is refused. |
+| ![Uploading screen](wireframes/uploading.png) | ![A file is refused screen](wireframes/check-scan.png) |
+| Each scan shows a preview once it is in. | The row says why. A bad replacement leaves the earlier scan in place. |
 
-| Ready to start |   |
+| The scans don’t line up | Ready to start |
 |---|---|
-| ![Ready to start screen](wireframes/ready-to-start.png) |   |
-| All four are in, so Start analysis is on. |   |
+| ![The scans don’t line up screen](wireframes/dont-line-up.png) | ![Ready to start screen](wireframes/ready-to-start.png) |
+| The scans stay, but Start analysis is off. | All four are in, so Start analysis is on. |
+
+| The sample patient |   |
+|---|---|
+| ![The sample patient screen](wireframes/sample-added.png) |   |
+| Fills all four rows from a blank case. The real models run on it. |   |
+
+**Later:** a warning for a likely mix-up, which you can overrule. It is added only if an experiment shows the check is reliable.
+
+| A likely mix-up |   |
+|---|---|
+| ![A likely mix-up screen](wireframes/likely-mix-up.png) |   |
+| Replace the scan, or keep it. |   |
 
 ## 3. Rename and delete
 
