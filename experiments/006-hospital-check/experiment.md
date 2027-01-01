@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Date | 2026-12-31 |
-| Status | Planned |
-| MLflow runs | Added after running |
+| Status | Finished |
+| MLflow runs | Tested on UCSF: `2409a98e` logistic regression, `1a39ddf4` ResNet-18, `a0ec4d8c` DenseNet-121. Tested on UTSW: `6563d342`, `09cddcf1`, `477141ba`, in the same order |
 
 ## Question
 

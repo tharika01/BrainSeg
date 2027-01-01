@@ -8,6 +8,8 @@ One folder for each question we tested, including the ones that didn't work.
 | [002](002-utsw-skull-removal/experiment.md) | Which UTSW skull-removal version should we use? | Both, combined. | [Finished](002-utsw-skull-removal/results.md) |
 | [003](003-outlines-for-everyone/experiment.md) | Does MONAI's outline hold for every patient? | Yes for most. About 1 in 20 is poor. | [Finished](003-outlines-for-everyone/results.md) |
 | [004](004-radiomics-first-model/experiment.md) | How well do tumor measurements name the type? | 69% balanced accuracy. Weak on oligodendroglioma. | [Finished](004-radiomics-first-model/results.md) |
+| [005](005-two-networks/experiment.md) | Do image networks beat tumor measurements? | No. DenseNet-121 comes level at 67%, and clearly beats ResNet-18. | [Finished](005-two-networks/results.md) |
+| [006](006-hospital-check/experiment.md) | Do the models work at a hospital they never saw? | Partly. Astrocytoma and oligodendroglioma get confused. | [Finished](006-hospital-check/results.md) |
 
 ## What's in a folder
 
