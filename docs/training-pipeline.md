@@ -65,6 +65,18 @@ A type is named only when radiomics and the better network agree and both are co
 
 Every experiment is saved in MLflow, good or bad. `make mlflow` opens the records in a browser. The final test reports the share found for each type, how often the result is "Uncertain", each hospital separately, and a likely range for every score. See [ADR 0005](adr/0005-track-every-experiment-and-test-each-release-once.md).
 
+### Backups
+
+The models and their records exist only on the computer that trained them, so copy them to another drive after each round of training:
+
+```bash
+make backup TO=/Volumes/MyDrive
+```
+
+This makes a new dated folder on the drive, holding MLflow's records and models, every model's answers, the label table and the hospitals' tables. Each copied file is compared with the original, and a folder ending in `.unfinished` is a backup that failed. Scans, outlines and measurements are left out, because they can be downloaded or computed again.
+
+Use an encrypted drive, never a cloud folder: the copy holds patient tables. To restore, copy the folder's contents back into `data/` on the same path, because MLflow remembers where each model file was.
+
 ## Build order
 
 Each step is its own pull request. It passes the checks in its decision record and in the [verification guide](../.agents/skills/verify-brainseg/models.md), and adds their commands to that guide.
