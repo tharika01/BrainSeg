@@ -1,4 +1,4 @@
-.PHONY: setup dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes mlflow
+.PHONY: setup dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes mlflow backup
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -60,3 +60,7 @@ review-mistakes: ## Draw the most confident mistakes, for a person to look at
 
 mlflow: ## Browse every saved run at http://localhost:5711
 	cd backend && MLFLOW_DISABLE_TELEMETRY=true uv run mlflow ui --port 5711 --backend-store-uri sqlite:///../data/mlflow/mlflow.db
+
+backup: export TO := $(TO)
+backup: ## Copy the trained models and their records to another drive: make backup TO=/Volumes/MyDrive
+	cd backend && uv run python -m brainseg.backup
