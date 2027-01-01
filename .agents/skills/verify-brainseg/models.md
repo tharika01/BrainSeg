@@ -20,8 +20,8 @@ These catch broken training before hours are spent on it.
 
 | Check | Passes when | What a failure means | Command |
 |---|---|---|---|
-| First loss | The first unvaried batch has a loss near 1.1, which is an even guess over three types | The last layer, labels or weights are wrong | Step 4 |
-| Memorize a few | It gets 12 patients, 4 of each type, all correct | The network cannot learn, or scans and labels are mismatched | Step 4 |
+| First loss | The first unvaried batch has a loss near 1.1, which is an even guess over three types | The last layer, labels or weights are wrong | `make verify-networks` |
+| Memorize a few | It gets 12 patients, 4 of each type, all correct | The network cannot learn, or scans and labels are mismatched | `make verify-networks` |
 | Shuffled labels | Trained on randomly mixed-up labels, balanced accuracy falls to about 33% | The answer is leaking in from somewhere | `make verify-radiomics` |
 | Repeat it | The same settings and seed give nearly the same scores | Something random is not controlled, so small gains mean nothing | `make verify-radiomics` |
 
@@ -32,9 +32,9 @@ These catch broken training before hours are spent on it.
 | Every patient once | Each development patient has exactly one held-back answer from each model | `make verify-runs` |
 | Count it again | Separate code, reading only the saved answers, gets the same scores | `make verify-runs` |
 | Better than guessing | The whole range for balanced accuracy is above 33% | `make verify-runs` |
-| Better than the last | It is compared with the earlier model on the same patients, with a range for the difference | `make train-radiomics` prints it |
-| By type and hospital | Reported separately. One good average can hide a type that is never found | `make train-radiomics` prints it |
-| Hospital check | Trained on one hospital, tested on the other. A large drop is reported | Step 4 |
+| Better than the last | It is compared with the earlier model on the same patients, with a range for the difference | `make train-radiomics` and `make train-networks` print it |
+| By type and hospital | Reported separately. One good average can hide a type that is never found | `make train-radiomics` and `make train-networks` print it |
+| Hospital check | Trained on one hospital, tested on the other. A large drop is reported | `make hospital-check` |
 | Look at mistakes | A person views the most confident wrong answers | `make review-mistakes`, then open `data/derived/review/mistakes.png` |
 
 ## Release
@@ -42,7 +42,7 @@ These catch broken training before hours are spent on it.
 | Check | Passes when | Command |
 |---|---|---|
 | Save and reload | The reloaded models give identical answers on the same computer | `make check`, on made-up patients |
-| Mac and RTX 5090 | Same type for every sample patient, confidence within 0.01 | Step 4 |
+| Mac and RTX 5090 | Same type for every sample patient, confidence within 0.01 | Not built yet |
 | Uncertain | Disagreement, low confidence and an empty outline each give the right result | Step 5 |
 | Confidence is honest | On held-back answers, stated confidence matches how often they were right | Step 5 |
 | Final test | Runs once, is recorded, and refuses a second try | Step 6 |

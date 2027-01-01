@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Date | 2026-12-31 |
-| Status | Running |
-| MLflow runs | Added after running |
+| Status | Finished |
+| MLflow runs | `5a0ce744` ResNet-18, `09eabc59` DenseNet-121 |
 
 ## Question
 
