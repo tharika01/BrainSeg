@@ -36,6 +36,14 @@ _Avoid_: Pending, open
 A draft that has never been given a scan or a new name. Each person has at most one.
 _Avoid_: Empty case (a draft whose scans were removed is also empty)
 
+**Prepared scan**:
+A scan with the skull removed, lined up with the patient's other scans and resized to the grid our models learned from.
+_Avoid_: Processed scan, normalized scan
+
+**Sample patient**:
+The one real, de-identified patient anyone can try BrainSeg with. Our models learned from this patient.
+_Avoid_: Demo data, test patient
+
 **Analysis**:
 One pass of a case through the steps, from checking the scans to explaining the result. A case can have several.
 _Avoid_: Run (that is training), job

@@ -32,7 +32,7 @@ Each operation is designed in its own session. Its decision record (ADR) then ho
 | Operation | Allowed when the case is | What it does | Design |
 |---|---|---|---|
 | Create | – | Starts a blank case | [ADR 0006](../adr/0006-create-a-case.md) |
-| Add, replace or remove a scan | Draft | Changes one of the four scan slots | To do |
+| Add, replace or remove a scan | Draft | Changes one of the four scan slots, or fills them all with the sample patient | [ADR 0007](../adr/0007-add-a-scan.md) |
 | Open | Any status | Shows the scans, progress and result, whichever exist | To do |
 | List | Any status | Shows your cases with their status | To do |
 | Rename | Any status | Changes the name | To do |
