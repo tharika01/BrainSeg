@@ -12,7 +12,7 @@ export function PageLinks({ page, pages }: { page: number; pages: number }) {
       )}
       {pagesToShow(page, pages).map((shown, index, all) => (
         <span key={shown}>
-          {shown - (all[index - 1] ?? 0) > 1 && <span className="gap">…</span>}
+          {shown - (all[index - 1] ?? 0) > 1 && '…'}
           <a
             className="page-link"
             href={addressOfPage(shown)}

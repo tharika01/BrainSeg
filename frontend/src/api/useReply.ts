@@ -56,14 +56,12 @@ export function useReply<Reply>(load: Load<Reply>) {
     return () => latest.current?.abort()
   }, [reload])
 
-  /** Show what another request returned, such as the case after a rename. */
+  /** Show at once what another request returned, such as the case after a rename. */
   const replace = useCallback(
     (reply: Reply) => {
       setLoaded({ load, reply })
-      // We can't tell which is newer, this or an answer still on its way, so ask once more.
-      if (latest.current) {
-        void reload()
-      }
+      // It may already be older than another change, so the newest answer still has the last word.
+      void reload()
     },
     [load, reload],
   )

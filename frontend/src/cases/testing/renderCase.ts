@@ -1,18 +1,24 @@
 import { createElement } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { Case } from '../api/types.ts'
-import { CasePage } from './CasePage.tsx'
-import { BLANK_CASE, fakeApi, fakeUploads, type FakeUpload, reply } from './fakes.ts'
+import type { Case } from '../../api/types.ts'
+import { CasePage } from '../CasePage.tsx'
+import { BLANK_CASE, fakeApi, fakeUploads, type FakeUpload, reply } from './fakeApi.ts'
 
 /** A made-up file whose name must never leave the computer. */
 export const FILE = new File(['made up'], 'Jane Q Patient.nii.gz')
 
-/** Open a case's page with made-up replies. Only for tests. */
-export async function openCase(shown: Case = BLANK_CASE) {
+/** Put a case's page on the screen, with its address in the address bar. */
+export function showCasePage(caseId = BLANK_CASE.id) {
+  window.location.hash = `#cases/${caseId}`
+  return render(createElement(CasePage, { caseId }))
+}
+
+/** Open a draft's page with made-up replies, and wait for its four rows. */
+export async function renderCasePage(shown: Case = BLANK_CASE) {
   const api = fakeApi().mockImplementation(() => reply(200, shown))
   const uploads = fakeUploads()
-  render(createElement(CasePage, { caseId: shown.id }))
+  showCasePage(shown.id)
   await screen.findByRole('list', { name: 'Scans' })
   return { api, uploads }
 }

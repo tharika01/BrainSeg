@@ -36,6 +36,8 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 - **Replace.** A good file changes the picture at once. A refused one leaves the earlier scan, and its reason ends "Your earlier scan is still here."
 - **Remove.** The row empties without asking, and the keyboard focus moves to Choose file.
 - **Stop.** Press it during a slowed upload, for an empty row and for a filled one. The row goes back to how it was. `find data/files -type f` shows only the files still in use, and `data/files/unfinished` is empty.
+- **Leave during an upload.** During a slowed upload, open Overview, then go Back. The row still shows its progress and Stop, and then the scan.
+- **Back arrow.** From page 2 of the list, open a case and click the arrow: page 2 shows again.
 - **Leaving during an upload.** The browser asks first, and only while a file is uploading. It asks only after a real click on the page, so a script can't trigger it.
 - **A crash.** `tests/integration/api/scans/test_protect_uploads.py` starts a real API and kills it at four moments. To try it by hand, kill the API during a slowed upload and start it again: the row is as it was, and the leftover stays in `data/files/unfinished` until it is a day old.
 - **All four in.** Start analysis stays off and says "Analysis isn't available yet". The Cases list shows "4 of 4 scans added" and the T1 picture.

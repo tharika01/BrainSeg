@@ -39,9 +39,15 @@ export function rememberListPage(listPage: number) {
   latestListPage = listPage
 }
 
-/** Go back to the list. Replacing means the Back button can't lead to a case that is gone. */
-export function leaveDeletedCase() {
-  window.location.replace(addressOfPage(latestListPage))
+export const addressOfLatestList = () => addressOfPage(latestListPage)
+
+/** Go back to the list, unless someone has already gone somewhere else. */
+export function leaveDeletedCase(caseId: string) {
+  const route = readAddress(window.location.hash)
+  if (route.page === 'case' && route.caseId === caseId) {
+    // Replacing means the Back button can't lead to a case that is gone.
+    window.location.replace(addressOfLatestList())
+  }
 }
 
 export function openCase(caseId: string) {

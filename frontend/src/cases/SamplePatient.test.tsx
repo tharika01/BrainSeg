@@ -1,10 +1,9 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import type { Case } from '../api/types.ts'
-import { CasePage } from './CasePage.tsx'
-import { BLANK_CASE, caseWith, fakeApi, refuse, reply, replyLater } from './fakes.ts'
-import { openCase } from './scanRows.ts'
+import { BLANK_CASE, caseWith, fakeApi, refuse, reply, replyLater } from './testing/fakeApi.ts'
+import { renderCasePage, showCasePage } from './testing/renderCase.ts'
 
 const OFFERED: Case = { ...BLANK_CASE, can_add_sample: true }
 const ALL_FOUR = caseWith('t1', 't1_contrast', 't2', 'flair')
@@ -20,12 +19,12 @@ const press = () => userEvent.click(screen.getByRole('button', { name: 'Use the 
 const instructions = () => screen.queryByText(/Add four scans of the same patient/)
 
 test('offers the sample only when the API says it can be used', async () => {
-  await openCase(BLANK_CASE)
+  await renderCasePage(BLANK_CASE)
   expect(button()).toBeNull()
 })
 
 test('fills the four rows and says what the sample can’t show', async () => {
-  const { api } = await openCase(OFFERED)
+  const { api } = await renderCasePage(OFFERED)
   const adding = replyLater()
   api.mockImplementationOnce(() => adding.promise).mockImplementation(() => reply(200, SAMPLE))
 
@@ -43,31 +42,31 @@ test('fills the four rows and says what the sample can’t show', async () => {
 })
 
 test('the notice stays while any sample scan does, without taking the focus', async () => {
-  await openCase(withSample((index) => index === 3))
+  await renderCasePage(withSample((index) => index === 3))
   expect(notice()).not.toBeNull()
   expect(document.activeElement).toBe(document.body)
   expect(screen.getByRole('link', { name: 'UCSF-PDGM' })).toBeTruthy()
 })
 
 test('the instructions come back when a sample scan is removed', async () => {
-  await openCase(withSample(() => true, caseWith('t1', 't2')))
+  await renderCasePage(withSample(() => true, caseWith('t1', 't2')))
   expect(notice()).not.toBeNull()
   expect(instructions()).not.toBeNull()
 })
 
 test('someone’s own scans get no notice', async () => {
-  await openCase(ALL_FOUR)
+  await renderCasePage(ALL_FOUR)
   expect(notice()).toBeNull()
 })
 
 test('the notice also shows once the case is analyzed', async () => {
   fakeApi().mockImplementation(() => reply(200, { ...SAMPLE, status: 'done' }))
-  render(<CasePage caseId={SAMPLE.id} />)
+  showCasePage(SAMPLE.id)
   expect(await screen.findByText(/Our models learned from this patient/)).toBeTruthy()
 })
 
 test('a failure is explained beside the button, which can be pressed again', async () => {
-  const { api } = await openCase(OFFERED)
+  const { api } = await renderCasePage(OFFERED)
   const message = 'We couldn’t add the sample patient. Please try again.'
   api.mockImplementationOnce(() => refuse(503, 'storage_unavailable', message))
   await press()
@@ -80,11 +79,20 @@ test.each([
   ['case_not_blank', 409, 'This case has already been used.'],
   ['sample_unavailable', 503, 'The sample patient isn’t available on this computer.'],
 ])('the reason stays when the button goes: %s', async (code, status, message) => {
-  const { api } = await openCase(OFFERED)
+  const { api } = await renderCasePage(OFFERED)
   api
     .mockImplementationOnce(() => refuse(status, code, message))
     .mockImplementation(() => reply(200, BLANK_CASE))
   await press()
   expect((await screen.findByRole('alert')).textContent).toBe(message)
   expect(button()).toBeNull()
+})
+
+test('a reason about the whole case is said once, even if the button is still there', async () => {
+  const { api } = await renderCasePage(OFFERED)
+  const message = 'The sample patient isn’t available on this computer.'
+  api.mockImplementationOnce(() => refuse(503, 'sample_unavailable', message))
+  await press()
+  expect(await screen.findAllByText(message)).toHaveLength(1)
+  expect(button()).not.toBeNull()
 })
