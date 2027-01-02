@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test } from 'vitest'
 import type { Case } from '../api/types.ts'
@@ -26,7 +26,7 @@ test('a blank case shows four empty rows and why Start analysis is off', async (
     true,
   )
   expect(screen.getByText('Still needed: T1, T1 with contrast, T2, FLAIR')).toBeTruthy()
-  expect(document.title).toBe('case-7f3a9c · BrainSeg')
+  await waitFor(() => expect(document.title).toBe('case-7f3a9c · BrainSeg'))
 })
 
 test('a case that isn’t a draft says so and offers no rows to fill', async () => {
