@@ -1,6 +1,6 @@
 # Analysis
 
-Starting an analysis of four scans, watching it, finding the tumor, identifying its type, explaining the result, cancelling, rerunning, and opening a previous analysis. The rules are in `docs/adr/0008-analyze-a-case.md`.
+Starting an analysis of four scans, watching it, finding the tumor, identifying its type, explaining the result, cancelling, rerunning, opening a previous analysis, and changing the scans after a failure. The rules are in `docs/adr/0008-analyze-a-case.md`.
 
 ## Sub-features
 
@@ -12,6 +12,7 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 - `rerun`: analyze the same scans again, when that can give something new.
 - `previous`: open an earlier result, with its own steps and outline.
 - `recover`: another worker carries on after a crash, and the page says when none is there.
+- `change`: make a failed or cancelled case a draft again, to replace a scan.
 - `see`: the scan in 3D beside the steps, with the outline over it.
 
 ## How to get to it
@@ -58,7 +59,8 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 - **Too late.** With the slow model that finds nothing, leave the question open until it ends. The question closes, and a note says the analysis finished before it could be cancelled.
 - **Cancel with the API stopped.** The question stays open and says BrainSeg can't be reached. Start the API and press again: it is cancelled.
 - **Deleted elsewhere.** Cancel the case in another tab, then delete it there. The page says it may have been deleted.
-
+- **Change scans.** Stop the type worker, start a case, wait for the outline, then cancel it. Press Change scans: the case is a draft with its four scans, the focus is on them, and a note says to replace the wrong one. The outline's folder is gone from `data/files/saved/cases/`. Replace T2: its old folder goes too. The Cases list says "Draft". Start again: the new analysis runs, and the `analyses` table still has the first.
+- **Change scans in two tabs.** Open a cancelled case in both. Start it again from one and press Change scans in the other: a note says to cancel first, and the running analysis shows. A case with a result never offers the button, even when a rerun fails.
 - **Rerun after a failure or a cancel.** Press Rerun analysis, also with Enter. The page says "Waiting to start", and the focus is on the heading. No earlier result means no "View previous analysis".
 - **Rerun with other models.** Until real releases exist, this needs a database of your own. Set the number in `release_in_use` by hand, and run the workers from a script where `_check_known` in `releases/models.py` accepts it. A finished case then says different models are in use. With the same number it offers no Rerun, and the request gets `409`.
 - **A previous analysis.** During and after that rerun, open View previous analysis at the bottom. The note names its release, and the steps and outline are its own, while the status at the top follows the rerun. Reload: it is still there. Show newest goes back. Take a screenshot just after pressing Rerun: the old outline must be gone.

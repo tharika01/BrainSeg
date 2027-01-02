@@ -51,7 +51,7 @@ Inside a folder of `api/`, each file has one job:
 | `sample.py` | Fills a blank case with the sample patient |
 | `cleanup.py` | Deletes files that nothing uses, once a day |
 
-`analyses/` has two more. `outline.py` finds and reads an outline to download. `newest.py` finds the analysis each case shows, with the same two questions to Postgres for one case or a whole page of them.
+`analyses/` has three more. `outline.py` finds and reads an outline to download. `newest.py` finds the analysis each case shows, with the same two questions to Postgres for one case or a whole page of them. `change_scans.py` makes a case a draft again, and says when it can't.
 
 `workers/` has one file for each worker, and the parts they share:
 
@@ -164,7 +164,7 @@ Today the file store is one folder, `data/files/`. Only `file_store/store.py` kn
 
 Files move from `unfinished/` to `saved/` in one step, so `saved/` never holds half a file.
 
-**The daily cleanup** runs when the API starts and then once a day. It deletes folders that nothing has changed for a day, when no scan or analysis uses them. They come from a crash, or from a file that couldn't be deleted at the time. Every deletion, here or in a request, first asks `still_needed` in `api/scans/service.py` which files must stay.
+**The daily cleanup** runs when the API starts and then once a day. It deletes folders that nothing has changed for a day, when no scan or analysis uses them. They come from a crash, or from a file that couldn't be deleted at the time. Every deletion, here or in a request, first asks `still_needed` in `api/scans/service.py` which files must stay: the scans in a slot, and the outlines an analysis points to. A case with a result can't change its scans, so they never leave their slots.
 
 ## Queues and workers
 
