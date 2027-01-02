@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Analysis, Case, Step } from '../api/types.ts'
 import { AnalysisSteps } from './AnalysisSteps.tsx'
 import './analysis.css'
-import { RESULT_NAMES, STEPS } from './caseProgress.ts'
+import { isMadeUp, RESULT_NAMES, STEPS } from './caseProgress.ts'
 import { releaseName } from './releaseName.ts'
 import { ResultText } from './ResultText.tsx'
 import { aboutSizeOf } from './sizeOf.ts'
@@ -95,6 +95,12 @@ function adviceAfter(failedStep: Step, offers: Offers) {
     : undefined
 }
 
+const FAILED_AT: Partial<Record<Step, string>> = {
+  check_scans: 'We couldn’t use the scans saved in this case.',
+  // It reads the saved scans again, and they may be what went wrong. So nothing says they are safe.
+  identify_type: 'Something went wrong on our side.',
+}
+
 function failure(analysis: Analysis, offers: Offers): Headline | undefined {
   const failed = analysis.steps.find(({ status }) => status === 'failed')
   if (!failed) {
@@ -102,9 +108,7 @@ function failure(analysis: Analysis, offers: Offers): Headline | undefined {
   }
   const name = STEPS.find(({ step }) => step === failed.step)?.name
   const sentence =
-    failed.step === 'check_scans'
-      ? 'We couldn’t use the scans saved in this case.'
-      : 'Something went wrong on our side. Your scans are saved.'
+    FAILED_AT[failed.step] ?? 'Something went wrong on our side. Your scans are saved.'
   const advice = adviceAfter(failed.step, offers)
   return {
     heading: `${name} didn’t finish`,
@@ -151,7 +155,7 @@ function sayMadeUp({ made_up: madeUp, result: found }: Analysis) {
   if (madeUp === 'everything') {
     return 'Made-up values.'
   }
-  return madeUp === 'type' && found !== 'no_tumor_detected'
+  return isMadeUp(found, madeUp)
     ? 'The outline is from a real model. The tumor type is made up.'
     : undefined
 }

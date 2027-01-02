@@ -93,6 +93,13 @@ const FAILURES: [string, string, Statuses, string[]][] = [
       'Explain Not run',
     ],
   ],
+  [
+    'Identify type didn’t finish',
+    // The scans may be what went wrong, so this doesn't say they are safe.
+    'Something went wrong on our side.',
+    ['done', 'done', 'failed', 'skipped'],
+    ['Check scans All four line up', 'Find tumor Done', 'Identify type Failed', 'Explain Not run'],
+  ],
 ]
 test.each(FAILURES)('a failed case names its step: %s', async (heading, text, statuses, rows) => {
   await open(caseWith('failed', analysisWith(...statuses)))
