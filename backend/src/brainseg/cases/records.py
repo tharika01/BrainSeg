@@ -4,8 +4,19 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
-from sqlalchemy import CheckConstraint, DateTime, Index, String, Text, text
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import (
+    ARRAY,
+    CheckConstraint,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from brainseg.database import Record
 
@@ -24,6 +35,15 @@ class CaseStatus(StrEnum):
     CANCELLED = "cancelled"
 
 
+class ScanType(StrEnum):
+    """The four scans of a case, in the order the page shows them."""
+
+    T1 = "t1"
+    T1_CONTRAST = "t1_contrast"
+    T2 = "t2"
+    FLAIR = "flair"
+
+
 def _one_of(column: str, values: type[StrEnum]) -> str:
     return f"{column} IN ({', '.join(repr(value.value) for value in values)})"
 
@@ -31,6 +51,11 @@ def _one_of(column: str, values: type[StrEnum]) -> str:
 def short_name(case_id: UUID) -> str:
     """Name a case after its ID, such as case-7f3a9c."""
     return f"case-{case_id.hex[:6]}"
+
+
+def scan_file_name(case_id: UUID, scan_type: ScanType) -> str:
+    """Name a scan's file, such as case-7f3a9c_t1.nii.gz. What people type never ends up in it."""
+    return f"{short_name(case_id)}_{scan_type}.nii.gz"
 
 
 class CaseRecord(Record):
@@ -50,6 +75,7 @@ class CaseRecord(Record):
     status: Mapped[str] = mapped_column(Text)
     is_blank: Mapped[bool]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    scans: Mapped[list["ScanRecord"]] = relationship(passive_deletes="all")
 
     @classmethod
     def blank(cls, owner_id: UUID) -> "CaseRecord":
@@ -63,3 +89,23 @@ class CaseRecord(Record):
             is_blank=True,
             created_at=datetime.now(UTC),
         )
+
+
+class ScanRecord(Record):
+    """One scan in one slot of a case. A replacement is a new record with a new ID."""
+
+    __tablename__ = "scans"
+    __table_args__ = (
+        CheckConstraint(_one_of("scan_type", ScanType), name="known_scan_type"),
+        UniqueConstraint("case_id", "scan_type", name="one_scan_per_slot"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    case_id: Mapped[UUID] = mapped_column(ForeignKey("cases.id", ondelete="CASCADE"))
+    scan_type: Mapped[str] = mapped_column(Text)
+    # The same for the same scan, however its file was packed.
+    fingerprint: Mapped[str] = mapped_column(Text)
+    # Where the scan's grid sits in the head: three rows of four numbers, in millimetres.
+    position: Mapped[list[float]] = mapped_column(ARRAY(Float(53)))
+    is_sample: Mapped[bool]
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
