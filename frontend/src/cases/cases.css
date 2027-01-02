@@ -166,6 +166,15 @@
   background: var(--accent);
 }
 
+/* For screen readers only. Hiding it any other way would silence it too. */
+.only-heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* An action that looks like a link, so Choose file stands out as the next thing to do. */
 .link-button {
   min-height: 44px;
