@@ -34,7 +34,7 @@ If something is listening, it is the owner's copy or another session's. Ask befo
 make dev
 ```
 
-It needs `make setup` once, and Docker running. It starts Postgres, brings the tables up to date, and runs the API, the website and the outline worker. There is no login yet.
+It needs `make setup` once, and Docker running. It starts Postgres, brings the tables up to date, and runs the API, the website and both workers. There is no login yet.
 
 Your cases are in that database, and `make dev` in another checkout uses the same one. To look inside:
 
@@ -50,7 +50,7 @@ Ready means both of these answer. It takes a few seconds:
 curl -sf localhost:8710/api/health && curl -sf -o /dev/null localhost:5710 && echo ready
 ```
 
-Expect `{"status":"ok"}` and `ready`. The output also says `The outline worker is ready`. Then confirm that the branch being served is the one under test, with `git branch --show-current`.
+Expect `{"status":"ok"}` and `ready`. The output also says `The outline worker is ready` and `The type worker is ready`. Then confirm that the branch being served is the one under test, with `git branch --show-current`.
 
 ## Drive
 

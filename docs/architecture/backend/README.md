@@ -28,7 +28,7 @@ Everything is in `backend/src/brainseg/`:
 | `file_store/` | Where scan files and pictures are kept |
 | `scan_files/` | Checking and cleaning the scan files people add, and reading the hospitals' files we train on |
 | `patients/`, `outlines/`, `classify/` | Labels, finding the tumor and training the type models |
-| `releases/` | Which numbered set of models is in use, loading its models, and the made-up set for trying the app |
+| `releases/` | Which numbered set of models is in use, loading its models, the rule that turns two answers into one result (`decision.py`), and the made-up set for trying the app |
 | `workers/` | The programs that run the models, and the queues they take jobs from |
 | `tools/` | Commands run by hand, such as `make backup` |
 
@@ -58,6 +58,9 @@ Inside a folder of `api/`, each file has one job:
 | File | Its job |
 |---|---|
 | `outline_worker.py` | Checks the scans, finds the tumor and saves the outline |
+| `type_worker.py` | Asks both type models, then saves one result and its explanation |
+| `explanation.py` | The fixed sentences that explain a result |
+| `saved_outline.py` | Reads an analysis's outline and makes sure nothing happened to it |
 | `saved_scans.py` | Reads an analysis's four scans and makes sure nothing happened to them |
 | `loop.py` | Takes one job after another, and renews its loan while a model runs |
 | `queue.py` | The queue and its loans: borrow, renew, give back, and save only while the loan lasts |
@@ -77,6 +80,7 @@ The database, API and website share these lists. Any other value is rejected.
 | Analysis status | The same as a case, without `draft` |
 | Queue | `outline`, `type` |
 | Result | `glioblastoma`, `astrocytoma`, `oligodendroglioma`, `uncertain`, `no_tumor_detected` |
+| Reason for uncertain | `models_disagree`, `not_sure_enough`, `too_small` |
 
 ## Errors
 
@@ -173,7 +177,7 @@ sequenceDiagram
     A-->>W: "analyzing"
 ```
 
-**2. The workers do the slow part**, one after the other. The outline worker is built, and the type worker comes next.
+**2. The workers do the slow part**, one after the other. Both are built.
 
 ```mermaid
 sequenceDiagram
@@ -229,7 +233,7 @@ Each change to the tables is a small file in `backend/src/brainseg/database/migr
 To add one, change the table in the code, then let Alembic draft the file, with the next number, and read what it wrote:
 
 ```bash
-cd backend && uv run alembic revision --autogenerate --rev-id 0004 -m "Add the worker reports table"
+cd backend && uv run alembic revision --autogenerate --rev-id 0005 -m "Add the worker reports table"
 ```
 
 A test fails when the tables and the migrations don't match.
