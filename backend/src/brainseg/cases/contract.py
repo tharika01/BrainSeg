@@ -2,11 +2,11 @@
 
 from datetime import datetime
 from enum import StrEnum
-from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel
 
+from brainseg.cases.problems import ScanProblem, find_problems
 from brainseg.cases.records import CaseRecord, CaseStatus, ScanRecord, ScanType, scan_file_name
 
 
@@ -38,14 +38,6 @@ class Scan(BaseModel):
     is_sample: bool
     added_at: datetime
     preview_url: str
-
-
-class ScanProblem(BaseModel):
-    """Something that keeps saved scans from being used together."""
-
-    code: Literal["same_scan_twice", "scans_do_not_line_up"]
-    scan_types: list[ScanType]
-    message: str
 
 
 class Case(BaseModel):
@@ -116,7 +108,7 @@ def describe_case(record: CaseRecord) -> Case:
         created_at=record.created_at,
         scans=[describe_scan(scan) for scan in scans],
         missing_scans=[kind for kind in ScanType if kind not in filled],
-        scan_problems=[],
+        scan_problems=find_problems(scans),
         can_add_sample=False,
     )
 
