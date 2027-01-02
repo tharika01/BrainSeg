@@ -27,6 +27,7 @@ router = APIRouter(
 )
 Files = Annotated[FileStore, Depends(file_store)]
 NOT_SAVED = "We couldn't save this scan. Please try again."
+NOT_REMOVED = "We couldn't remove this scan. Please try again."
 NO_PREVIEW = "We couldn't open this picture. Please try again."
 
 
@@ -69,15 +70,26 @@ class Slot:
         try:
             with self.db.transaction(NOT_SAVED) as session:
                 case = scans.find_draft(session, self.owner, self.case_id)
-                scan, replaced = scans.fill_slot(case, self.scan_type, scan_id, clean, session)
+                replaced = scans.empty_slot(session, case, self.scan_type)
+                scan = scans.fill_slot(session, case, self.scan_type, scan_id, clean)
         except (CaseNotFoundError, scans.NotADraftError):
             self.files.delete(folder)
             raise
         # When Postgres stops answering we can't know whether it saved the record. The files stay,
         # so a slot can never point at nothing. The daily cleanup removes them if it didn't.
-        if replaced:
-            self.files.delete(scans.scan_folder(self.case_id, replaced))
+        self._delete(replaced)
         return describe_scan(scan)
+
+    def empty(self) -> None:
+        """Empty the slot, then delete its files. In this order it never points at nothing."""
+        with self.db.transaction(NOT_REMOVED) as session:
+            case = scans.find_draft(session, self.owner, self.case_id)
+            removed = scans.empty_slot(session, case, self.scan_type)
+        self._delete(removed)
+
+    def _delete(self, folders: list[str]) -> None:
+        for folder in folders:
+            self.files.delete(folder)
 
     def read_preview(self) -> bytes:
         """Return the small picture."""
@@ -106,8 +118,19 @@ async def add_scan(slot: OneSlot, request: Request) -> Scan:
         await uploads.receive(request.stream(), chosen)
         name = scan_file_name(slot.case_id, slot.scan_type)
         clean = await uploads.check(chosen, finished / name)
+        # Someone who pressed Stop during the check doesn't expect the scan to appear afterwards.
+        if await request.is_disconnected():
+            raise uploads.UploadInterruptedError
         (finished / scans.PREVIEW).write_bytes(clean.preview)
         return await run_in_threadpool(slot.fill, finished, clean)
+
+
+@router.delete(
+    "", status_code=HTTPStatus.NO_CONTENT, responses={HTTPStatus.CONFLICT: {"model": ErrorReply}}
+)
+def remove_scan(slot: OneSlot) -> None:
+    """Empty a slot. Doing it twice is harmless."""
+    slot.empty()
 
 
 @router.get("/preview", response_class=Response, responses={200: {"content": {"image/png": {}}}})

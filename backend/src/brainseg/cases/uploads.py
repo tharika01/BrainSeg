@@ -7,6 +7,7 @@ from http import HTTPStatus
 from pathlib import Path
 
 from starlette.concurrency import run_in_threadpool
+from starlette.requests import ClientDisconnect
 
 from brainseg.errors import ApiError
 from brainseg.scans.intake import CleanScan, take_in
@@ -29,11 +30,31 @@ class ScanRefusedError(ApiError):
         super().__init__(status, refused.reason.value, refused.message)
 
 
+class UploadInterruptedError(ApiError):
+    """The file stopped coming. Usually nobody is left to read this."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            HTTPStatus.REQUEST_TIMEOUT,
+            "upload_interrupted",
+            "The upload didn't finish. Check your connection, then try again.",
+        )
+
+
+async def _arriving(pieces: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
+    """Pass on each piece of a file, and say so plainly if they stop coming."""
+    try:
+        async for piece in pieces:
+            yield piece
+    except ClientDisconnect as gone:
+        raise UploadInterruptedError from gone
+
+
 async def receive(pieces: AsyncIterator[bytes], place: Path) -> None:
     """Write a file as it arrives, and stop at the size limit."""
     received = 0
     with await run_in_threadpool(place.open, "wb") as file:
-        async for piece in pieces:
+        async for piece in _arriving(pieces):
             received += len(piece)
             if received > MAX_FILE_BYTES:
                 raise ScanRefusedError(RefusedScanError(Refusal.TOO_LARGE))
