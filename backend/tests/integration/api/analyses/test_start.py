@@ -6,7 +6,7 @@ import httpx2
 import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, scenarios, then, when
-from sqlalchemy import func, select, text
+from sqlalchemy import event, func, select, text, update
 
 from brainseg.api.cases.service import find_case
 from brainseg.api.main import app
@@ -18,6 +18,7 @@ from brainseg.database.records import (
     AnalysisStatus,
     JobRecord,
     StepRecord,
+    StepStatus,
 )
 from brainseg.file_store.store import FileStore
 from tests.helpers.analyzing import add_four, saved_analyses, saved_jobs, start, use_release
@@ -336,3 +337,28 @@ def test_made_up_models_work_only_when_this_computer_allows_them(
         0,
         True,
     )
+
+
+def test_a_step_ending_while_the_case_is_read_never_mixes_two_moments(
+    api: TestClient, db: Database, ready: str
+) -> None:
+    use_release(db, 3)
+    start(api, ready)
+    interrupted: list[str] = []
+
+    def end_it_between_two_questions(*given: object) -> None:
+        if "FROM analyses" in str(given[2]) and not interrupted:
+            interrupted.append(ready)
+            end(db, ready, AnalysisStatus.DONE)
+            with db.transaction("Not used") as session:
+                session.execute(update(StepRecord).values(status=StepStatus.DONE))
+
+    event.listen(db.engine, "before_cursor_execute", end_it_between_two_questions)
+    try:
+        seen = api.get(f"/api/cases/{ready}").json()
+    finally:
+        event.remove(db.engine, "before_cursor_execute", end_it_between_two_questions)
+
+    assert interrupted
+    assert seen["status"] == "analyzing"
+    assert {step["status"] for step in seen["analysis"]["steps"]} == {"waiting"}

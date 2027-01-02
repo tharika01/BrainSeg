@@ -83,10 +83,15 @@ def _insert_blank_case(session: Session, owner: UUID) -> CaseRecord | None:
     )
 
 
+def use_one_view(session: Session) -> None:
+    """Make every question in this step see the same moment, whatever else is saved meanwhile."""
+    session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+
+
 def list_cases(session: Session, owner: UUID, page: int) -> tuple[Sequence[CaseRecord], int]:
     """Return one page of the owner's cases, newest first, and how many they have in all."""
-    # One fixed view of the table, so a case deleted meanwhile can't make the two disagree.
-    session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+    # A case deleted meanwhile can't make the two disagree.
+    use_one_view(session)
     total = session.scalar(
         select(func.count()).select_from(CaseRecord).where(CaseRecord.owner_id == owner)
     )

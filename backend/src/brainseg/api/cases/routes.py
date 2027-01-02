@@ -60,6 +60,8 @@ def list_cases(db: Db, owner: Owner, page: Annotated[int, Query(ge=1)] = 1) -> P
 def open_case(db: Db, owner: Owner, sample: Sample, case_id: UUID) -> Case:
     """Open a case, at any status."""
     with db.transaction("We couldn't open this case. Please try again.") as session:
+        # A worker may save a step right now, and the status must match the steps beside it.
+        service.use_one_view(session)
         case = service.find_case(session, owner, case_id)
         return describe_case(case, newest_analysis(session, case), sample_is_here=sample.is_here())
 
