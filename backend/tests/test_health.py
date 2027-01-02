@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from brainseg.main import app
+from brainseg.api.main import app
 
 
 def test_health_reports_ok() -> None:

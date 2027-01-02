@@ -14,11 +14,11 @@ from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, then, when
 from sqlalchemy import func, select, update
 
-from brainseg.cases.records import CaseRecord
-from brainseg.database import Database, database
-from brainseg.file_store import FileStore
-from brainseg.main import app
-from brainseg.owner import LOCAL_USER
+from brainseg.api.main import app
+from brainseg.api.owner import LOCAL_USER
+from brainseg.database.connection import Database, database
+from brainseg.database.records import CaseRecord
+from brainseg.file_store.store import FileStore
 from tests.cases.uploading import add, good_scan, saved_files, saved_scans
 
 NOBODY_LISTENS_HERE = "postgresql+psycopg://brainseg:brainseg@127.0.0.1:1/brainseg"

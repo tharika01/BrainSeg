@@ -7,14 +7,14 @@ from fastapi.testclient import TestClient
 from pytest_bdd import scenarios, then, when
 from sqlalchemy import text
 
-from brainseg.cases import uploads
-from brainseg.cases.cleanup import clean_up
-from brainseg.cases.records import CaseStatus
-from brainseg.cases.service import find_case
-from brainseg.database import Database
-from brainseg.file_store import FileStore
-from brainseg.owner import LOCAL_USER
-from brainseg.scans.intake import CleanScan, take_in
+from brainseg.api.cases.service import find_case
+from brainseg.api.owner import LOCAL_USER
+from brainseg.api.scans import uploads
+from brainseg.api.scans.cleanup import clean_up
+from brainseg.database.connection import Database
+from brainseg.database.records import CaseStatus
+from brainseg.file_store.store import FileStore
+from brainseg.scan_files.intake import CleanScan, take_in
 from tests.cases.conftest import Story, change_case
 from tests.cases.uploading import (
     add,
@@ -73,7 +73,7 @@ def delete_without_files(api: TestClient, files: FileStore, story: Story) -> Non
         raise PermissionError
 
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr("brainseg.file_store.shutil.rmtree", refuse)
+        patch.setattr("brainseg.file_store.store.shutil.rmtree", refuse)
         delete(api, story)
     assert len(saved_files(files)) == 2
 

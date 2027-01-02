@@ -8,7 +8,7 @@ import numpy as np
 import numpy.typing as npt
 from nibabel.spatialimages import HeaderDataError
 
-from brainseg.scans.refusals import SIZE, Refusal, RefusedScanError, unlike_our_scans
+from brainseg.scan_files.refusals import SIZE, Refusal, RefusedScanError, unlike_our_scans
 
 HEADER_BYTES = 348
 # The image starts after the header and a 4-byte flag, unless there are extra blocks of notes.

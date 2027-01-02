@@ -8,9 +8,9 @@ from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
 
-from brainseg.cases.scans import still_needed
-from brainseg.database import Database, database
-from brainseg.file_store import FileStore, file_store
+from brainseg.api.scans.service import still_needed
+from brainseg.database.connection import Database, database
+from brainseg.file_store.store import FileStore, file_store
 
 log = logging.getLogger(__name__)
 

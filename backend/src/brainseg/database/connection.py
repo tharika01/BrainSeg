@@ -2,14 +2,10 @@
 
 import logging
 import os
-import sys
 from collections.abc import Iterator
 from contextlib import contextmanager
 from functools import cache
-from pathlib import Path
 
-from alembic import command
-from alembic.config import Config
 from dotenv import dotenv_values
 from sqlalchemy import URL, create_engine
 from sqlalchemy.exc import InterfaceError, OperationalError
@@ -21,7 +17,6 @@ from brainseg.paths import ENV_FILE
 
 log = logging.getLogger(__name__)
 
-MIGRATIONS = Path(__file__).parent / "migrations"
 # Someone is waiting for the reply, so give up rather than hang.
 PATIENCE = {
     "connect_timeout": 5,
@@ -71,33 +66,3 @@ class Database:
 def database() -> Database:
     """Return the database this copy of the API uses."""
     return Database(address())
-
-
-def migrations(url: str | URL) -> Config:
-    """Describe where the migrations are and which database they change."""
-    config = Config()
-    config.set_main_option("script_location", str(MIGRATIONS))
-    config.attributes["url"] = url
-    return config
-
-
-def main() -> int:
-    """Bring the database's tables up to date."""
-    try:
-        command.upgrade(migrations(address()), "head")
-    except OperationalError as error:
-        refused = "password authentication failed" in str(error.orig)
-        reason = (
-            "Postgres refused the password in .env. See 'The database password' in README.md"
-            if refused
-            else "Postgres isn't answering. Start it with: make database"
-        )
-        log.error(reason)  # noqa: TRY400 (a traceback would hide the reason)
-        return 1
-    log.info("The database is up to date")
-    return 0
-
-
-if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(message)s")
-    sys.exit(main())

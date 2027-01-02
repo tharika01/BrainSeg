@@ -10,8 +10,8 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
 from brainseg.errors import ApiError
-from brainseg.scans.intake import CleanScan, take_in
-from brainseg.scans.refusals import BYTES_IN_MB, MAX_FILE_MB, Refusal, RefusedScanError
+from brainseg.scan_files.intake import CleanScan, take_in
+from brainseg.scan_files.refusals import BYTES_IN_MB, MAX_FILE_MB, Refusal, RefusedScanError
 
 MAX_FILE_BYTES = MAX_FILE_MB * BYTES_IN_MB
 # In seconds. A computer that loses power or its network can't tell us that it has gone.

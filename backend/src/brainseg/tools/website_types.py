@@ -6,11 +6,11 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
-from brainseg.main import app
+from brainseg.api.main import app
 
 log = logging.getLogger(__name__)
 
-FILE = Path(__file__).parents[3] / "frontend/src/api/types.ts"
+FILE = Path(__file__).parents[4] / "frontend/src/api/types.ts"
 HEADING = "// Written by `make api-types` from the API. Don't change it by hand.\n"
 SIMPLE = {
     "string": "string",

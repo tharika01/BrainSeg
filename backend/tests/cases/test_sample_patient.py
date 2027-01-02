@@ -10,11 +10,11 @@ from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, scenarios, then, when
 from sqlalchemy.exc import OperationalError
 
-from brainseg.cases import sample as samples
-from brainseg.cases.records import ScanType
-from brainseg.cases.sample import PreparedScan, SamplePatient
-from brainseg.database import Database
-from brainseg.file_store import FileStore
+from brainseg.api.scans import sample as samples
+from brainseg.api.scans.sample import PreparedScan, SamplePatient
+from brainseg.database.connection import Database
+from brainseg.database.records import ScanType
+from brainseg.file_store.store import FileStore
 from tests.cases.conftest import Story, blank_case, change_case
 from tests.cases.uploading import TYPES, add, good_scan, saved_files, saved_scans
 from tests.scans.made_up import scan_naming

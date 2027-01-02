@@ -16,7 +16,7 @@ from brainseg.outlines.model import (
 from brainseg.outlines.review import edge
 from brainseg.outlines.verify import OutlineScore, overlap, summary
 from brainseg.parallel import prepare_ahead
-from brainseg.scans.nifti import load_image
+from brainseg.scan_files.nifti import load_image
 from tests.scans.fake_patient import SIZE, filled, make_patient, save, save_ucsf
 
 FLIPPED = np.diag([-1.0, -1, 1, 1])

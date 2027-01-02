@@ -8,11 +8,11 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from brainseg.cases.places import scan_folder
-from brainseg.cases.records import CaseRecord, CaseStatus, ScanRecord, ScanType
-from brainseg.cases.service import find_case
+from brainseg.api.cases.service import find_case
+from brainseg.database.records import CaseRecord, CaseStatus, ScanRecord, ScanType
 from brainseg.errors import ApiError
-from brainseg.scans.intake import CleanScan
+from brainseg.file_store.places import scan_folder
+from brainseg.scan_files.intake import CleanScan
 
 PREVIEW = "preview.png"
 

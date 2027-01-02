@@ -7,10 +7,11 @@ from alembic import command
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
-from brainseg.cases.sample import SamplePatient, sample_patient
-from brainseg.database import Database, address, database, migrations
-from brainseg.file_store import FileStore, file_store
-from brainseg.main import app
+from brainseg.api.main import app
+from brainseg.api.scans.sample import SamplePatient, sample_patient
+from brainseg.database.connection import Database, address, database
+from brainseg.database.migrate import migrations
+from brainseg.file_store.store import FileStore, file_store
 
 
 @pytest.fixture(scope="session")

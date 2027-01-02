@@ -9,7 +9,7 @@ from brainseg.patients.hospitals import Hospital
 from brainseg.patients.labels import TumorType
 from brainseg.patients.split import Group
 from brainseg.patients.table import PatientRow
-from brainseg.scans.nifti import save_image
+from brainseg.scan_files.nifti import save_image
 
 SIZE = (32, 32, 32)
 

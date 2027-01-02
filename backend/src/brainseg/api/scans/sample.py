@@ -11,14 +11,14 @@ from uuid import UUID, uuid4
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
-from brainseg.cases.records import CaseRecord, CaseStatus, ScanRecord, ScanType, scan_file_name
-from brainseg.cases.scans import PREVIEW
-from brainseg.cases.service import find_case
-from brainseg.cases.uploads import CHECKS
+from brainseg.api.cases.service import find_case
+from brainseg.api.scans.service import PREVIEW
+from brainseg.api.scans.uploads import CHECKS
+from brainseg.database.records import CaseRecord, CaseStatus, ScanRecord, ScanType, scan_file_name
 from brainseg.errors import ApiError
 from brainseg.paths import DATA
-from brainseg.scans.intake import CleanScan, take_in
-from brainseg.scans.refusals import RefusedScanError
+from brainseg.scan_files.intake import CleanScan, take_in
+from brainseg.scan_files.refusals import RefusedScanError
 
 # A public patient (UCSF-PDGM, CC BY 4.0), and the same one as on the Overview page. Our models
 # learned from this patient, which is why the page shows a notice beside the scans.

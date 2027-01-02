@@ -6,10 +6,10 @@ import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import scenarios, then
 
-from brainseg.cases.records import CaseRecord
-from brainseg.database import Database, database
-from brainseg.main import app
-from brainseg.owner import LOCAL_USER
+from brainseg.api.main import app
+from brainseg.api.owner import LOCAL_USER
+from brainseg.database.connection import Database, database
+from brainseg.database.records import CaseRecord
 from tests.cases.conftest import NOBODY_LISTENS_HERE, Story, change_case, count_cases
 
 scenarios("create.feature")

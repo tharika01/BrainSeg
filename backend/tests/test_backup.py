@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from brainseg import backup
+from brainseg.tools import backup
 
 STARTED = datetime(2027, 1, 2, 9, 30, tzinfo=UTC)
 MODEL = Path("mlflow/files/run-1/artifacts/models/fold-0.pt")

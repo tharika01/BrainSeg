@@ -7,8 +7,8 @@ from typing import Literal
 import numpy as np
 from pydantic import BaseModel
 
-from brainseg.cases.records import ScanRecord, ScanType
-from brainseg.scans.refusals import SIZE
+from brainseg.database.records import ScanRecord, ScanType
+from brainseg.scan_files.refusals import SIZE
 
 # The models read the four scans point by point. Under half a point (our points are 1 mm apart),
 # the same point in two files is still the same spot in the head. In our training data, all four

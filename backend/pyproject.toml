@@ -89,7 +89,7 @@ ignore_missing_imports = true
 
 [tool.alembic]
 # For `alembic revision --autogenerate`, which drafts a migration from our tables.
-script_location = "src/brainseg/migrations"
+script_location = "src/brainseg/database/migrations"
 
 [tool.pytest.ini_options]
 addopts = ["--strict-markers", "--strict-config"]

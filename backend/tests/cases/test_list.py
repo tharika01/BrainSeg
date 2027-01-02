@@ -6,9 +6,9 @@ from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, scenarios, then, when
 from sqlalchemy import update
 
-from brainseg.cases.records import CaseRecord
-from brainseg.database import Database, database
-from brainseg.main import app
+from brainseg.api.main import app
+from brainseg.database.connection import Database, database
+from brainseg.database.records import CaseRecord
 from tests.cases.conftest import NOBODY_LISTENS_HERE, Story, change_case, save_cases
 
 scenarios("list.feature")
