@@ -9,8 +9,10 @@ from fastapi import APIRouter, Depends, Query, Response
 
 from brainseg.cases import service
 from brainseg.cases.contract import Case, CaseList, NewName, describe_case, describe_row
+from brainseg.cases.places import case_folder
 from brainseg.database import Database, database
 from brainseg.errors import ErrorReply
+from brainseg.file_store import FileStore, file_store
 from brainseg.owner import Owner
 
 router = APIRouter(
@@ -19,6 +21,7 @@ router = APIRouter(
     responses={code: {"model": ErrorReply} for code in (404, 422, 500, 503)},
 )
 Db = Annotated[Database, Depends(database)]
+Files = Annotated[FileStore, Depends(file_store)]
 
 
 # These are plain functions, so FastAPI runs each in a thread of its own. Waiting for Postgres
@@ -59,3 +62,16 @@ def rename_case(db: Db, owner: Owner, case_id: UUID, new: NewName) -> Case:
     """Rename a case, at any status."""
     with db.transaction("We couldn't save the new name. Please try again.") as session:
         return describe_case(service.rename_case(session, owner, case_id, new.name))
+
+
+@router.delete(
+    "/{case_id}",
+    status_code=HTTPStatus.NO_CONTENT,
+    responses={HTTPStatus.CONFLICT: {"model": ErrorReply}},
+)
+def delete_case(db: Db, files: Files, owner: Owner, case_id: UUID) -> None:
+    """Erase a case, its scans and its results, unless it is being analyzed."""
+    with db.transaction("We couldn't delete this case. Please try again.") as session:
+        service.delete_case(session, owner, case_id)
+    # Only now, so a case that is still in the list never has missing files.
+    files.delete(case_folder(case_id))

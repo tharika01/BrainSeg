@@ -171,3 +171,8 @@ def earlier_scan_stays(db: Database, files: FileStore, story: Story) -> None:
     earlier = story.replies[0].json()["id"]
     assert [str(scan.id) for scan in saved_scans(db)] == [earlier]
     assert [path.parent.name for path in saved_files(files)] == [earlier] * 2
+
+
+@given(parsers.parse("the case became {status} in another tab"))
+def case_became(db: Database, story: Story, status: str) -> None:
+    change_case(db, story.case_id, status=status)

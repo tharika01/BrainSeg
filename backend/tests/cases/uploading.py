@@ -1,5 +1,6 @@
 """Send scans to a case, and look at what was kept."""
 
+import os
 import socket
 import time
 from collections.abc import Callable
@@ -67,3 +68,10 @@ def start_upload(
 
 def unfinished(files: FileStore) -> list[Path]:
     return list(files.unfinished.iterdir()) if files.unfinished.exists() else []
+
+
+def make_older(files: FileStore, hours: float) -> None:
+    """Pretend that everything in the store was last changed some hours ago."""
+    then_ = time.time() - hours * 60 * 60
+    for place in (files.root, *files.root.rglob("*")):
+        os.utime(place, (then_, then_))

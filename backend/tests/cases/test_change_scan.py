@@ -6,7 +6,7 @@ from uuid import uuid4
 import httpx2
 import pytest
 from fastapi.testclient import TestClient
-from pytest_bdd import given, parsers, scenarios, then, when
+from pytest_bdd import scenarios, then, when
 
 from brainseg.cases import uploads
 from brainseg.database import Database
@@ -24,11 +24,6 @@ from tests.cases.uploading import (
 from tests.scans.made_up import SPOILED
 
 scenarios("change_scan.feature")
-
-
-@given(parsers.parse("the case became {status} in another tab"))
-def case_became(db: Database, story: Story, status: str) -> None:
-    change_case(db, story.case_id, status=status)
 
 
 @when("I add a different T1 scan")
