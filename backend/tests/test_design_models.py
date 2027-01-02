@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from brainseg import design_models
-from brainseg.design_models import Check, CheckerError, find_checks, problem_with
+from brainseg.tools import design_models
+from brainseg.tools.design_models import Check, CheckerError, find_checks, problem_with
 
 HOLDS = "Model checking completed. No error has been found."
 DESIGNED = Check("Scans")

@@ -3,8 +3,8 @@ from uuid import uuid4
 import pytest
 from sqlalchemy.exc import IntegrityError
 
-from brainseg.cases.records import CaseRecord
-from brainseg.database import Database
+from brainseg.database.connection import Database
+from brainseg.database.records import CaseRecord
 
 
 def save(db: Database, *cases: CaseRecord) -> None:

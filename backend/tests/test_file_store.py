@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from brainseg.file_store import FileStore
+from brainseg.file_store.store import FileStore
 
 
 def save(files: FileStore, folder: str) -> None:

@@ -16,12 +16,7 @@ from brainseg.outlines.review import REVIEW, draw_review
 from brainseg.paths import DATA
 from brainseg.patients.labels import TumorType
 from brainseg.patients.table import PatientRow, read_table
-from brainseg.scans.read import (
-    Outline,
-    read_active_tumor,
-    read_hospital_outline,
-    read_scans,
-)
+from brainseg.scan_files.read import Outline, read_active_tumor, read_hospital_outline, read_scans
 
 SCORES = DATA / "derived" / "outline-scores.csv"
 POOR_OVERLAP = 0.5

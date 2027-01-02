@@ -13,11 +13,11 @@ from fastapi.testclient import TestClient
 from pytest_bdd import parsers, scenarios, then, when
 from sqlalchemy import text
 
-from brainseg.cases import uploads
-from brainseg.database import Database
-from brainseg.file_store import FileStore
-from brainseg.scans.intake import CleanScan, take_in
-from brainseg.scans.nifti import load_image
+from brainseg.api.scans import uploads
+from brainseg.database.connection import Database
+from brainseg.file_store.store import FileStore
+from brainseg.scan_files.intake import CleanScan, take_in
+from brainseg.scan_files.nifti import load_image
 from tests.cases.conftest import Story, change_case
 from tests.cases.uploading import TYPES, add, add_together, good_scan, saved_files, saved_scans
 from tests.scans.made_up import SPOILED, packed, scan_bytes, scan_naming

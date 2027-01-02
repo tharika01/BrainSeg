@@ -9,7 +9,7 @@ import numpy.typing as npt
 from brainseg.paths import DATA
 from brainseg.patients.hospitals import Hospital
 from brainseg.patients.table import PatientRow
-from brainseg.scans.nifti import load_image
+from brainseg.scan_files.nifti import load_image
 
 RAW = DATA / "raw"
 # The order MONAI's outline model was trained on. A swap spoils the result without any error.

@@ -9,10 +9,10 @@ from pathlib import Path
 
 import uvicorn
 
-from brainseg.cases import uploads
-from brainseg.database import Database, database
-from brainseg.file_store import FileStore, file_store
-from brainseg.main import app
+from brainseg.api.main import app
+from brainseg.api.scans import uploads
+from brainseg.database.connection import Database, database
+from brainseg.file_store.store import FileStore, file_store
 
 MOMENTS: dict[str, tuple[object, str, bool]] = {
     "before the file is checked": (uploads, "check", False),

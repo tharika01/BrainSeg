@@ -1,39 +1,25 @@
 """The addresses of the Cases API. ADR 0006 describes each one."""
 
 import math
-from collections.abc import Iterator
-from contextlib import contextmanager
 from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Query, Response
 
-from brainseg.cases import service
-from brainseg.cases.contract import Case, CaseList, NewName, describe_case, describe_row
-from brainseg.cases.places import case_folder
-from brainseg.cases.sample import Sample
-from brainseg.database import Database, database
-from brainseg.errors import ErrorReply, StorageUnavailableError
-from brainseg.file_store import FileStore, file_store
-from brainseg.owner import Owner
+from brainseg.api.cases import service
+from brainseg.api.cases.contract import Case, CaseList, NewName, describe_case, describe_row
+from brainseg.api.dependencies import Db, Files
+from brainseg.api.owner import Owner
+from brainseg.api.scans.sample import Sample
+from brainseg.errors import ErrorReply
+from brainseg.file_store.places import case_folder
 
 router = APIRouter(
     prefix="/api/cases",
     tags=["cases"],
     responses={code: {"model": ErrorReply} for code in (404, 422, 500, 503)},
 )
-Db = Annotated[Database, Depends(database)]
-Files = Annotated[FileStore, Depends(file_store)]
-
-
-@contextmanager
-def files_or(failure: str) -> Iterator[None]:
-    """Say `failure` if the disk is full, missing or can't be read."""
-    try:
-        yield
-    except OSError as error:
-        raise StorageUnavailableError(failure) from error
 
 
 # These are plain functions, so FastAPI runs each in a thread of its own. Waiting for Postgres

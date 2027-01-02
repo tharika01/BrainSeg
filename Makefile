@@ -20,19 +20,19 @@ database: .env ## Start Postgres, in Docker. It keeps its records when stopped
 	docker compose up --detach --wait
 
 migrate: database ## Bring the database's tables up to date
-	cd backend && uv run python -m brainseg.database
+	cd backend && uv run python -m brainseg.database.migrate
 
 dev: migrate ## Run the API and the website together
 	$(MAKE) -j2 api web
 
 api:
-	cd backend && uv run fastapi dev src/brainseg/main.py --port 8710 --reload-dir src
+	cd backend && uv run fastapi dev src/brainseg/api/main.py --port 8710 --reload-dir src
 
 web:
 	cd frontend && pnpm dev
 
 api-types: ## Write the website's types from the API. Run it after changing what the API sends
-	cd backend && uv run python -m brainseg.website_types
+	cd backend && uv run python -m brainseg.tools.website_types
 
 format: ## Fix formatting and every lint problem that can be fixed automatically
 	cd backend && uv run ruff check --fix $(PYTHON) && uv run ruff format $(PYTHON)
@@ -47,7 +47,7 @@ check-frontend:
 	cd frontend && pnpm format:check && pnpm lint && pnpm test && pnpm build
 
 check-design: ## Check the TLA+ models of cases and scans (needs Java; under a minute)
-	cd backend && uv run python -m brainseg.design_models
+	cd backend && uv run python -m brainseg.tools.design_models
 
 labels: ## Build the label table and the split from the hospitals' tables
 	cd backend && uv run python -m brainseg.patients.table
@@ -93,4 +93,4 @@ mlflow: ## Browse every saved run at http://localhost:5711
 
 backup: export TO := $(TO)
 backup: ## Copy the trained models and their records to another drive: make backup TO=/Volumes/MyDrive
-	cd backend && uv run python -m brainseg.backup
+	cd backend && uv run python -m brainseg.tools.backup

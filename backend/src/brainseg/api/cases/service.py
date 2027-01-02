@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
-from brainseg.cases.records import NAME_LIMIT, ONLY_BLANK, CaseRecord, CaseStatus
+from brainseg.database.records import NAME_LIMIT, ONLY_BLANK, CaseRecord, CaseStatus
 from brainseg.errors import ApiError
 
 CREATE_TRIES = 10

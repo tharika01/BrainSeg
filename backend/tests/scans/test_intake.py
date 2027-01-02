@@ -8,10 +8,10 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from brainseg.scans.header import Affine
-from brainseg.scans.intake import CleanScan, take_in
-from brainseg.scans.nifti import load_image
-from brainseg.scans.refusals import RefusedScanError
+from brainseg.scan_files.header import Affine
+from brainseg.scan_files.intake import CleanScan, take_in
+from brainseg.scan_files.nifti import load_image
+from brainseg.scan_files.refusals import RefusedScanError
 from tests.scans.made_up import (
     AFFINE,
     FULL_SIZE,

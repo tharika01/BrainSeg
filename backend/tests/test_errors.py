@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from brainseg.api.main import app
 from brainseg.errors import use_our_errors
-from brainseg.main import app
 
 INVALID = {
     "code": "invalid_request",

@@ -18,7 +18,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from brainseg.database import Record
+from brainseg.database.connection import Record
 
 NAME_LIMIT = 80
 # Postgres finds the index below only when a query repeats this condition word for word.

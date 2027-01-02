@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 from brainseg.outlines.model import read_outline
 from brainseg.paths import DATA
 from brainseg.patients.table import PatientRow
-from brainseg.scans.read import SCAN_ORDER, Outline, read_hospital_outline, read_scans
+from brainseg.scan_files.read import SCAN_ORDER, Outline, read_hospital_outline, read_scans
 
 REVIEW = DATA / "derived" / "review" / "outlines.png"
 COLUMNS = 4

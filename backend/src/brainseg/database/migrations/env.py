@@ -3,8 +3,8 @@
 from alembic import context
 from sqlalchemy import create_engine
 
-from brainseg.cases import records  # noqa: F401 (Alembic compares our tables with the database's)
-from brainseg.database import Record, address
+from brainseg.database import records  # noqa: F401 (Alembic compares our tables with the database's)
+from brainseg.database.connection import Record, address
 
 engine = create_engine(context.config.attributes.get("url") or address())
 with engine.connect() as connection:

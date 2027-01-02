@@ -1,4 +1,4 @@
-from brainseg import website_types
+from brainseg.tools import website_types
 
 
 def test_the_websites_types_match_the_api() -> None:

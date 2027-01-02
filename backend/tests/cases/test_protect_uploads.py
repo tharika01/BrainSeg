@@ -12,14 +12,14 @@ import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import parsers, scenarios, then, when
 
-from brainseg.cases import cleanup, uploads
-from brainseg.cases.cleanup import clean_up, clean_up_daily
-from brainseg.cases.places import scan_folder
-from brainseg.cases.scans import PREVIEW
-from brainseg.database import Database
+from brainseg.api.scans import cleanup, uploads
+from brainseg.api.scans.cleanup import clean_up, clean_up_daily
+from brainseg.api.scans.service import PREVIEW
+from brainseg.database.connection import Database
 from brainseg.errors import StorageUnavailableError
-from brainseg.file_store import FileStore
-from brainseg.scans.intake import CleanScan, take_in
+from brainseg.file_store.places import scan_folder
+from brainseg.file_store.store import FileStore
+from brainseg.scan_files.intake import CleanScan, take_in
 from tests.cases import dying_server
 from tests.cases.conftest import NOBODY_LISTENS_HERE, Story
 from tests.cases.uploading import (
@@ -167,7 +167,7 @@ def test_a_cleanup_that_fails_is_tried_again_the_next_day(
 
     monkeypatch.setattr(cleanup, "database", lambda: db)
     monkeypatch.setattr(cleanup, "file_store", store)
-    monkeypatch.setattr("brainseg.cases.cleanup.asyncio.sleep", wait)
+    monkeypatch.setattr("brainseg.api.scans.cleanup.asyncio.sleep", wait)
 
     with caplog.at_level(logging.INFO), pytest.raises(asyncio.CancelledError):
         asyncio.run(clean_up_daily())

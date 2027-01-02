@@ -8,10 +8,10 @@ import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import scenarios, then, when
 
-from brainseg.cases import uploads
-from brainseg.database import Database
-from brainseg.file_store import FileStore
-from brainseg.scans.intake import CleanScan, take_in
+from brainseg.api.scans import uploads
+from brainseg.database.connection import Database
+from brainseg.file_store.store import FileStore
+from brainseg.scan_files.intake import CleanScan, take_in
 from tests.cases.conftest import Story, change_case
 from tests.cases.uploading import (
     add,

@@ -5,9 +5,9 @@ import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, scenarios, then, when
 
-from brainseg.cases.problems import find_problems
-from brainseg.cases.records import ScanRecord, ScanType
-from brainseg.database import Database
+from brainseg.api.scans.problems import find_problems
+from brainseg.database.connection import Database
+from brainseg.database.records import ScanRecord, ScanType
 from tests.cases.conftest import Story
 from tests.cases.uploading import add, good_scan, saved_scans
 from tests.scans.made_up import AFFINE, ball, packed, scan_bytes

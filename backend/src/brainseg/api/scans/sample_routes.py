@@ -4,13 +4,13 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
-from brainseg.cases import sample as samples
-from brainseg.cases.contract import Case, describe_case
-from brainseg.cases.places import scan_folder
-from brainseg.cases.routes import Db, Files, files_or
-from brainseg.cases.service import CaseNotFoundError
+from brainseg.api.cases.contract import Case, describe_case
+from brainseg.api.cases.service import CaseNotFoundError
+from brainseg.api.dependencies import Db, Files, files_or
+from brainseg.api.owner import Owner
+from brainseg.api.scans import sample as samples
 from brainseg.errors import ErrorReply
-from brainseg.owner import Owner
+from brainseg.file_store.places import scan_folder
 
 router = APIRouter(
     prefix="/api/cases/{case_id}/sample-scans",

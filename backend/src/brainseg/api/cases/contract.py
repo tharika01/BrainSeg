@@ -6,8 +6,9 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from brainseg.cases.problems import ScanProblem, find_problems
-from brainseg.cases.records import CaseRecord, CaseStatus, ScanRecord, ScanType, scan_file_name
+from brainseg.api.scans.contract import Scan, describe_scan, preview_url_of
+from brainseg.api.scans.problems import ScanProblem, find_problems
+from brainseg.database.records import CaseRecord, CaseStatus, ScanRecord, ScanType
 
 
 class Step(StrEnum):
@@ -27,17 +28,6 @@ class Result(StrEnum):
     OLIGODENDROGLIOMA = "oligodendroglioma"
     UNCERTAIN = "uncertain"
     NO_TUMOR_DETECTED = "no_tumor_detected"
-
-
-class Scan(BaseModel):
-    """One scan in a case."""
-
-    id: UUID
-    scan_type: ScanType
-    file_name: str
-    is_sample: bool
-    added_at: datetime
-    preview_url: str
 
 
 class Case(BaseModel):
@@ -91,7 +81,7 @@ def describe_row(record: CaseRecord) -> CaseRow:
         status=CaseStatus(record.status),
         created_at=record.created_at,
         scan_count=len(scans),
-        preview_url=_preview_url(scans[0]) if scans else None,
+        preview_url=preview_url_of(scans[0]) if scans else None,
         current_step=None,
         result=None,
     )
@@ -113,24 +103,6 @@ def describe_case(record: CaseRecord, *, sample_is_here: bool) -> Case:
     )
 
 
-def describe_scan(scan: ScanRecord) -> Scan:
-    """Turn a saved scan into what the website receives."""
-    kind = ScanType(scan.scan_type)
-    return Scan(
-        id=scan.id,
-        scan_type=kind,
-        file_name=scan_file_name(scan.case_id, kind),
-        is_sample=scan.is_sample,
-        added_at=scan.added_at,
-        preview_url=_preview_url(scan),
-    )
-
-
 def _in_order(record: CaseRecord) -> list[ScanRecord]:
     order = list(ScanType)
     return sorted(record.scans, key=lambda scan: order.index(ScanType(scan.scan_type)))
-
-
-def _preview_url(scan: ScanRecord) -> str:
-    # The ID is new for every upload, so a browser can't keep showing a replaced picture.
-    return f"/api/cases/{scan.case_id}/scans/{scan.scan_type}/preview?v={scan.id}"

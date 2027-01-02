@@ -11,9 +11,9 @@ import httpx2
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from brainseg.cases.records import ScanRecord
-from brainseg.database import Database
-from brainseg.file_store import FileStore
+from brainseg.database.connection import Database
+from brainseg.database.records import ScanRecord
+from brainseg.file_store.store import FileStore
 from tests.scans.made_up import ball, packed, scan_bytes
 
 TYPES = ("t1", "t1_contrast", "t2", "flair")

@@ -8,15 +8,16 @@ from uuid import UUID, uuid4
 from fastapi import APIRouter, Depends, Request, Response
 from starlette.concurrency import run_in_threadpool
 
-from brainseg.cases import scans, uploads
-from brainseg.cases.contract import Scan, describe_scan
-from brainseg.cases.places import scan_folder
-from brainseg.cases.records import ScanType, scan_file_name
-from brainseg.cases.routes import Db, Files, files_or
-from brainseg.cases.service import CaseNotFoundError, find_case
+from brainseg.api.cases.service import CaseNotFoundError, find_case
+from brainseg.api.dependencies import Db, Files, files_or
+from brainseg.api.owner import Owner
+from brainseg.api.scans import service as scans
+from brainseg.api.scans import uploads
+from brainseg.api.scans.contract import Scan, describe_scan
+from brainseg.database.records import ScanType, scan_file_name
 from brainseg.errors import ApiError, ErrorReply
-from brainseg.owner import Owner
-from brainseg.scans.intake import CleanScan
+from brainseg.file_store.places import scan_folder
+from brainseg.scan_files.intake import CleanScan
 
 router = APIRouter(
     prefix="/api/cases/{case_id}/scans/{scan_type}",

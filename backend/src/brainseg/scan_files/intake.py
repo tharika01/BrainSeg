@@ -17,8 +17,8 @@ import numpy as np
 import numpy.typing as npt
 from PIL import Image
 
-from brainseg.scans.header import HEADER_BYTES, Affine, Header, read_header
-from brainseg.scans.refusals import (
+from brainseg.scan_files.header import HEADER_BYTES, Affine, Header, read_header
+from brainseg.scan_files.refusals import (
     BYTES_IN_MB,
     MAX_UNPACKED_MB,
     SIZE,
