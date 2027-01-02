@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import { type RequestFailure, send } from '../api/send.ts'
 import type { Case } from '../api/types.ts'
 import { useReply } from '../api/useReply.ts'
 import { isAboutTheCase } from './refusals.ts'
+import { useRefusal } from './useRefusal.ts'
 import { useWatch } from './useWatch.ts'
 
 /** One case as the API last sent it, and anything wrong with the case as a whole. */
@@ -12,7 +13,9 @@ export function useCase(caseId: string, analysisId: string | undefined) {
     [caseId],
   )
   const { reply, failure, reload, refresh, replace } = useReply(load)
-  const [turnedAway, setTurnedAway] = useState<RequestFailure>()
+  const isGone = failure?.code === 'case_not_found'
+  const shownCase = isGone ? undefined : reply
+  const { refusal, refuse, catchUp, forget } = useRefusal(shownCase)
 
   // Moving between the newest analysis and an earlier one is a good moment to catch up, because
   // there may be a newer one by now.
@@ -25,30 +28,29 @@ export function useCase(caseId: string, analysisId: string | undefined) {
   }, [analysisId, refresh])
 
   /** Always ask for the case again, so replies out of order can't leave the page wrong. */
-  const reloadAfterChange = (reason?: RequestFailure) => {
+  const reloadAfterChange = async (reason?: RequestFailure) => {
     if (!reason) {
-      setTurnedAway(undefined)
+      forget()
     } else if (isAboutTheCase(reason)) {
-      setTurnedAway(reason)
+      refuse(reason)
     }
-    return reload()
+    await reload()
+    catchUp()
   }
 
   /** After Start or Change scans. What was said about the case before no longer applies. */
   const showMoved = (moved: Case) => {
-    setTurnedAway(undefined)
+    forget()
     replace(moved)
   }
 
-  const isGone = failure?.code === 'case_not_found'
-  const shownCase = isGone ? undefined : reply
   useWatch({ shownCase, failure, askAgain: refresh, askNow: reload })
   // While an analysis is watched the page asks again by itself, so nobody has to press anything.
   const isReconnecting = failure !== undefined && shownCase?.status === 'analyzing'
   return {
     shownCase,
     isReconnecting,
-    problem: (isReconnecting ? undefined : failure) ?? turnedAway,
+    problem: (isReconnecting ? undefined : failure) ?? refusal,
     retry: failure && reload,
     replace,
     showMoved,

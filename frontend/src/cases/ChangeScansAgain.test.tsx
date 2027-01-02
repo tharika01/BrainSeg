@@ -193,6 +193,18 @@ test.each([
   expect(document.activeElement).toBe(heading)
 })
 
+test('a refusal goes once the case has moved on', async () => {
+  const message = 'This case is being analyzed. Cancel the analysis first.'
+  const refused = () => refuse(409, 'case_is_analyzing', message)
+  const { api } = await open(FAILED, refused, WAITING_CASE)
+  await userEvent.click(changeButton())
+  expect((await screen.findByRole('alert')).textContent).toBe(message)
+
+  api.mockImplementation(() => reply(200, DONE))
+  await screen.findByRole('heading', { name: 'No tumor region detected' }, { timeout: 4000 })
+  expect(screen.queryByRole('alert')).toBeNull()
+})
+
 test('a case deleted in another tab says so', async () => {
   const gone = 'We couldn’t find this case. It may have been deleted.'
   const { api } = await open(FAILED)
