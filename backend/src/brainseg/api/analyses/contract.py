@@ -69,7 +69,7 @@ def describe_previous(record: AnalysisRecord) -> PreviousAnalysis:
     return PreviousAnalysis.model_validate(record, from_attributes=True)
 
 
-def describe_analysis(record: AnalysisRecord) -> Analysis:
+def describe_analysis(record: AnalysisRecord, *, service_responding: bool) -> Analysis:
     """Turn a saved analysis into what the website receives."""
     answers = [ModelAnswer.model_validate(answer) for answer in record.model_answers or []]
     return Analysis(
@@ -82,8 +82,7 @@ def describe_analysis(record: AnalysisRecord) -> Analysis:
             StepProgress(step=Step(saved.step), status=StepStatus(saved.status))
             for saved in _in_order(record)
         ],
-        # Workers don't report to us yet, so there is no silence to notice.
-        service_responding=True,
+        service_responding=service_responding,
         outline_url=_outline_url_of(record) if record.outline_id else None,
         volume_ml=record.volume_ml,
         model_answers=answers or None,

@@ -8,15 +8,17 @@ from sqlalchemy.orm import Session
 from brainseg.api.analyses.newest import earlier_results, newest_analysis
 from brainseg.api.analyses.service import can_rerun
 from brainseg.database.records import AnalysisRecord, CaseRecord
+from brainseg.workers.reports import is_service_responding
 
 
 @dataclass(frozen=True)
 class CaseAnalyses:
-    """The analysis a case shows, the earlier ones with a result, and whether it can be rerun."""
+    """The analysis a case shows, the earlier ones with a result, and what the page can offer."""
 
     newest: AnalysisRecord | None = None
     earlier: Sequence[AnalysisRecord] = ()
     can_rerun: bool = False
+    service_responding: bool = True
 
 
 # A draft shows no analysis, even if it had some before its scans were changed.
@@ -29,5 +31,8 @@ def analyses_of(session: Session, case: CaseRecord) -> CaseAnalyses:
     if newest is None:
         return NO_ANALYSES
     return CaseAnalyses(
-        newest, earlier_results(session, case, newest), can_rerun(session, case, newest)
+        newest,
+        earlier_results(session, case, newest),
+        can_rerun(session, case, newest),
+        is_service_responding(session, newest),
     )

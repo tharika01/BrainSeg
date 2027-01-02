@@ -2,6 +2,7 @@ Feature: Start an analysis
 
   Scenario: Start with four good scans
     Given release 3 is in use
+    And both workers are running
     And I have a case with four good scans
     When I press Start analysis
     Then the analysis has started with release 3

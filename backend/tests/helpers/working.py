@@ -1,20 +1,21 @@
 """Workers with stand-in models: they answer at once, and everything else about them is real."""
 
 from collections.abc import Callable
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import numpy as np
-from sqlalchemy import func, update
+from sqlalchemy import update
 
 from brainseg.database.connection import Database
-from brainseg.database.records import JobRecord, Queue, Result
+from brainseg.database.records import JobRecord, Queue, Result, WorkerReportRecord
 from brainseg.file_store.store import FileStore
 from brainseg.releases.decision import TUMOR_TYPES, Confidences, Rule
 from brainseg.releases.models import FindTumor, IdentifyType, TypeModels
 from brainseg.scan_files.hospital_scans import Outline, Volume
 from brainseg.workers.loop import Worker
 from brainseg.workers.outline_worker import OutlineWork
-from brainseg.workers.queue import JobQueue
+from brainseg.workers.queue import CLOCK, JobQueue
+from brainseg.workers.reports import report_alive
 from brainseg.workers.type_worker import TypeWork
 
 # 30 × 20 × 10 points, so 6 ml.
@@ -61,11 +62,14 @@ def answering(answer: Confidences, first: Callable[[], object] = lambda: None) -
 
 
 def type_models(
-    radiomics: Confidences, densenet: Confidences, size_limit_ml: float = 2
+    radiomics: Confidences,
+    densenet: Confidences,
+    size_limit_ml: float = 2,
+    first: Callable[[], object] = lambda: None,
 ) -> TypeModels:
     """Return two models, with a rule that names every type from 0.7."""
     rule = Rule(dict.fromkeys(TUMOR_TYPES, 0.7), size_limit_ml)
-    return TypeModels(answering(radiomics), answering(densenet), rule)
+    return TypeModels(answering(radiomics, first), answering(densenet), rule)
 
 
 def type_worker(db: Database, files: FileStore, models: TypeModels) -> Worker[TypeModels]:
@@ -98,7 +102,27 @@ def doing_first(act: Callable[[], object], then: FindTumor = small_tumor) -> Fin
 def let_loans_run_out(db: Database) -> None:
     """Pretend a minute passed without a renewal, as when a computer sleeps."""
     with db.transaction("Not used") as session:
-        ended = func.clock_timestamp() - timedelta(seconds=1)
+        ended = CLOCK - timedelta(seconds=1)
         session.execute(
             update(JobRecord).where(JobRecord.loan_ends_at.is_not(None)).values(loan_ends_at=ended)
         )
+
+
+def report_from(db: Database, *queues: Queue) -> None:
+    """Report as running workers of these kinds do every few seconds."""
+    for queue in queues:
+        report_alive(db, queue)
+
+
+def last_report(db: Database, queue: Queue) -> datetime | None:
+    """Return when a worker of this kind last reported, if one ever did."""
+    with db.transaction("Not used") as session:
+        report = session.get(WorkerReportRecord, queue)
+        return report.reported_at if report else None
+
+
+def let_reports_age(db: Database, seconds: float) -> None:
+    """Pretend that this much time has passed without another report."""
+    with db.transaction("Not used") as session:
+        earlier = WorkerReportRecord.reported_at - timedelta(seconds=seconds)
+        session.execute(update(WorkerReportRecord).values(reported_at=earlier))

@@ -3,14 +3,15 @@
 import logging
 import time
 import traceback
-from collections.abc import Callable, Iterator
-from contextlib import contextmanager, suppress
+from collections.abc import Callable
+from contextlib import suppress
 from pathlib import Path
-from threading import Event, Thread
 
 from brainseg.releases.models import ReleaseNotReadyError
 from brainseg.storage_errors import StorageUnavailableError
 from brainseg.workers.queue import JobQueue, Loan, LoanOverError
+from brainseg.workers.repeating import repeating
+from brainseg.workers.reports import report_alive
 
 log = logging.getLogger(__name__)
 
@@ -18,6 +19,8 @@ log = logging.getLogger(__name__)
 LOOK_EVERY = 5.0
 # Well within the minute a loan lasts, so a few lost renewals do no harm.
 RENEW_EVERY = 5.0
+# The same for the minute after which the page says that nobody is there.
+REPORT_EVERY = 5.0
 
 
 class Worker[Models]:
@@ -34,15 +37,28 @@ class Worker[Models]:
         self.work = work
         self.loaded: tuple[int, Models] | None = None
         self.last_problem = ""
+        self.cannot_load: int | None = None
+        # It runs, but can't take jobs. To someone who waits, that is the same as not running.
+        self.is_stuck = False
 
     def run(self) -> None:
         """Do jobs until someone stops the program."""
-        while True:
-            try:
-                self._run_while_connected()
-            except StorageUnavailableError as error:
-                log.warning("Trying again in a few seconds: %s", error)
-                time.sleep(LOOK_EVERY)
+        with suppress(StorageUnavailableError):
+            self._report()
+        # These reports end with the loop below, so a worker that died never seems alive.
+        with repeating(self._report, REPORT_EVERY):
+            while True:
+                try:
+                    self._run_while_connected()
+                except StorageUnavailableError as error:
+                    self.is_stuck = True
+                    log.warning("Trying again in a few seconds: %s", error)
+                    time.sleep(LOOK_EVERY)
+
+    def _report(self) -> bool:
+        if not self.is_stuck:
+            report_alive(self.jobs.db, self.jobs.queue)
+        return True
 
     def _run_while_connected(self) -> None:
         # Listening starts before the first look, so no job can slip in between.
@@ -57,13 +73,15 @@ class Worker[Models]:
         if failed := self.jobs.fail_used_up():
             log.error("Every try ended early. Analyses failed: %d", failed)
         release = self.jobs.next_release()
+        # Loading a release for the first time can be slow, and that isn't being stuck.
+        self.is_stuck = release is not None and release == self.cannot_load
         models = None if release is None else self._load(release)
         if release is None or models is None:
             return False
         loan = self.jobs.borrow(release)
         if loan is None:
             return False
-        with self._renewing(loan):
+        with repeating(lambda: self.jobs.renew(loan), RENEW_EVERY):
             self._try(loan, models)
         return True
 
@@ -78,10 +96,12 @@ class Worker[Models]:
         except Exception as error:  # noqa: BLE001 (whatever is wrong, the jobs must stay untouched)
             # Only our own errors have words that are safe to log.
             why = str(error) if isinstance(error, ReleaseNotReadyError) else _where(error)
+            self.cannot_load, self.is_stuck = release, True
             self._log_once(f"Taking no jobs, because release {release} won't load: {why}")
             return None
         self.loaded = release, models
         self.last_problem = ""
+        self.cannot_load, self.is_stuck = None, False
         log.info("Release %d is loaded", release)
         return models
 
@@ -104,26 +124,6 @@ class Worker[Models]:
             with suppress(StorageUnavailableError):
                 self.jobs.hand_back(loan)
             raise
-
-    @contextmanager
-    def _renewing(self, loan: Loan) -> Iterator[None]:
-        """Keep renewing a loan in the background while a model runs."""
-        is_over = Event()
-
-        def keep_renewing() -> None:
-            while not is_over.wait(RENEW_EVERY):
-                # If Postgres is away for a moment, the next renewal may still be in time.
-                with suppress(StorageUnavailableError):
-                    if not self.jobs.renew(loan):
-                        return
-
-        renewing = Thread(target=keep_renewing, name="renew-loan", daemon=True)
-        renewing.start()
-        try:
-            yield
-        finally:
-            is_over.set()
-            renewing.join()
 
 
 def _where(error: BaseException) -> str:

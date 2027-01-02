@@ -14,15 +14,17 @@ from brainseg.database.records import (
     AnalysisScanRecord,
     CaseRecord,
     JobRecord,
+    Queue,
     ScanRecord,
     StepRecord,
 )
 from brainseg.file_store.places import OUTLINE, case_folder
 from brainseg.file_store.store import FileStore
 from brainseg.releases.models import FindTumor
-from tests.helpers.analyzing import add_four, saved_jobs, use_release
+from tests.helpers.analyzing import add_four, saved_analyses, saved_jobs, use_release
 from tests.helpers.cases import Story
-from tests.helpers.working import no_tumor, outline_worker, small_tumor
+from tests.helpers.uploading import saved_files
+from tests.helpers.working import no_tumor, outline_worker, report_from, small_tumor
 from tests.integration.api.conftest import blank_case
 
 
@@ -30,6 +32,11 @@ from tests.integration.api.conftest import blank_case
 @when(parsers.parse("release {release:d} comes into use"))
 def release_in_use(db: Database, release: int) -> None:
     use_release(db, release)
+
+
+@given("both workers are running")
+def both_report(db: Database) -> None:
+    report_from(db, *Queue)
 
 
 @given("I have a case with four good scans")
@@ -87,6 +94,16 @@ def steps_are(story: Story, statuses: str) -> None:
     assert [step["status"] for step in steps] == statuses.replace(" and ", ", ").split(", ")
 
 
+@then("the case is cancelled")
+def is_cancelled(api: TestClient, story: Story) -> None:
+    assert story.reply.status_code == 200
+    case = story.reply.json()
+    assert case["status"] == "cancelled"
+    assert case["analysis"]["finished_at"]
+    assert (case["analysis"]["result"], case["analysis"]["explanation"]) == (None, None)
+    assert api.get(f"/api/cases/{story.case_id}").json() == case
+
+
 @then("the case has failed")
 def has_failed(api: TestClient, story: Story) -> None:
     case = story.reply.json()
@@ -119,6 +136,20 @@ def no_job(db: Database) -> None:
 @then("no outline is kept")
 def no_outline(files: FileStore) -> None:
     assert not list(files.root.rglob(OUTLINE))
+
+
+@then(parsers.parse("the page can say the outline is {size:d} ml"))
+def outline_size(story: Story, size: int) -> None:
+    case = story.reply.json()
+    assert (case["status"], case["analysis"]["volume_ml"]) == ("analyzing", size)
+    assert (case["analysis"]["result"], case["analysis"]["finished_at"]) == (None, None)
+
+
+@then("only the recorded outline and the four scans are kept")
+def only_recorded(db: Database, files: FileStore, story: Story) -> None:
+    [analysis] = saved_analyses(db)
+    scans = {str(scan["id"]) for scan in story.replies[0].json()["scans"]}
+    assert {file.parent.name for file in saved_files(files)} == {str(analysis.outline_id), *scans}
 
 
 @then("nothing about it is left")

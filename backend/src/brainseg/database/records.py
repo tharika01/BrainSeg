@@ -267,6 +267,16 @@ class JobRecord(Record):
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
+class WorkerReportRecord(Record):
+    """When any worker of one kind last said that it is alive."""
+
+    __tablename__ = "worker_reports"
+    __table_args__ = (CheckConstraint(_one_of("queue", Queue), name="known_reporting_queue"),)
+
+    queue: Mapped[str] = mapped_column(Text, primary_key=True)
+    reported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
 class ReleaseInUseRecord(Record):
     """The release new analyses use. The table has one row, or none before the first choice."""
 
