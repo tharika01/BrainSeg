@@ -70,6 +70,12 @@ class Case(BaseModel):
     can_add_sample: bool
 
 
+class NewName(BaseModel):
+    """What the website sends to rename a case."""
+
+    name: str
+
+
 class CaseRow(BaseModel):
     """Only what one row of the list needs."""
 

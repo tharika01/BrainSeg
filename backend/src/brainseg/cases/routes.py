@@ -8,7 +8,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query, Response
 
 from brainseg.cases import service
-from brainseg.cases.contract import Case, CaseList, describe_case, describe_row
+from brainseg.cases.contract import Case, CaseList, NewName, describe_case, describe_row
 from brainseg.database import Database, database
 from brainseg.errors import ErrorReply
 from brainseg.owner import Owner
@@ -52,3 +52,10 @@ def open_case(db: Db, owner: Owner, case_id: UUID) -> Case:
     """Open a case, at any status."""
     with db.transaction("We couldn't open this case. Please try again.") as session:
         return describe_case(service.find_case(session, owner, case_id))
+
+
+@router.patch("/{case_id}")
+def rename_case(db: Db, owner: Owner, case_id: UUID, new: NewName) -> Case:
+    """Rename a case, at any status."""
+    with db.transaction("We couldn't save the new name. Please try again.") as session:
+        return describe_case(service.rename_case(session, owner, case_id, new.name))
