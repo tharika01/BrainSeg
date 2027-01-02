@@ -1,6 +1,6 @@
 # How we test Cases
 
-Three kinds of check, because each finds mistakes the others miss. This is the plan. **None of it is built yet.**
+Three kinds of check, because each finds mistakes the others miss. **The design models for cases and scans exist.** The rest is a plan.
 
 | Check | The question it answers | Tool |
 |---|---|---|
@@ -12,7 +12,7 @@ Three kinds of check, because each finds mistakes the others miss. This is the p
 
 TLA+ is a language for describing the states a system can be in, the steps that change them, and the rules that must always hold. Its checker, TLC, tries every order of those steps within a small setup, such as two cases and two workers. If a rule can break, it shows the exact steps that break it.
 
-There is one model for each ADR:
+There is one model for each ADR. [Design models](../design-models/README.md) shows how to run and read them, and what they found.
 
 | Model | Steps it mixes | Rules that must always hold |
 |---|---|---|
@@ -22,7 +22,7 @@ There is one model for each ADR:
 
 - **A model checks the design, not our code.** Every mistake it finds also becomes a scenario or an ordinary test.
 - **See it fail first.** We remove a protection, such as the lock, and confirm that TLC finds the mistake. Then we put it back.
-- **It runs with its own command**, whenever a design or its model changes. It needs Java, so it isn't part of `make check`.
+- **It runs with its own command**, `make check-design`, whenever a design or its model changes. It needs Java, so it isn't part of `make check`.
 
 ## Scenarios, in plain English
 

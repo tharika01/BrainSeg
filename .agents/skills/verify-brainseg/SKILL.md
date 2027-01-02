@@ -12,6 +12,7 @@ description: Prove that BrainSeg works by running it, beyond `make check`. Use b
 | Website or API | Launch, Doctor and Drive below, using the matching file in [features/](features/README.md) |
 | Labels, split, outlines or prepared scans | [models.md](models.md), Data |
 | Training code, or a newly trained model | [models.md](models.md), Training, then Scores |
+| A rule for cases or scans in ADR 0006 or 0007 | `make check-design`, after changing the model to match ([how](../../../docs/design-models/README.md)) |
 | A release, or the cutoff for "Uncertain" | [models.md](models.md), Release |
 
 ## Two rules
