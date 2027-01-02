@@ -1,4 +1,4 @@
-# Check each scan as it arrives and keep nothing that names the patient
+# Manage a case's scans: check each on arrival and keep nothing that names the patient
 
 ## Problem
 

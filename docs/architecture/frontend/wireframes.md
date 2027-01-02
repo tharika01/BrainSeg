@@ -37,7 +37,7 @@ Agreed. The behaviour is in [ADR 0006](../../adr/0006-create-a-case.md).
 
 ## 2. Add scans
 
-Agreed. The behaviour is in [ADR 0007](../../adr/0007-add-a-scan.md). Each row has a small preview, our file name or what went wrong, and its own buttons.
+Agreed. The behaviour is in [ADR 0007](../../adr/0007-manage-case-scans.md). Each row has a small preview, our file name or what went wrong, and its own buttons.
 
 | Uploading | A file is refused |
 |---|---|

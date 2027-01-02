@@ -137,7 +137,7 @@ What keeps this reliable:
 Scans, previews and outlines go in a file store that works like a cloud bucket. In version one it is a folder inside `data/`, so patient data stays on this computer. The code reaches it through one small interface, so a real bucket could replace it later. That would change our rule on patient data, so it needs its own decision.
 
 - **Files never change once saved.** Replacing a scan saves and checks the new file, points the slot at it, then deletes the old one, unless an earlier analysis used it. If the new file is bad, the old one stays.
-- **We keep a clean copy, not the original.** It has our own file name and none of the notes that could name a patient. [ADR 0007](../../adr/0007-add-a-scan.md) has the details.
+- **We keep a clean copy, not the original.** It has our own file name and none of the notes that could name a patient. [ADR 0007](../../adr/0007-manage-case-scans.md) has the details.
 - **Each upload also makes a preview.** In a test on 12 of our scans, a middle-slice picture was about 4 KB and took about 0.02 seconds to make. Scan files are usually about 4.5 MB.
 
 | Alternative | Why not |
