@@ -49,3 +49,9 @@ def test_weak_evidence_is_uncertain_and_says_why(
     decision = decide(radiomics, densenet, volume_ml, RULE)
     assert (decision.result, decision.confidence) == ("uncertain", None)
     assert decision.uncertain_because == reason
+
+
+def test_a_broken_answer_never_names_a_type() -> None:
+    broken = dict.fromkeys(TUMOR_TYPES, float("nan"))
+    with pytest.raises(ValueError, match="isn't a number"):
+        decide(broken, broken, 42, RULE)

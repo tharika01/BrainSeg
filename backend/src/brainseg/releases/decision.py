@@ -1,5 +1,6 @@
 """Turn two models' answers into one result, or "Uncertain". The reasons are in ADR 0004."""
 
+import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -33,6 +34,9 @@ class Decision:
 
 def decide(radiomics: Confidences, densenet: Confidences, volume_ml: float, rule: Rule) -> Decision:
     """Name a type only if the tumor is large enough, both models agree and both are sure."""
+    # A broken answer compares as neither below nor above a cutoff, so it could pass as sure.
+    if not all(map(math.isfinite, [*radiomics.values(), *densenet.values()])):
+        raise ValueError("A model's answer isn't a number")
     # Size comes first: about a tumor this small, even two sure models can't be trusted.
     if volume_ml < rule.size_limit_ml:
         return _uncertain(UncertainReason.TOO_SMALL)
