@@ -3,6 +3,7 @@ import type { Analysis, Case, Step } from '../api/types.ts'
 import { AnalysisSteps } from './AnalysisSteps.tsx'
 import './analysis.css'
 import { RESULT_NAMES, STEPS } from './caseProgress.ts'
+import { releaseName } from './releaseName.ts'
 import { ResultText } from './ResultText.tsx'
 import { aboutSizeOf } from './sizeOf.ts'
 import { useFocusAfter } from './useFocusAfter.ts'
@@ -145,11 +146,21 @@ interface Props {
   whatNext?: ReactNode
 }
 
+/** What no real model gave, if anything. */
+function sayMadeUp({ made_up: madeUp, result: found }: Analysis) {
+  if (madeUp === 'everything') {
+    return 'Made-up values.'
+  }
+  return madeUp === 'type' && found !== 'no_tumor_detected'
+    ? 'The outline is from a real model. The tumor type is made up.'
+    : undefined
+}
+
 /** Where the values come from. */
 function Source({ analysis, status }: Pick<Props, 'analysis' | 'status'>) {
   const words = [
-    analysis.is_made_up && 'Made-up values.',
-    status === 'done' && `Result from release ${analysis.release}.`,
+    sayMadeUp(analysis),
+    status === 'done' && `Result from ${releaseName(analysis.release)}.`,
   ].filter(Boolean)
   return words.length > 0 && <p className="quiet">{words.join(' ')}</p>
 }

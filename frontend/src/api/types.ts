@@ -3,7 +3,7 @@
 export interface Analysis {
   id: string
   release: number
-  is_made_up: boolean
+  made_up: MadeUp | null
   started_at: string
   finished_at: string | null
   steps: Array<StepProgress>
@@ -54,6 +54,8 @@ export interface ErrorReply {
 export interface Health {
   status: string
 }
+
+export type MadeUp = 'everything' | 'type'
 
 export interface ModelAnswer {
   model: 'radiomics' | 'densenet'

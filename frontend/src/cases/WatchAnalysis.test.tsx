@@ -95,11 +95,14 @@ test('the size of the area is rounded and given once it is known', async () => {
   ).toBeTruthy()
 })
 
-test('made-up models are labelled', async () => {
-  const analysis = { ...analysisWith('waiting', 'waiting', 'waiting', 'waiting'), is_made_up: true }
+test.each([
+  ['everything', 'Made-up values.'],
+  ['type', 'The outline is from a real model. The tumor type is made up.'],
+] as const)('made-up models are labelled: %s', async (madeUp, label) => {
+  const analysis = { ...analysisWith('waiting', 'waiting', 'waiting', 'waiting'), made_up: madeUp }
   await open({ ...WAITING_CASE, analysis })
 
-  expect(screen.getByText('Made-up values.')).toBeTruthy()
+  expect(screen.getByText(label)).toBeTruthy()
 })
 
 test('it asks every 5 seconds while the case waits, and every 2 while a step runs', async () => {

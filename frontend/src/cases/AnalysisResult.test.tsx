@@ -100,13 +100,31 @@ test.each<[string, Analysis, string]>([
 })
 
 test('a made-up result says so beside its release', async () => {
-  await open({ ...NAMED, release: 0, is_made_up: true })
+  await open({ ...NAMED, release: 0, made_up: 'everything' })
 
   expect(screen.getByText('Made-up values. Result from release 0.')).toBeTruthy()
   // Nothing in Check scans comes from a model.
   expect(detailsOf('Check scans').textContent).not.toContain('Made-up')
   expect(detailsOf('Find tumor').textContent).toContain('Made-up values.')
   expect(detailsOf('Identify type').textContent).toContain('Made-up values.')
+})
+
+test('a real outline with a made-up type says which is which', async () => {
+  await open({ ...NAMED, release: -1, made_up: 'type' })
+
+  expect(
+    screen.getByText(
+      'The outline is from a real model. The tumor type is made up. Result from the trial models.',
+    ),
+  ).toBeTruthy()
+  expect(detailsOf('Find tumor').textContent).not.toContain('Made-up')
+  expect(detailsOf('Identify type').textContent).toContain('Made-up values.')
+})
+
+test('finding nothing with the trial models has nothing made up', async () => {
+  await open({ ...NAMED, result: 'no_tumor_detected', release: -1, made_up: 'type' })
+
+  expect(screen.getByText('Result from the trial models.')).toBeTruthy()
 })
 
 test('steps open in place, several at once, and close again', async () => {

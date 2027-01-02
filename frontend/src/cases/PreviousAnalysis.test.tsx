@@ -96,7 +96,7 @@ test('a previous analysis shows what is its own, marked with its release', async
 
 test('a made-up result says so, whatever the newest one is', async () => {
   await open(RERUN_FAILED, `${CASE}/analyses/first`, () =>
-    reply(200, { ...FIRST, is_made_up: true }),
+    reply(200, { ...FIRST, made_up: 'everything' }),
   )
   expect(screen.getByText('Made-up values. Result from release 1.')).toBeTruthy()
 })
