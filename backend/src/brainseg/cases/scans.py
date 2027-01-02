@@ -8,6 +8,7 @@ from uuid import UUID
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from brainseg.cases.places import scan_folder
 from brainseg.cases.records import CaseRecord, CaseStatus, ScanRecord, ScanType
 from brainseg.cases.service import find_case
 from brainseg.errors import ApiError
@@ -30,11 +31,6 @@ class NotADraftError(ApiError):
 
     def __init__(self, status: CaseStatus) -> None:
         super().__init__(HTTPStatus.CONFLICT, "not_a_draft", WHY_NOT[status])
-
-
-def scan_folder(case_id: UUID, scan_id: UUID) -> str:
-    """Name the folder that holds a scan's files. Full IDs, so two cases can never mix."""
-    return f"cases/{case_id}/{scan_id}"
 
 
 def find_draft(session: Session, owner: UUID, case_id: UUID) -> CaseRecord:

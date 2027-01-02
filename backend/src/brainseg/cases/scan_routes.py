@@ -12,11 +12,11 @@ from starlette.concurrency import run_in_threadpool
 
 from brainseg.cases import scans, uploads
 from brainseg.cases.contract import Scan, describe_scan
+from brainseg.cases.places import scan_folder
 from brainseg.cases.records import ScanType, scan_file_name
-from brainseg.cases.routes import Db
+from brainseg.cases.routes import Db, Files
 from brainseg.cases.service import CaseNotFoundError, find_case
 from brainseg.errors import ApiError, ErrorReply, StorageUnavailableError
-from brainseg.file_store import FileStore, file_store
 from brainseg.owner import Owner
 from brainseg.scans.intake import CleanScan
 
@@ -25,7 +25,6 @@ router = APIRouter(
     tags=["scans"],
     responses={code: {"model": ErrorReply} for code in (404, 422, 500, 503)},
 )
-Files = Annotated[FileStore, Depends(file_store)]
 NOT_SAVED = "We couldn't save this scan. Please try again."
 NOT_REMOVED = "We couldn't remove this scan. Please try again."
 NO_PREVIEW = "We couldn't open this picture. Please try again."
@@ -64,7 +63,7 @@ class Slot:
     def fill(self, finished: Path, clean: CleanScan) -> Scan:
         """Save the files, then point the slot at them, then delete the files they replace."""
         scan_id = uuid4()
-        folder = scans.scan_folder(self.case_id, scan_id)
+        folder = scan_folder(self.case_id, scan_id)
         with _files_or(NOT_SAVED):
             self.files.save(folder, finished)
         try:
@@ -98,7 +97,7 @@ class Slot:
             scan = scans.find_scan(session, case, self.scan_type)
         if scan is None:
             raise PreviewNotFoundError
-        folder = scans.scan_folder(self.case_id, scan.id)
+        folder = scan_folder(self.case_id, scan.id)
         with _files_or(NO_PREVIEW):
             try:
                 return self.files.read(f"{folder}/{scans.PREVIEW}")

@@ -9,7 +9,7 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
-from brainseg.cases.records import NAME_LIMIT, ONLY_BLANK, CaseRecord
+from brainseg.cases.records import NAME_LIMIT, ONLY_BLANK, CaseRecord, CaseStatus
 from brainseg.errors import ApiError
 
 CREATE_TRIES = 10
@@ -26,6 +26,17 @@ class CaseNotFoundError(ApiError):
             HTTPStatus.NOT_FOUND,
             "case_not_found",
             "We couldn't find this case. It may have been deleted.",
+        )
+
+
+class CaseIsAnalyzingError(ApiError):
+    """Deleting would end work in progress, so cancelling has to be a choice of its own."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            HTTPStatus.CONFLICT,
+            "case_is_analyzing",
+            "This case is being analyzed. Cancel the analysis first, then delete it.",
         )
 
 
@@ -110,6 +121,14 @@ def rename_case(session: Session, owner: UUID, case_id: UUID, typed: str) -> Cas
         case.name = name
         case.is_blank = False
     return case
+
+
+def delete_case(session: Session, owner: UUID, case_id: UUID) -> None:
+    """Erase a case's records. Postgres erases its scans' records with it."""
+    case = find_case(session, owner, case_id, to_change=True)
+    if case.status == CaseStatus.ANALYZING:
+        raise CaseIsAnalyzingError
+    session.delete(case)
 
 
 def _tidy_name(typed: str) -> str:

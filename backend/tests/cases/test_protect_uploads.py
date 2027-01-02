@@ -1,11 +1,9 @@
 import asyncio
 import logging
-import os
 import signal
 import socket
 import subprocess
 import sys
-import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -16,7 +14,8 @@ from pytest_bdd import parsers, scenarios, then, when
 
 from brainseg.cases import cleanup, uploads
 from brainseg.cases.cleanup import clean_up, clean_up_daily
-from brainseg.cases.scans import PREVIEW, scan_folder
+from brainseg.cases.places import scan_folder
+from brainseg.cases.scans import PREVIEW
 from brainseg.database import Database
 from brainseg.errors import StorageUnavailableError
 from brainseg.file_store import FileStore
@@ -26,6 +25,7 @@ from tests.cases.conftest import NOBODY_LISTENS_HERE, Story
 from tests.cases.uploading import (
     add,
     good_scan,
+    make_older,
     saved_files,
     saved_scans,
     start_upload,
@@ -35,13 +35,6 @@ from tests.cases.uploading import (
 
 scenarios("protect_uploads.feature")
 HOUR = 60 * 60
-
-
-def make_older(files: FileStore, hours: float) -> None:
-    """Pretend that everything in the store was last changed some hours ago."""
-    then_ = time.time() - hours * HOUR
-    for place in (files.root, *files.root.rglob("*")):
-        os.utime(place, (then_, then_))
 
 
 def reply_from(connection: socket.socket) -> httpx2.Response:
