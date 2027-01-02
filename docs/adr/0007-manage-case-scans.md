@@ -119,6 +119,7 @@ Errors use the [shape and the common codes every API shares](../architecture/bac
 
 | Request | Status | Code |
 |---|---|---|
+| Add | `408` | `upload_interrupted` |
 | Add, remove | `409` | `not_a_draft` |
 | Add | `413` | `too_large` |
 | Add | `422` | `not_a_scan`, `damaged`, `not_3d`, `no_position`, `wrong_size`, `wrong_spacing`, `wrong_direction`, `blank` |
@@ -321,7 +322,7 @@ The person then presses Start analysis, as with any case. The button shows only 
 | `scans_do_not_line_up`, no clear odd one out | "T1 and T2 don't line up with each other. Use four from the same visit, prepared the same way." It names every scan |
 | `same_scan_twice` | "T1 and T2 are the same scan. Replace one of them." It names the two rows |
 | A failed replacement | The reason, then "Your earlier scan is still here." |
-| The connection drops | "The upload didn't finish. Check your connection, then try again." |
+| `upload_interrupted`, or the connection drops | "The upload didn't finish. Check your connection, then try again." |
 | `storage_unavailable` | Add: "We couldn't save this scan. Please try again." Remove: "We couldn't remove this scan. Please try again." Sample: "We couldn't add the sample patient. Please try again." |
 | `case_not_blank` | "This case has already been used. Create a new case to try the sample patient." |
 | `sample_unavailable` | "The sample patient isn't available on this computer." |
