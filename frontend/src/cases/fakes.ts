@@ -122,15 +122,20 @@ export class FakeUpload extends EventTarget {
   answer(status: number, body: unknown) {
     this.status = status
     this.responseText = typeof body === 'string' ? body : JSON.stringify(body)
-    this.dispatchEvent(new Event('load'))
+    this.end('load')
+  }
+
+  private end(how: string) {
+    this.dispatchEvent(new Event(how))
+    this.dispatchEvent(new Event('loadend'))
   }
 
   abort() {
-    this.dispatchEvent(new Event('abort'))
+    this.end('abort')
   }
 
   loseConnection() {
-    this.dispatchEvent(new Event('error'))
+    this.end('error')
   }
 }
 

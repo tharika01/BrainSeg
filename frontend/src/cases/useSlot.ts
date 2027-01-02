@@ -8,6 +8,8 @@ interface Attempt {
   percent?: number
   isRemoving?: boolean
   refusal?: { message: string; whenIn: string | undefined }
+  /** What just happened, for people who listen to the page rather than look at it. */
+  outcome?: 'added' | 'removed' | 'upload stopped'
 }
 
 const STILL_HERE = ' Your earlier scan is still here.'
@@ -24,11 +26,11 @@ export function useSlot(
   const [attempt, setAttempt] = useState<Attempt>({})
   const upload = useRef<AbortController>(undefined)
 
-  const change = async (work: () => Promise<unknown>, advice = '') => {
+  const change = async (work: () => Promise<Attempt>, advice = '') => {
     try {
-      await work()
+      const result = await work()
       await onEnd()
-      setAttempt({})
+      setAttempt(result)
     } catch (error) {
       const failure = error instanceof RequestFailure ? error : undefined
       await onEnd(failure)
@@ -43,20 +45,24 @@ export function useSlot(
     upload.current = stopping
     setAttempt({ percent: 0 })
     const onProgress = (percent: number) => setAttempt({ percent })
-    void change(
-      () => sendFile(path, file, { onProgress, signal: stopping.signal }),
-      scan && STILL_HERE,
-    )
+    void change(async () => {
+      const sent = await sendFile(path, file, { onProgress, signal: stopping.signal })
+      return { outcome: sent === 'stopped' ? 'upload stopped' : 'added' }
+    }, scan && STILL_HERE)
   }
   const remove = () => {
     setAttempt({ isRemoving: true })
-    void change(() => send(path, { method: 'DELETE' }))
+    void change(async () => {
+      await send(path, { method: 'DELETE' })
+      return { outcome: 'removed' }
+    })
   }
 
-  const { percent, isRemoving = false, refusal } = attempt
+  const { percent, isRemoving = false, refusal, outcome } = attempt
   return {
     percent,
     isRemoving,
+    outcome,
     // If the slot changed after all, only the reply was lost, and the reason no longer holds.
     refusal: refusal?.whenIn === scan?.id ? refusal?.message : undefined,
     choose,

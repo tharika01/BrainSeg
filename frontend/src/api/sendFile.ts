@@ -21,6 +21,10 @@ function readJson(text: string): unknown {
   }
 }
 
+/** Make the browser ask before the page is closed or reloaded. It words the question itself.
+ * A new function each time, so that one upload ending doesn't stop the question for another. */
+const askBeforeLeaving = () => (event: Event) => event.preventDefault()
+
 /** Resolves to `stopped` when `signal` ended it: the person's choice, so not a failure. */
 export type Outcome = 'sent' | 'stopped'
 
@@ -61,6 +65,10 @@ export function sendFile(
     })
     request.addEventListener('abort', () => resolve('stopped'))
     signal.addEventListener('abort', () => request.abort())
+    // Here rather than in the page, because an upload carries on after someone opens another case.
+    const ended = new AbortController()
+    window.addEventListener('beforeunload', askBeforeLeaving(), { signal: ended.signal })
+    request.addEventListener('loadend', () => ended.abort())
     request.send(file)
   })
 }

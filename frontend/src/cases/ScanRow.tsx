@@ -68,7 +68,8 @@ interface Props {
 
 /** One of a case's four scans: what is in it now, and what can be done. */
 export function ScanRow({ kind: { name, about }, path, scan, onChangeEnd }: Props) {
-  const { percent, isRemoving, refusal, choose, stop, remove } = useSlot(path, scan, onChangeEnd)
+  const slot = useSlot(path, scan, onChangeEnd)
+  const { percent, isRemoving, refusal, outcome } = slot
   const shown = { name, scan, percent, refusal }
 
   return (
@@ -79,14 +80,17 @@ export function ScanRow({ kind: { name, about }, path, scan, onChangeEnd }: Prop
         <p>{about}</p>
       </div>
       <State {...shown} />
+      <output className="only-heard">
+        {percent === 100 ? `Checking ${name}` : outcome && `${name} ${outcome}`}
+      </output>
       <SlotButtons
         name={name}
         isFilled={scan !== undefined}
         isUploading={percent !== undefined}
         isRemoving={isRemoving}
-        onChoose={choose}
-        onStop={stop}
-        onRemove={remove}
+        onChoose={slot.choose}
+        onStop={slot.stop}
+        onRemove={slot.remove}
       />
     </li>
   )
