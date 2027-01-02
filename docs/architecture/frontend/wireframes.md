@@ -16,7 +16,7 @@ Blue is the main path. Below each step are the other screens you can reach from 
 
 ![Cases list, blank case, four scans ready, waiting in line, analyzing, result, with the other screens below each step](wireframes/flow-map.png)
 
-## 1. Create a case
+## 1. Create and find a case
 
 Agreed. The behaviour is in [ADR 0006](../../adr/0006-manage-cases.md).
 
@@ -30,10 +30,10 @@ Agreed. The behaviour is in [ADR 0006](../../adr/0006-manage-cases.md).
 | ![Creating screen](wireframes/creating.png) | ![Blank case screen](wireframes/blank-case.png) |
 | The button is off while the case is made, so a double click does nothing. | Four empty slots, one row each. Start analysis stays off and says what is missing. |
 
-| Couldn’t create |   |
+| Couldn’t create | More than ten cases |
 |---|---|
-| ![Couldn’t create screen](wireframes/create-failed.png) |   |
-| Nothing was saved. Try again is safe to press. |   |
+| ![Couldn’t create screen](wireframes/create-failed.png) | ![More than ten cases screen](wireframes/more-cases.png) |
+| Nothing was saved. Try again is safe to press. | Newest first, 10 to a page. |
 
 ## 2. Add scans
 
@@ -63,7 +63,7 @@ Agreed. The behaviour is in [ADR 0007](../../adr/0007-manage-case-scans.md). Eac
 
 ## 3. Rename and delete
 
-The behaviour is in [ADR 0006](../../adr/0006-manage-cases.md). Both work at any status.
+The behaviour is in [ADR 0006](../../adr/0006-manage-cases.md). Rename works at any status. Delete waits until a running analysis is cancelled.
 
 | Rename | Delete |
 |---|---|

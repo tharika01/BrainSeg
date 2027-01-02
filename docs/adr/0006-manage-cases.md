@@ -22,7 +22,7 @@ Later they need to find that case again, give it a name they recognise, and eras
 **Open and list**
 
 - **One address per case, at any status.** A link or a refresh always shows where the case is now.
-- **The list shows the newest first, 50 at a time**, with Show more below.
+- **The list shows the newest first, 10 cases to a page**, with numbered pages below.
 - **The list sends only what a row needs**, so it stays quick.
 
 **Rename**
@@ -32,7 +32,7 @@ Later they need to find that case again, give it a name they recognise, and eras
 
 **Delete**
 
-- **Allowed at any status**, after one confirmation. Deleting a case that is being analyzed stops the analysis too.
+- **Allowed at any status except analyzing**, after one confirmation. To delete a case that is being analyzed, cancel the analysis first.
 - **It is permanent.** There is no bin, because people need to be able to erase a patient's scans.
 
 ### What we will build
@@ -40,7 +40,7 @@ Later they need to find that case again, give it a name they recognise, and eras
 | Request | What it does | Request body | Success |
 |---|---|---|---|
 | `POST /api/cases` | Creates a blank case, or returns the one that exists | None | `201` new or `200` existing, a case |
-| `GET /api/cases` | Lists this owner's cases | None | `200`, a page of cases |
+| `GET /api/cases?page=1` | Lists one page of this owner's cases | None | `200`, a page of cases |
 | `GET /api/cases/{case_id}` | Opens a case | None | `200`, a case |
 | `PATCH /api/cases/{case_id}` | Renames a case | The new name | `200`, a case |
 | `DELETE /api/cases/{case_id}` | Erases a case, its scans and its results | None | `204`, no body |
@@ -64,7 +64,7 @@ Later they need to find that case again, give it a name they recognise, and eras
 
 Once scans are added, they appear in `scans`. [ADR 0007](0007-manage-case-scans.md) explains the scan fields. Every status returns these fields. Progress and results will be added to them when we design Start analysis.
 
-**The list** has one short entry per case:
+**The list** has one short entry per case. This one is shortened to a single entry:
 
 ```json
 {
@@ -80,13 +80,21 @@ Once scans are added, they appear in `scans`. [ADR 0007](0007-manage-case-scans.
       "result": null
     }
   ],
-  "next_cursor": null
+  "page": 1,
+  "page_size": 10,
+  "total_cases": 23,
+  "total_pages": 3
 }
 ```
 
 - `preview_url` is the first scan the case has, in the order T1, T1 with contrast, T2, FLAIR. It is null when there are none.
 - `current_step` is the step that is running, or the one that failed or was cancelled. `result` is filled once the case is done. Both use our [fixed values](../architecture/backend/README.md#fixed-values), and both are null for a draft.
-- `next_cursor` is null on the last page. Otherwise, Show more sends it back as `GET /api/cases?cursor=…`. It is the only query parameter, and it marks the last case shown, so a case added or deleted meanwhile can't make a row repeat or go missing.
+- `page` is the only query parameter. It starts at 1, and leaving it out means 1. Anything that isn't a whole number from 1 up gets `invalid_request`.
+- The server sets the page size, so it can change without changing the website.
+- A page past the end returns no cases and the real totals, and the website goes to the last page. This happens when the only case on the last page was just deleted.
+- Cases created at the same moment are ordered by ID, so the order never changes between pages.
+
+The page number is in the website's address, as in `#cases?page=2`, so Back and refresh return to the same page.
 
 **Renaming** sends only the name:
 
@@ -113,10 +121,10 @@ A unique index on `owner_id`, covering only rows where `is_blank` is true, makes
 
 ### What happens when a case is deleted
 
-1. **Remove the records** of the case, its scans, its analyses and any waiting jobs, in one database step. From here the case is gone.
+1. **Remove the records** of the case, its scans, its analyses and any leftover jobs, in one database step. The step first locks the case and confirms it isn't being analyzed. From here the case is gone.
 2. **Delete its files:** scans, previews and outlines.
 
-If a file can't be deleted, the daily cleanup of files without a record tries again. A model that was already running finishes, finds no case, and its result is thrown away. An upload still on its way in another tab gets `case_not_found`, and its file is deleted.
+If a file can't be deleted, the daily cleanup of files without a record tries again. After a cancel, a model may still be finishing. It finds no case, and its result is thrown away. An upload still on its way in another tab gets `case_not_found`, and its file is deleted.
 
 ### Errors
 
@@ -127,6 +135,7 @@ Errors use the [shape and the common codes every API shares](../architecture/bac
 | Open, rename, delete | `404` | `case_not_found` |
 | List, open, rename, delete | `422` | `invalid_request` |
 | Rename | `422` | `name_empty`, `name_too_long` |
+| Delete | `409` | `case_is_analyzing` |
 | All | `500` | `unexpected_error` |
 | All | `503` | `storage_unavailable` |
 
@@ -248,10 +257,10 @@ sequenceDiagram
     participant A as API
     participant P as Postgres
     U->>W: Cases
-    W->>A: GET /api/cases
-    A->>P: The newest 50 for this owner
+    W->>A: GET /api/cases?page=1
+    A->>P: The newest 10 for this owner, and how many there are
     A-->>W: 200 and the page of cases
-    W-->>U: One row per case, or "No cases yet"
+    W-->>U: One row per case and the page numbers, or "No cases yet"
     U->>W: Click a row
     W->>A: GET the case
     A-->>W: 200 and the case
@@ -295,7 +304,17 @@ sequenceDiagram
     W-->>U: The list, without that case
 ```
 
-**10. The case was deleted in another tab**
+**10. Delete a case that is being analyzed**
+
+```mermaid
+flowchart LR
+    A[Analyzing: Delete is off] -->|Cancel analysis| C[Cancelled: Delete is on]
+    C -->|Delete case| G[Gone]
+```
+
+If the analysis was started in another tab, Delete may still look available. The API then answers 409, and the page shows the reason and the running analysis.
+
+**11. The case was deleted in another tab**
 
 ```mermaid
 sequenceDiagram
@@ -319,7 +338,8 @@ sequenceDiagram
 | `name_too_long` | "This name is too long. Use 80 characters or fewer." |
 | Beside the name field | "Please don't use a patient's real name. 80 characters or fewer." |
 | Confirm deleting | "This erases the case, its scans and its results. It can't be undone." |
-| Confirm deleting while analyzing | "This stops the analysis and erases the case, its scans and its results. It can't be undone." |
+| `case_is_analyzing` | "This case is being analyzed. Cancel the analysis first, then delete it." |
+| Under the title while analyzing | "To delete this case, cancel the analysis first." |
 | No cases yet | "Start one, then add four MRI scans from the same visit." |
 
 A failed action leaves the page as it was, and the button works again.
@@ -339,9 +359,9 @@ A failed action leaves the page as it was, and the button works again.
 | One record for the case and its scans | They change for different reasons and have different rules. Two shorter records are easier to follow. |
 | Rename and delete only in draft | People often name a case once they see its result, and must be able to erase finished cases too. |
 | A bin to undo deleting | A patient's scans would stay after someone asked us to erase them. |
-| Cancel before deleting | Two steps for one wish. Deleting can stop the analysis itself. |
+| Let Delete stop a running analysis | One click would end work in progress and erase the case. Cancelling first makes both choices deliberate. |
 | Send the whole list at once | Fine for ten cases, slow for thousands. |
-| Page numbers | Adding or deleting a case shifts every page, so rows repeat or go missing. |
+| A Show more button | Older cases end up far down one long page, and there is no way to return to the same place. |
 | Names that must be unique | A naming clash would be one more thing to fix, and the ID already tells cases apart. |
 
 ## How we will verify it
@@ -357,13 +377,16 @@ Integration tests run against a real Postgres, because the limit lives in its in
 - A request that names an owner still creates the case for the local user.
 - With the database stopped, the reply is 503 and nothing is saved.
 - The list is newest first, holds only this owner's cases, and is empty for someone new.
-- With more than 50 cases, going page by page shows each once, also when one is added or deleted on the way.
+- With 23 cases, the pages hold 10, 10 and 3, each case appears once, and the totals are right.
+- A page past the end returns no cases and the real totals. Page 0, a negative page and a word get 422.
 - A row's scan count and preview match the case, before and after a scan is replaced or removed.
 - Opening a case returns it at every status.
 - A rename works at every status, removes spaces at the ends, and accepts exactly 80 characters.
 - An empty name, a name of only spaces and one of 81 characters are refused, and the old name stays.
 - Saving the same name leaves a blank case blank.
-- Deleting works at every status and leaves no record, file or waiting job. Other cases are untouched.
+- Deleting works at every status except analyzing, and leaves no record, file or job. Other cases are untouched.
+- Deleting while analyzing gets 409 and changes nothing. After a cancel, it works.
+- When Start and Delete arrive at the same moment, one wins and the other gets a clear answer.
 - A file that can't be deleted at first is removed by the cleanup.
 - A result that arrives after its case was deleted is thrown away.
 - An unknown, deleted or someone else's case gets 404 from every request that takes an ID.
@@ -373,7 +396,9 @@ Website tests:
 - New case opens the case page with four empty slots.
 - The button is disabled while the request runs.
 - Each failure shows its message, and Try again works.
-- The list shows a row per case, "No cases yet" when empty, and Show more only when there is more.
+- The list shows a row per case, "No cases yet" when empty, and page numbers only when there is more than one page.
+- Back, refresh and a shared link keep the page number, and a page past the end goes to the last one.
+- While a case is analyzing, Delete is off and the page says why.
 - Rename keeps what was typed when the name is refused.
 - Delete asks first, Keep it changes nothing, and a case that is already gone returns to the list.
 
@@ -386,5 +411,5 @@ Website tests:
 - Tests need Postgres, on each computer and in GitHub's checks.
 - The name is the one place someone can type a patient's name. We ask them not to, but can't check it.
 - Deleting by mistake can't be undone. The person still has their scans, but would need to run the analysis again.
-- Deleting doesn't free the graphics card at once. A model that is already running finishes first.
+- If a new case is created while someone is on page 2, the rows move down by one. The next load shows them correctly.
 - Searching and sorting the list aren't included. They can be added later without changing these requests.
