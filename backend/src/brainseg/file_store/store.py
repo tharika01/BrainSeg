@@ -21,9 +21,9 @@ class FileStore:
     """Saves, reads and deletes files by name. A saved file never changes."""
 
     def __init__(self, root: Path) -> None:
-        self.root = root
-        self.saved = root / "saved"
-        self.unfinished = root / "unfinished"
+        self.root = Path(os.path.normpath(root))
+        self.saved = self.root / "saved"
+        self.unfinished = self.root / "unfinished"
 
     @contextmanager
     def workspace(self) -> Iterator[Path]:
@@ -41,7 +41,7 @@ class FileStore:
         for file in finished.iterdir():
             _force_to_disk(file)
         _force_to_disk(finished)
-        place = self.saved / folder
+        place = self._place_of(folder)
         place.parent.mkdir(parents=True, exist_ok=True)
         finished.rename(place)
         # The new name is written in the folder above, which may itself be new, and so on up.
@@ -50,11 +50,20 @@ class FileStore:
 
     def read(self, name: str) -> bytes:
         """Return a saved file."""
-        return (self.saved / name).read_bytes()
+        return self._place_of(name).read_bytes()
 
     def delete(self, folder: str) -> bool:
         """Delete a saved folder, and say whether it is gone. The daily cleanup tries again."""
-        return _delete_folder(self.saved / folder)
+        return _delete_folder(self._place_of(folder))
+
+    def _place_of(self, name: str) -> Path:
+        """Return where a saved name lives, and refuse one that leads out of the saved folder."""
+        # Our names are made from checked IDs, so this only stops a mistake elsewhere in the code.
+        place = os.path.normpath(self.saved / name)
+        if not place.startswith(f"{self.saved}{os.sep}"):
+            msg = "A saved name must stay inside the store"
+            raise ValueError(msg)
+        return Path(place)
 
     def folders_unchanged_since(self, pattern: str, cutoff: datetime) -> list[str]:
         """Name the saved folders that match a pattern and haven't changed since a moment."""
