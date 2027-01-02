@@ -5,11 +5,13 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 ## Sub-features
 
 - `create`: New case opens a draft with four empty rows, and never leaves a second blank one.
+- `list`: every case, newest first, 10 to a page.
 - `open`: one address for each case, at any status.
 
 ## How to get to it
 
 - The Cases tab, or `http://localhost:5710/#cases`.
+- A later page of the list: `http://localhost:5710/#cases?page=2`.
 - One case: `http://localhost:5710/#cases/<case ID>`.
 
 ## Driving it
@@ -18,6 +20,8 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 - **No second blank case.** Click All cases, then New case again. The same case opens.
 - **Reload.** Reload a case's page. It opens the same case.
 - **Broken link.** Open `#cases/not-an-id`. It says the link doesn't look right and offers Go to Cases.
+- **List.** Each row shows the name, where the case has got to, and its status. Clicking anywhere on the row opens the case.
+- **Pages.** With more than 10 cases, page numbers appear below the list. Go to page 2, open a case, then press Back: page 2 shows again. Open `#cases?page=99`: the last page shows. `#cases?page=zero` says the link doesn't look right.
 - **Database down.** Run `docker compose stop postgres`, then click New case. It says the case couldn't be created. Run `make database`, then click Try again: the case opens.
 
 ## Gotchas
