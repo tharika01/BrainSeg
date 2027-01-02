@@ -31,6 +31,7 @@ Running the models takes far longer than a web request should. People will doubl
 - **The release is fixed at Start.** A release is the numbered set of models we use. If a newer one comes into use while a case waits, that case keeps the one it started with. Both workers then always use the same set.
 - **Postgres holds the "in use" mark, and is the only place that does.** MLflow keeps the releases and their final tests, and a release can't be put in use without its final test. Start can then read the mark and save the analysis in one database step.
 - **There is no limit on waiting cases.** They run in the order they were started.
+- **The trial models have number -1.** They are the real outline model with made-up type models, so the app can show a real outline before the first release. `make trial-release` puts them in use, where `BRAINSEG_STAND_IN=1` is set. The page says "The outline is from a real model. The tumor type is made up." They are not a release: no final test was run.
 - **Made-up models have number 0.** They let us build and test the app without real ones, which count from 1. `make stand-in-release` puts them in use. They work only where `BRAINSEG_STAND_IN=1` is set, and everywhere else it is as if no release were in use. Their analyses say "Made-up values." beside the release number. Which result they give depends only on which scans are brightest, so swapping files shows every kind of result. The [verify guide](../../.agents/skills/verify-brainseg/features/analysis.md) has the table.
 
 ### What we will build
@@ -265,7 +266,7 @@ A case gains one field, `analysis`. It is null for a draft. Otherwise it holds t
 {
   "id": "c41d7a90-2f6e-4b8e-8a53-6d0f9b1e7c22",
   "release": 1,
-  "is_made_up": false,
+  "made_up": null,
   "started_at": "2027-01-02T09:30:00Z",
   "finished_at": "2027-01-02T09:32:00Z",
   "steps": [
@@ -289,7 +290,7 @@ A case gains one field, `analysis`. It is null for a draft. Otherwise it holds t
 }
 ```
 
-The numbers are made up. `is_made_up` is true only for release 0. A field with nothing to show yet is null. `confidence` is the lower of the two models' confidence in the type they agree on. `densenet` is DenseNet-121 and `radiomics` is Radiomics, and the page shows those names. ResNet-18 isn't part of a release, so it stays on the Overview page.
+The numbers are made up. `made_up` is `everything` for release 0, `type` for the trial models and null for a real release. A field with nothing to show yet is null. `confidence` is the lower of the two models' confidence in the type they agree on. `densenet` is DenseNet-121 and `radiomics` is Radiomics, and the page shows those names. ResNet-18 isn't part of a release, so it stays on the Overview page.
 
 `uncertain_because` is why an "Uncertain" result has no type: `models_disagree`, `not_sure_enough` or `too_small`. `size_limit_ml` is the release's size limit, so the page can say what "too small" means. Both are saved with the result, because the other saved values can't settle the reason: two agreeing answers look the same whether the tumor was too small or the cutoff too high. They would also change meaning if the rule ever did. Size is checked first, then whether the models agree, then whether they are sure enough. If several apply, the first one is given.
 

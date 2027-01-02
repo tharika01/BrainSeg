@@ -28,7 +28,7 @@ Everything is in `backend/src/brainseg/`:
 | `file_store/` | Where scan files and pictures are kept |
 | `scan_files/` | Checking and cleaning the scan files people add, and reading the hospitals' files we train on |
 | `patients/`, `outlines/`, `classify/` | Labels, finding the tumor and training the type models |
-| `releases/` | Which numbered set of models is in use, loading its models, the rule that turns two answers into one result (`decision.py`), and the made-up set for trying the app |
+| `releases/` | Which numbered set of models is in use, loading its models, the rule that turns two answers into one result (`decision.py`), and the trial and made-up sets for trying the app |
 | `workers/` | The programs that run the models, and the queues they take jobs from |
 | `tools/` | Commands run by hand, such as `make backup` |
 
