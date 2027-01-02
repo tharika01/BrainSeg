@@ -190,7 +190,7 @@ const PAGES: [string, Statuses, number | null, string, string[]][] = [
     'with an outline',
     ['done', 'done', 'cancelled', 'cancelled'],
     42.4,
-    'The outline was finished. It’s about 42 ml in size. There is no tumor type.',
+    'The outline was finished, so you can still see it. There is no tumor type.',
     [
       'Check scans All four line up',
       'Find tumor 42 ml outlined',
