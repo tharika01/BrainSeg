@@ -32,6 +32,18 @@ export const addressOfCase = (caseId: string) => `#cases/${caseId}`
 export const addressOfPage = (listPage: number) =>
   listPage === 1 ? '#cases' : `#cases?page=${listPage}`
 
+// Which page of the list someone was last on, so they return to it and not to the start.
+let latestListPage = 1
+
+export function rememberListPage(listPage: number) {
+  latestListPage = listPage
+}
+
+/** Go back to the list. Replacing means the Back button can't lead to a case that is gone. */
+export function leaveDeletedCase() {
+  window.location.replace(addressOfPage(latestListPage))
+}
+
 export function openCase(caseId: string) {
   window.location.hash = addressOfCase(caseId)
 }

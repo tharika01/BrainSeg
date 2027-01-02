@@ -351,6 +351,17 @@
   font-size: 24px;
 }
 
+.dialog .danger-button:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.cases .why-not {
+  margin: 8px 0 0;
+  color: var(--mute);
+}
+
 .dialog label {
   display: block;
   margin-bottom: 6px;
