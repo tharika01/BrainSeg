@@ -1,6 +1,6 @@
 # Wireframes
 
-Every screen in Cases, grouped by user flow. They show what goes where, not the final look: the website keeps its own colors, type and dark theme. **Create and Add scans are agreed.** The rest are proposals, updated as we design each operation.
+Every screen in Cases, grouped by user flow. They show what goes where, not the final look: the website keeps its own colors, type and dark theme. **Sections 1 to 3 match their decision records.** The rest are proposals, updated as we design each operation.
 
 The brain is a drawing, and the results are made-up sample values. "Skip ahead" links stand in for waiting on the models and won't be in the app. Click a picture to see it larger.
 
@@ -18,7 +18,7 @@ Blue is the main path. Below each step are the other screens you can reach from 
 
 ## 1. Create a case
 
-Agreed. The behaviour is in [ADR 0006](../../adr/0006-create-a-case.md).
+Agreed. The behaviour is in [ADR 0006](../../adr/0006-manage-cases.md).
 
 | First visit | Cases list |
 |---|---|
@@ -63,7 +63,7 @@ Agreed. The behaviour is in [ADR 0007](../../adr/0007-manage-case-scans.md). Eac
 
 ## 3. Rename and delete
 
-Proposal. Both work at any status.
+The behaviour is in [ADR 0006](../../adr/0006-manage-cases.md). Both work at any status.
 
 | Rename | Delete |
 |---|---|
