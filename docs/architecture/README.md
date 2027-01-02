@@ -42,3 +42,4 @@ There are three things to manage: the **case**, its **scans**, and its **analysi
 | Analysis | Start analysis | Draft, with four good scans | Fixes the scans, queues the work and returns immediately | To do |
 | Analysis | Cancel | Analyzing | Stops the analysis | To do |
 | Analysis | Rerun analysis | Failed or Cancelled, or Done when a newer release is in use | Starts another analysis of the same case | To do |
+| Analysis | Change scans | Failed or Cancelled | Makes the case a draft again, so its scans can change | To do |
