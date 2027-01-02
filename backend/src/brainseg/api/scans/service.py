@@ -5,13 +5,19 @@ from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, union_all
 from sqlalchemy.orm import Session
 
 from brainseg.api.cases.service import find_case
 from brainseg.api.errors import ApiError
 from brainseg.api.scans.checks import CheckedScan
-from brainseg.database.records import CaseRecord, CaseStatus, ScanRecord, ScanType
+from brainseg.database.records import (
+    AnalysisRecord,
+    CaseRecord,
+    CaseStatus,
+    ScanRecord,
+    ScanType,
+)
 from brainseg.file_store.places import scan_folder
 
 WHY_SCANS_CANT_CHANGE = {
@@ -39,10 +45,12 @@ def find_draft(session: Session, owner: UUID, case_id: UUID) -> CaseRecord:
     return case
 
 
-def still_needed(session: Session, scan_ids: Collection[UUID]) -> set[UUID]:
-    """Return the scans whose files must stay. Every deletion of files asks here first."""
-    # Once analyses exist, the scans they used belong here too, even after a slot moved on.
-    return set(session.scalars(select(ScanRecord.id).where(ScanRecord.id.in_(scan_ids))))
+def still_needed(session: Session, file_ids: Collection[UUID]) -> set[UUID]:
+    """Return the scans and outlines whose files must stay. Every deletion of files asks first."""
+    # The scans an analysis used can't leave their slots, so their own records keep them here.
+    scans = select(ScanRecord.id).where(ScanRecord.id.in_(file_ids))
+    outlines = select(AnalysisRecord.outline_id).where(AnalysisRecord.outline_id.in_(file_ids))
+    return {needed for needed in session.scalars(union_all(scans, outlines)) if needed}
 
 
 def empty_slot(session: Session, case: CaseRecord, scan_type: ScanType) -> list[str]:

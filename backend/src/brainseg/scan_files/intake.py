@@ -11,7 +11,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, BinaryIO, Protocol
 
 import numpy as np
 import numpy.typing as npt
@@ -55,18 +55,47 @@ class CleanScan:
     preview: bytes
 
 
+@dataclass(frozen=True)
+class SavedScan:
+    """A clean copy, read again: the brightness of every point, and where it sits in the head."""
+
+    values: npt.NDArray[np.float32]
+    affine: Affine
+
+    @property
+    def fingerprint(self) -> str:
+        """Return the same text as when the scan was added, unless the file has changed."""
+        return fingerprint_of(self.values, self.affine)
+
+
 def take_in(chosen: Path, clean_copy: Path) -> CleanScan:
     """Check the chosen file and write the clean copy, or raise RefusedScanError."""
-    with _unpacked(chosen) as file:
-        header = read_header(file.read(HEADER_BYTES))
-        stored = _read_image(file, header)
+    with chosen.open("rb") as file:
+        header, stored = _read(file)
     values = _values(stored, header)
     _write(clean_copy, header, stored)
     return CleanScan(
         fingerprint=fingerprint_of(values, header.affine),
-        position=[float(number) for number in header.affine[:3].ravel()],
+        position=position_of(header.affine),
         preview=_draw_preview(values),
     )
+
+
+def read_back(clean_copy: bytes) -> SavedScan:
+    """Read a clean copy we saved earlier, or raise RefusedScanError if it is damaged."""
+    header, stored = _read(io.BytesIO(clean_copy))
+    return SavedScan(_values(stored, header), header.affine)
+
+
+def position_of(affine: Affine) -> list[float]:
+    """Return where a scan's grid sits in the head, as its record keeps it."""
+    return [float(number) for number in affine[:3].ravel()]
+
+
+def _read(file: BinaryIO) -> tuple[Header, Stored]:
+    with _unpacked(file) as unpacked:
+        header = read_header(unpacked.read(HEADER_BYTES))
+        return header, _read_image(unpacked, header)
 
 
 def fingerprint_of(values: npt.NDArray[np.float32], affine: Affine) -> str:
@@ -78,19 +107,18 @@ def fingerprint_of(values: npt.NDArray[np.float32], affine: Affine) -> str:
 
 
 @contextmanager
-def _unpacked(chosen: Path) -> Iterator[Readable]:
-    """Open the file, unpacking it as it is read if it is compressed."""
-    with chosen.open("rb") as file:
-        packed = file.read(len(GZIP_MARK)) == GZIP_MARK
-        file.seek(0)
-        if not packed:
-            yield file
-            return
-        try:
-            with gzip.GzipFile(fileobj=file) as unpacked:
-                yield unpacked
-        except (EOFError, gzip.BadGzipFile, zlib.error) as error:
-            raise RefusedScanError(Refusal.DAMAGED) from error
+def _unpacked(file: BinaryIO) -> Iterator[Readable]:
+    """Unpack the file as it is read, if it is compressed."""
+    packed = file.read(len(GZIP_MARK)) == GZIP_MARK
+    file.seek(0)
+    if not packed:
+        yield file
+        return
+    try:
+        with gzip.GzipFile(fileobj=file) as unpacked:
+            yield unpacked
+    except (EOFError, gzip.BadGzipFile, zlib.error) as error:
+        raise RefusedScanError(Refusal.DAMAGED) from error
 
 
 def _read_image(file: Readable, header: Header) -> Stored:

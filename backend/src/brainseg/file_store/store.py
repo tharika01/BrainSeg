@@ -1,4 +1,4 @@
-"""Keep scans, previews and later outlines in one folder that works like a cloud bucket."""
+"""Keep scans, previews and outlines in one folder that works like a cloud bucket."""
 
 import fcntl
 import logging
