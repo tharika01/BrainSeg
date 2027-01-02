@@ -1,2 +1,5 @@
 dist/
 pnpm-lock.yaml
+
+# Written by `make api-types`
+src/api/types.ts

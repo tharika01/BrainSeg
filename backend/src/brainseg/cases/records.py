@@ -10,6 +10,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from brainseg.database import Record
 
 NAME_LIMIT = 80
+# Postgres finds the index below only when a query repeats this condition word for word.
+ONLY_BLANK = text("is_blank")
 
 
 class CaseStatus(StrEnum):
@@ -38,9 +40,7 @@ class CaseRecord(Record):
     __table_args__ = (
         CheckConstraint(_one_of("status", CaseStatus), name="known_status"),
         # Two requests can't both leave a blank case, even at the same moment.
-        Index(
-            "one_blank_case_per_owner", "owner_id", unique=True, postgresql_where=text("is_blank")
-        ),
+        Index("one_blank_case_per_owner", "owner_id", unique=True, postgresql_where=ONLY_BLANK),
         Index("newest_cases_first", "owner_id", "created_at", "id"),
     )
 
