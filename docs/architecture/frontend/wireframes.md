@@ -23,7 +23,7 @@ Agreed. The behaviour is in [ADR 0006](../../adr/0006-manage-cases.md).
 | First visit | Cases list |
 |---|---|
 | ![First visit screen](wireframes/first-visit.png) | ![Cases list screen](wireframes/cases-list.png) |
-| No cases yet, so the page invites you to start one. | One row per case. The status is always a word, never only a color. |
+| No cases yet, so the page invites you to start one. | One row per case, with a pencil to rename it and a trash can to delete it. The status is always a word, never only a color. |
 
 | Creating | Blank case |
 |---|---|
@@ -63,7 +63,7 @@ Agreed. The behaviour is in [ADR 0007](../../adr/0007-manage-case-scans.md). Eac
 
 ## 3. Rename and delete
 
-The behaviour is in [ADR 0006](../../adr/0006-manage-cases.md). Rename works at any status. Delete waits until a running analysis is cancelled.
+The behaviour is in [ADR 0006](../../adr/0006-manage-cases.md). Rename works at any status. Delete waits until a running analysis is cancelled. Both open from a row in the list or from the case's own page.
 
 | Rename | Delete |
 |---|---|

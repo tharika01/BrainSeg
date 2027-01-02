@@ -24,6 +24,7 @@ Later they need to find that case again, give it a name they recognise, and eras
 - **One address per case, at any status.** A link or a refresh always shows where the case is now.
 - **The list shows the newest first, 10 cases to a page**, with numbered pages below.
 - **The list sends only what a row needs**, so it stays quick.
+- **Each row has Rename and Delete buttons**, a pencil and a trash can, so neither needs the case opened first. They open the same boxes as the case's own page, and the person stays on the list.
 
 **Rename**
 
@@ -312,7 +313,7 @@ flowchart LR
     C -->|Delete case| G[Gone]
 ```
 
-If the analysis was started in another tab, Delete may still look available. The API then answers 409, and the page shows the reason and the running analysis.
+If the analysis was started in another tab, Delete may still look available. The API then answers 409, and the page shows the reason and the running analysis. The list does the same, and its row changes to Analyzing.
 
 **11. The case was deleted in another tab**
 

@@ -11,7 +11,8 @@ function PageFor({ route }: { route: Route }) {
     case 'overview':
       return <OverviewPage />
     case 'cases':
-      return <CasesPage listPage={route.listPage} />
+      // A new page here too, so a box left open can't change the page someone moved to.
+      return <CasesPage key={route.listPage} listPage={route.listPage} />
     case 'case':
       // A new page for each case, so nothing from the last one is left behind.
       return <CasePage key={route.caseId} caseId={route.caseId} />
