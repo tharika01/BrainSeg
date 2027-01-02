@@ -33,7 +33,7 @@ One of a case's four MRI images: T1, T1 with contrast, T2 or FLAIR. It is manage
 _Avoid_: Image, file, sequence
 
 **Draft**:
-A case whose scans can still be changed. Starting an analysis ends this.
+A case whose scans can still be changed. Starting an analysis ends this, and Change scans brings it back.
 _Avoid_: Pending, open
 
 **Blank case**:
@@ -52,10 +52,26 @@ _Avoid_: Demo data, test patient
 One pass of a case through the steps, from checking the scans to explaining the result. A case can have several.
 _Avoid_: Run (that is training), job
 
+**Step**:
+One of an analysis's four parts: Check scans, Find tumor, Identify type and Explain.
+_Avoid_: Stage, phase
+
+**Worker**:
+A program that runs the models, apart from the website and its API. One finds the tumor and another identifies the type.
+_Avoid_: Service (only on screen, as "the analysis service"), process
+
+**Job**:
+One piece of work waiting for a worker, belonging to one analysis.
+_Avoid_: Task, analysis (that is the whole pass)
+
+**Loan**:
+A worker's hold on a job, for a minute at a time. If the worker stops renewing it, another worker may take the job.
+_Avoid_: Lease, lock
+
 ### Results
 
 **Uncertain**:
-The result given when the evidence does not support naming one type.
+The result given when the evidence does not support naming one type: the models disagree, they aren't sure enough, or the tumor is smaller than any they learned from.
 _Avoid_: Unknown, other
 
 **No tumor region detected**:

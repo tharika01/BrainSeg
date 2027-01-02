@@ -6,12 +6,13 @@ Small models of our design, written in TLA+. They answer one question: **can thi
 make check-design
 ```
 
-It needs Java 11 or newer and takes under a minute. The first run downloads TLC, the program that checks the models, and confirms its fingerprint.
+It needs Java 11 or newer and takes about a minute. The first run downloads TLC, the program that checks the models, and confirms its fingerprint.
 
 | Model | Covers | What it mixes |
 |---|---|---|
 | [Cases.tla](Cases.tla) | [ADR 0006](../adr/0006-manage-cases.md) | Three cases and three tabs that create, use, start and delete, while requests die halfway |
 | [Scans.tla](Scans.tla) | [ADR 0007](../adr/0007-manage-case-scans.md) | Three uploads into two slots, and two requests that remove, start or delete, with crashes and the daily cleanup |
+| [Analysis.tla](Analysis.tla) | [ADR 0008](../adr/0008-analyze-a-case.md) | Two workers and two tabs on one case that is analyzed twice, with crashes, sleep, cancels and the daily cleanup |
 
 ## How a model works
 
@@ -61,6 +62,16 @@ A model that never fails might just be badly written. So the command also runs e
 | Scans | Files an analysis used are kept | A result can't be traced to its scans |
 | Scans | The cleanup leaves uploads in progress alone | It deletes a file just before the slot points to it |
 | Scans | The daily cleanup runs | A crash leaves a patient's scan behind for good |
+| Analysis | Every request locks the case first | Two tabs start two analyses of one case |
+| Analysis | Only the newest loan may save | A slow worker records an outline that is already gone |
+| Analysis | A loan runs out without renewals | A crash leaves the case running forever |
+| Analysis | A loan that ran out can't save | A worker that slept for days records an outline that is already gone |
+| Analysis | Ending an analysis removes its job | A late worker turns a cancelled case into a finished one |
+| Analysis | The release is fixed at Start | The outline and the type come from different releases |
+| Analysis | The outline and the type job are saved together | A crash in between leaves the case running forever |
+| Analysis | A job with no tries left fails its analysis | The same, after the last try crashes |
+| Analysis | A case with a result can't change its scans | A result no longer matches the scans beside it |
+| Analysis | The daily cleanup runs | A crash leaves a patient's outline behind for good |
 
 The `.cfg` file beside each model names the protections, the rule each one guards, and the size of the setup.
 
@@ -79,10 +90,12 @@ Then decide which one is wrong:
 
 | Mistake in the design | The story | The fix |
 |---|---|---|
-| Remove could delete a scan that an earlier analysis used | Add the scans, start, cancel, choose Change scans, then Remove | Remove now follows the same rule as Replace: a file an analysis used is kept |
+| Remove could delete a scan that an earlier analysis used | Add the scans, start, cancel, choose Change scans, then Remove | Remove follows the same rule as Replace. [ADR 0008](../adr/0008-analyze-a-case.md#change-scans) then made that rule simpler, and this model changes with the code |
+| Nobody ended an analysis whose last try crashed | The third try crashes, and no worker is left to report it | The next worker that looks for work marks it as failed |
+| A worker could use a loan that had run out | It saves an outline, its computer sleeps for over a day, the cleanup deletes the file, and the worker wakes up and records it | A loan that ran out can't be renewed or used to save |
 
 ## What they don't cover
 
 - **The code.** It can still get the design wrong, so each rule also has tests against a real database.
 - **Bigger setups.** TLC tries everything, but only for the few cases, tabs and files in the `.cfg` file.
-- **The details of an analysis,** such as its queue and workers. They get their own model. Here an analysis only starts and ends.
+- **Every detail in one model.** In the Cases and Scans models an analysis only starts and ends. The Analysis model covers its queue and workers, and treats the four scans as one set.

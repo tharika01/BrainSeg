@@ -39,7 +39,7 @@ There are three things to manage: the **case**, its **scans**, and its **analysi
 | Case | Rename | Any status | Changes the name | [ADR 0006](../adr/0006-manage-cases.md) |
 | Case | Delete | Any status except Analyzing | Erases the case and its files | [ADR 0006](../adr/0006-manage-cases.md) |
 | Scan | Manage scans: add, replace or remove | Draft | Changes one of the four scan slots, or fills them all with the sample patient | [ADR 0007](../adr/0007-manage-case-scans.md) |
-| Analysis | Start analysis | Draft, with four good scans | Fixes the scans, queues the work and returns immediately | To do |
-| Analysis | Cancel | Analyzing | Stops the analysis | To do |
-| Analysis | Rerun analysis | Failed or Cancelled, or Done when a newer release is in use | Starts another analysis of the same case | To do |
-| Analysis | Change scans | Failed or Cancelled | Makes the case a draft again, so its scans can change | To do |
+| Analysis | Start analysis | Draft, with four good scans | Fixes the scans, queues the work and returns immediately | [ADR 0008](../adr/0008-analyze-a-case.md) |
+| Analysis | Cancel | Analyzing | Stops the analysis | [ADR 0008](../adr/0008-analyze-a-case.md) |
+| Analysis | Rerun analysis | Failed or Cancelled, or Done when a different release is in use | Starts another analysis of the same case | [ADR 0008](../adr/0008-analyze-a-case.md) |
+| Analysis | Change scans | Failed or Cancelled, and never had a result | Makes the case a draft again, so its scans can change | [ADR 0008](../adr/0008-analyze-a-case.md) |

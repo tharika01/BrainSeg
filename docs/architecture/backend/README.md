@@ -97,8 +97,8 @@ flowchart LR
 | From | What you can do next | New status |
 |---|---|---|
 | `failed` or `cancelled` | Rerun analysis | `analyzing` |
-| `failed` or `cancelled` | Change scans | `draft` |
-| `done` | Rerun analysis, when a newer release is in use | `analyzing` |
+| `failed` or `cancelled`, and never had a result | Change scans | `draft` |
+| `done` | Rerun analysis, when a different release is in use | `analyzing` |
 
 Scans can change only in `draft`. The API enforces this, so a second tab can't change scans the models are reading.
 
@@ -114,9 +114,10 @@ flowchart LR
 
 - **A case** is one patient's four scans from a single visit. It stores no patient details.
 - **A scan** record says where its file is and holds a fingerprint of the contents, which shows if a file ever changed.
-- **An analysis** lists the exact four files it used and the release that produced it. A rerun adds an analysis and keeps the earlier ones.
+- **An analysis** lists the four scans it used, their fingerprints, and the release chosen when it started. A rerun adds an analysis and keeps the earlier ones.
+- **The release in use** is one number in Postgres. Only the owner changes it.
 
-The columns are agreed operation by operation.
+The columns are agreed operation by operation. [ADR 0008](../../adr/0008-analyze-a-case.md) covers an analysis, its steps, its jobs and the workers that do them.
 
 ## The file store
 
@@ -166,8 +167,8 @@ What keeps this reliable:
 
 - **Waking a worker:** Postgres tells the workers as soon as a job is saved (`LISTEN/NOTIFY`). They also check every few seconds, in case they missed it.
 - **One job, one worker:** claiming a job locks it, and other workers skip it (`FOR UPDATE SKIP LOCKED`).
-- **Crashes:** a claimed job whose worker stops responding goes back in the queue, with a limit on retries. After that the case is `failed`.
-- **Cancelling:** the status changes at once. If a model is already running, its late result is thrown away.
+- **Crashes:** a worker borrows a job for a minute and keeps renewing the loan. If it stops, the loan runs out and another worker takes the job. A job gets three tries. After that the case is `failed`.
+- **Cancelling:** the status changes at once. If a model is already running, its late result is refused, because its job is gone.
 - **More users:** waiting jobs take no API time. Adding workers clears the queue faster, and no code changes.
 
 ### Why the queues are in Postgres
@@ -181,7 +182,7 @@ What keeps this reliable:
 
 Scans, previews and outlines go in a file store that works like a cloud bucket. In version one it is a folder inside `data/`, so patient data stays on this computer. The code reaches it through one small interface, so a real bucket could replace it later. That would change our rule on patient data, so it needs its own decision.
 
-- **Files never change once saved.** Replacing a scan saves and checks the new file, points the slot at it, then deletes the old one, unless an earlier analysis used it. If the new file is bad, the old one stays.
+- **Files never change once saved.** Replacing a scan saves and checks the new file, points the slot at it, then deletes the old one. A case with a result can't change its scans, so they are kept with it. If the new file is bad, the old one stays.
 - **We keep a clean copy, not the original.** It has our own file name and none of the notes that could name a patient. [ADR 0007](../../adr/0007-manage-case-scans.md) has the details.
 - **Each upload also makes a preview.** In a test on 12 of our scans, a middle-slice picture was about 4 KB and took about 0.02 seconds to make. Scan files are usually about 4.5 MB.
 

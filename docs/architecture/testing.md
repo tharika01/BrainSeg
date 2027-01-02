@@ -1,6 +1,6 @@
 # How we test Cases
 
-Three kinds of check, because each finds mistakes the others miss. **Cases and scans are tested this way as they are built.** The analysis is still a plan.
+Three kinds of check, because each finds mistakes the others miss. **Cases and scans are tested this way as they are built.** The analysis has its design model, and its code comes next.
 
 | Check | The question it answers | Tool |
 |---|---|---|
@@ -18,7 +18,7 @@ There is one model for each ADR. [Design models](../design-models/README.md) sho
 |---|---|---|
 | Cases | Create, rename, delete and start, from two tabs | An owner never has two blank cases. A case is never deleted while it is being analyzed |
 | Scans | Upload, replace, remove, a lost connection, start and delete | A slot never points at a missing file. Scans never change once an analysis has started |
-| Analysis | Start, cancel, rerun, delete, and workers that finish or crash | A cancelled case never becomes done by itself. Two workers never save the same step. Every analysis ends |
+| Analysis | Start, cancel, rerun, change scans, delete, and workers that finish, crash or sleep | A cancelled case never becomes done by itself. Two workers never save the same step. Every analysis ends |
 
 - **A model checks the design, not our code.** Every mistake it finds also becomes a scenario or an ordinary test.
 - **See it fail first.** We remove a protection, such as the lock, and confirm that TLC finds the mistake. Then we put it back.

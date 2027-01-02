@@ -14,8 +14,12 @@ UNLOCKED = Check("Scans", "LockCase", "ScansNeverChange")
 def test_every_protection_is_turned_off_once() -> None:
     checks = list(find_checks())
 
-    assert [check.model for check in checks if check.without is None] == ["Cases", "Scans"]
-    for name in ("Cases", "Scans"):
+    assert [check.model for check in checks if check.without is None] == [
+        "Analysis",
+        "Cases",
+        "Scans",
+    ]
+    for name in ("Analysis", "Cases", "Scans"):
         settings = (design_models.MODELS / f"{name}.cfg").read_text()
         protections = re.findall(r"(\w+) = TRUE", settings)
         assert [check.without for check in checks if check.model == name] == [None, *protections]

@@ -46,7 +46,7 @@ check-backend: database
 check-frontend:
 	cd frontend && pnpm format:check && pnpm lint && pnpm test && pnpm build
 
-check-design: ## Check the TLA+ models of cases and scans (needs Java; under a minute)
+check-design: ## Check the TLA+ models of our design (needs Java; about a minute)
 	cd backend && uv run python -m brainseg.tools.design_models
 
 labels: ## Build the label table and the split from the hospitals' tables
