@@ -1,19 +1,25 @@
 """The words every scenario about cases can use."""
 
+import time
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
+from threading import Thread
 from uuid import UUID, uuid4
 
 import httpx2
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, then, when
 from sqlalchemy import func, select, update
 
 from brainseg.cases.records import CaseRecord
 from brainseg.database import Database, database
+from brainseg.file_store import FileStore
 from brainseg.main import app
 from brainseg.owner import LOCAL_USER
+from tests.cases.uploading import add, good_scan, saved_files, saved_scans
 
 NOBODY_LISTENS_HERE = "postgresql+psycopg://brainseg:brainseg@127.0.0.1:1/brainseg"
 
@@ -114,3 +120,40 @@ def have_cases(db: Database, number: str) -> None:
 def told(story: Story, message: str) -> None:
     assert story.reply.status_code >= 400
     assert story.reply.json()["message"] == message
+
+
+@when("I add a T1 scan")
+def add_t1(api: TestClient, story: Story) -> None:
+    story.replies.append(add(api, story.case_id, "t1", good_scan()))
+
+
+@then("the case has no scans and no files")
+def nothing_saved(db: Database, files: FileStore) -> None:
+    assert saved_scans(db) == []
+    no_files_left(files)
+
+
+@then("no files are left")
+def no_files_left(files: FileStore) -> None:
+    assert saved_files(files) == []
+
+
+@pytest.fixture
+def case_id(api: TestClient) -> str:
+    return str(api.post("/api/cases").json()["id"])
+
+
+@pytest.fixture
+def real_server(api: TestClient) -> Iterator[httpx2.Client]:
+    """Run the API as it really runs, where every request shares one main loop."""
+    del api  # Named so that the test database and file store are in place
+    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
+    running = Thread(target=server.run)
+    running.start()
+    while not server.started:
+        time.sleep(0.01)
+    port = server.servers[0].sockets[0].getsockname()[1]
+    with httpx2.Client(base_url=f"http://127.0.0.1:{port}", timeout=20) as client:
+        yield client
+    server.should_exit = True
+    running.join()
