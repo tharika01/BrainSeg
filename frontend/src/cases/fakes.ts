@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { Case, ErrorReply } from '../api/types.ts'
+import type { Case, CaseList, CaseRow, ErrorReply } from '../api/types.ts'
 
 /** A case as the API sends it just after New case. */
 export const BLANK_CASE: Case = {
@@ -11,6 +11,29 @@ export const BLANK_CASE: Case = {
   missing_scans: ['t1', 't1_contrast', 't2', 'flair'],
   scan_problems: [],
   can_add_sample: false,
+}
+
+export const ROW: CaseRow = {
+  id: BLANK_CASE.id,
+  name: BLANK_CASE.name,
+  status: 'draft',
+  created_at: BLANK_CASE.created_at,
+  scan_count: 0,
+  preview_url: null,
+  current_step: null,
+  result: null,
+}
+
+export function listOf(cases: CaseRow[], changes: Partial<CaseList> = {}): CaseList {
+  const total = cases.length
+  return {
+    cases,
+    page: 1,
+    page_size: 10,
+    total_cases: total,
+    total_pages: Math.ceil(total / 10),
+    ...changes,
+  }
 }
 
 export const reply = (status: number, body: unknown) =>

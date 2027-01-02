@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { RequestFailure, send } from '../api/send.ts'
-import type { Case } from '../api/types.ts'
-import { openCase } from '../route.ts'
+import type { Case, CaseList as Listed } from '../api/types.ts'
+import { useReply } from '../api/useReply.ts'
+import { addressOfPage, openCase } from '../route.ts'
 import { useTitle } from '../useTitle.ts'
+import { CaseList } from './CaseList.tsx'
 import './cases.css'
 import { Problem } from './Problem.tsx'
 
@@ -25,9 +27,29 @@ function useNewCase() {
   return { create: () => void create(), creating, failure }
 }
 
-/** Where every case starts. */
-export function CasesPage() {
+function useCases(listPage: string) {
+  const load = useCallback(
+    (signal: AbortSignal) =>
+      send<Listed>(`/api/cases?page=${encodeURIComponent(listPage)}`, { signal }),
+    [listPage],
+  )
+  const cases = useReply(load)
+  const { page = 1, total_pages: pages = 0 } = cases.reply ?? {}
+  const isPastTheEnd = pages > 0 && page > pages
+
+  useEffect(() => {
+    if (isPastTheEnd) {
+      // Replacing keeps Back working: it would only lead to the missing page again.
+      window.location.replace(addressOfPage(pages))
+    }
+  }, [isPastTheEnd, pages])
+  return { ...cases, reply: isPastTheEnd ? undefined : cases.reply }
+}
+
+/** Every case, newest first, and where a new one starts. */
+export function CasesPage({ listPage }: { listPage: string }) {
   const { create, creating, failure } = useNewCase()
+  const cases = useCases(listPage)
   useTitle('Cases · BrainSeg')
 
   return (
@@ -39,7 +61,9 @@ export function CasesPage() {
         </button>
       </div>
       {failure && <Problem failure={failure} onRetry={create} />}
-      <p className="lead">Start one, then add four MRI scans from the same visit.</p>
+      {cases.failure && <Problem failure={cases.failure} onRetry={() => void cases.reload()} />}
+      {!cases.reply && !cases.failure && <output>Loading your cases…</output>}
+      {cases.reply && <CaseList listed={cases.reply} />}
     </div>
   )
 }

@@ -64,6 +64,8 @@ test('a link to a case opens it, under the Cases tab', async () => {
 
   goTo('#cases')
   expect(heading('Cases')).toBeTruthy()
+  // The link that was clicked is gone, so focus moves to the new page.
+  expect(document.activeElement).toBe(screen.getByRole('main'))
 })
 
 test('a link to a section opens Overview at that section', async () => {
