@@ -1,6 +1,6 @@
 # Analyze a case: start, watch, cancel, rerun and change scans
 
-> **Partly built.** Start works, the page watches, the outline worker finds the tumor, and the type worker ends the case with a type or "Uncertain" and its reason. Only the made-up models can do this so far. Workers don't report that they are alive yet either. The requests in this design:
+> **Partly built.** Start works, the page watches, the outline worker finds the tumor, and the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. Only the made-up models can do this so far. Workers don't report that they are alive yet either. The requests in this design:
 
 | Operation | Request |
 |---|---|
@@ -456,6 +456,9 @@ sequenceDiagram
 - **A model that is already running isn't interrupted.** It finishes its step, and Postgres refuses the late result.
 - **Cancel means "make sure it isn't running".** If the analysis has already ended, the reply is the case as it is, not an error. The page then says "The analysis finished before it could be cancelled."
 - **A draft has nothing to cancel**, so it gets `409 not_analyzing`: "There is no analysis to cancel."
+- **If nothing could be saved**, the reply is `503 storage_unavailable`: "We couldn't cancel the analysis. Please try again." The question stays open, and trying again is safe.
+- **The question closes by itself when the analysis ends.** If it finished, the page shows the same note as above. If it failed or was cancelled in another tab, the page's own heading says so.
+- **The Cancelled page says what is left.** With a finished outline, it gives the size and says there is no tumor type. Without one, it says there is no result and that the scans are saved.
 
 ### User flow: cancel
 
