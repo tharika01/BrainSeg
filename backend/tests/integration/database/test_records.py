@@ -53,3 +53,13 @@ def test_only_one_release_can_be_in_use(db: Database) -> None:
 
     with pytest.raises(IntegrityError, match="one_release_in_use"):
         save(db, ReleaseInUseRecord(is_only_row=False, release=2, chosen_at=NOW))
+
+
+def test_an_unknown_reason_for_uncertain_is_rejected(db: Database) -> None:
+    case = CaseRecord.blank(uuid4())
+    save(db, case)
+    analysis = analysis_of(case, AnalysisStatus.DONE)
+    analysis.uncertain_because = "a_bad_feeling"
+
+    with pytest.raises(IntegrityError, match="known_uncertain_reason"):
+        save(db, analysis)

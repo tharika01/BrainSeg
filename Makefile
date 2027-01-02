@@ -1,4 +1,4 @@
-.PHONY: setup database migrate stand-in-release api-types dev api web outline-worker check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
+.PHONY: setup database migrate stand-in-release api-types dev api web outline-worker type-worker check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -25,8 +25,8 @@ migrate: database ## Bring the database's tables up to date
 stand-in-release: migrate ## Use made-up models: export BRAINSEG_STAND_IN=1 first, for make dev too
 	cd backend && uv run python -m brainseg.releases.stand_in
 
-dev: migrate ## Run the API, the website and the outline worker together
-	$(MAKE) -j3 api web outline-worker
+dev: migrate ## Run the API, the website and both workers together
+	$(MAKE) -j4 api web outline-worker type-worker
 
 api:
 	cd backend && uv run fastapi dev src/brainseg/api/main.py --port 8710 --reload-dir src
@@ -36,6 +36,9 @@ web:
 
 outline-worker:
 	cd backend && uv run python -m brainseg.workers.outline_worker
+
+type-worker:
+	cd backend && uv run python -m brainseg.workers.type_worker
 
 api-types: ## Write the website's types from the API. Run it after changing what the API sends
 	cd backend && uv run python -m brainseg.tools.website_types

@@ -13,6 +13,8 @@ export interface Analysis {
   model_answers: Array<ModelAnswer> | null
   result: Result | null
   confidence: number | null
+  uncertain_because: UncertainReason | null
+  size_limit_ml: number | null
   explanation: string | null
 }
 
@@ -96,3 +98,5 @@ export interface StepProgress {
 }
 
 export type StepStatus = 'waiting' | 'running' | 'done' | 'failed' | 'skipped' | 'cancelled'
+
+export type UncertainReason = 'models_disagree' | 'not_sure_enough' | 'too_small'

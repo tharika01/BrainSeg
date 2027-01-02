@@ -85,6 +85,14 @@ class Result(StrEnum):
     NO_TUMOR_DETECTED = "no_tumor_detected"
 
 
+class UncertainReason(StrEnum):
+    """Why an uncertain result names no type."""
+
+    MODELS_DISAGREE = "models_disagree"
+    NOT_SURE_ENOUGH = "not_sure_enough"
+    TOO_SMALL = "too_small"
+
+
 class Queue(StrEnum):
     """Which kind of worker a job waits for."""
 
@@ -166,6 +174,9 @@ class AnalysisRecord(Record):
     __table_args__ = (
         CheckConstraint(_one_of("status", AnalysisStatus), name="known_analysis_status"),
         CheckConstraint(_one_of("result", Result), name="known_result"),
+        CheckConstraint(
+            _one_of("uncertain_because", UncertainReason), name="known_uncertain_reason"
+        ),
         # Two requests can't both leave one running, even at the same moment.
         Index(
             "one_running_analysis_per_case",
@@ -189,6 +200,9 @@ class AnalysisRecord(Record):
     model_answers: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))
     result: Mapped[str | None] = mapped_column(Text)
     confidence: Mapped[float | None] = mapped_column(Float(53))
+    uncertain_because: Mapped[str | None] = mapped_column(Text)
+    # The smallest tumor this release's type models learned from.
+    size_limit_ml: Mapped[float | None] = mapped_column(Float(53))
     explanation: Mapped[str | None] = mapped_column(Text)
     steps: Mapped[list["StepRecord"]] = relationship(passive_deletes="all")
     scans: Mapped[list["AnalysisScanRecord"]] = relationship(passive_deletes="all")

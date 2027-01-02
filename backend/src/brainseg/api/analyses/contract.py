@@ -6,7 +6,14 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from brainseg.database.records import AnalysisRecord, Result, Step, StepRecord, StepStatus
+from brainseg.database.records import (
+    AnalysisRecord,
+    Result,
+    Step,
+    StepRecord,
+    StepStatus,
+    UncertainReason,
+)
 from brainseg.releases.in_use import STAND_IN
 
 WORTH_NAMING = {StepStatus.RUNNING, StepStatus.FAILED, StepStatus.CANCELLED}
@@ -43,6 +50,8 @@ class Analysis(BaseModel):
     model_answers: list[ModelAnswer] | None
     result: Result | None
     confidence: float | None
+    uncertain_because: UncertainReason | None
+    size_limit_ml: float | None
     explanation: str | None
 
 
@@ -67,6 +76,10 @@ def describe_analysis(record: AnalysisRecord) -> Analysis:
         model_answers=answers or None,
         result=Result(record.result) if record.result else None,
         confidence=record.confidence,
+        uncertain_because=(
+            UncertainReason(record.uncertain_because) if record.uncertain_because else None
+        ),
+        size_limit_ml=record.size_limit_ml,
         explanation=record.explanation,
     )
 
