@@ -5,6 +5,7 @@ description = "BrainSeg API, analysis pipeline and model training"
 # Capped at 3.12 so the PyTorch and MONAI versions we need later will install.
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "alembic>=1.20.1",
     "fastapi[standard]>=0.170.8",
     "joblib>=1.6.0",
     "mlflow>=3.19.0",
@@ -12,8 +13,10 @@ dependencies = [
     "nibabel==5.5.0",
     "numpy>=2.6.0",
     "pillow>=13.0.0",
+    "psycopg[binary]>=3.3.11",
     "pyradiomics",
     "scikit-learn>=1.10.0",
+    "sqlalchemy>=2.1.10",
     "torch==2.15.0",
 ]
 
@@ -81,6 +84,10 @@ untyped_calls_exclude = ["nibabel", "torch"]
 module = ["joblib.*", "radiomics.*", "scipy.*", "sklearn.*"]
 ignore_missing_imports = true
 
+[tool.alembic]
+# For `alembic revision --autogenerate`, which drafts a migration from our tables.
+script_location = "src/brainseg/migrations"
+
 [tool.pytest.ini_options]
 addopts = ["--strict-markers", "--strict-config"]
 filterwarnings = ["error"]
@@ -95,5 +102,6 @@ dev = [
     "httpx>=0.29.0",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
+    "pytest-bdd>=9.0.1",
     "ruff>=0.17.8",
 ]
