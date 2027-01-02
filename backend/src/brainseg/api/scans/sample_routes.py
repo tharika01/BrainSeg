@@ -22,4 +22,4 @@ def add_sample(db: Db, files: Files, owner: Owner, sample: Sample, case_id: UUID
     """Fill a blank case with the sample patient's four scans, or change nothing."""
     with report_file_failure_as(NOT_ADDED):
         case = add_to_blank_case(db, files, owner, sample, case_id)
-    return describe_case(case, sample_is_here=True)
+    return describe_case(case, None, sample_is_here=True)

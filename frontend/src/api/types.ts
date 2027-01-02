@@ -1,5 +1,21 @@
 // Written by `make api-types` from the API. Don't change it by hand.
 
+export interface Analysis {
+  id: string
+  release: number
+  is_made_up: boolean
+  started_at: string
+  finished_at: string | null
+  steps: Array<StepProgress>
+  service_responding: boolean
+  outline_url: string | null
+  volume_ml: number | null
+  model_answers: Array<ModelAnswer> | null
+  result: Result | null
+  confidence: number | null
+  explanation: string | null
+}
+
 export interface Case {
   id: string
   name: string
@@ -9,6 +25,7 @@ export interface Case {
   missing_scans: Array<ScanType>
   scan_problems: Array<ScanProblem>
   can_add_sample: boolean
+  analysis: Analysis | null
 }
 
 export interface CaseRow {
@@ -31,6 +48,13 @@ export interface ErrorReply {
 
 export interface Health {
   status: string
+}
+
+export interface ModelAnswer {
+  model: 'radiomics' | 'densenet'
+  glioblastoma: number
+  astrocytoma: number
+  oligodendroglioma: number
 }
 
 export interface NewName {
@@ -65,3 +89,10 @@ export interface ScanProblem {
 export type ScanType = 't1' | 't1_contrast' | 't2' | 'flair'
 
 export type Step = 'check_scans' | 'find_tumor' | 'identify_type' | 'explain'
+
+export interface StepProgress {
+  step: Step
+  status: StepStatus
+}
+
+export type StepStatus = 'waiting' | 'running' | 'done' | 'failed' | 'skipped' | 'cancelled'

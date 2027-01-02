@@ -1,9 +1,6 @@
 import asyncio
 import logging
-import signal
 import socket
-import subprocess
-import sys
 import time
 from collections.abc import Iterator
 from pathlib import Path
@@ -23,8 +20,8 @@ from brainseg.file_store.places import scan_folder
 from brainseg.file_store.store import FileStore
 from brainseg.scan_files.intake import CleanScan, take_in
 from brainseg.storage_errors import StorageUnavailableError
-from tests.helpers import dying_server
 from tests.helpers.cases import NOBODY_LISTENS_HERE, Story
+from tests.helpers.dying_server import run_until_it_dies
 from tests.helpers.uploading import (
     add,
     good_scan,
@@ -62,18 +59,13 @@ def goes_silent(
 
 @when(parsers.parse("I add a different T1 scan and the server stops {moment}"))
 def server_stops(db: Database, files: FileStore, story: Story, moment: str) -> None:
-    url = db.engine.url.render_as_string(hide_password=False)
-    with socket.create_server(("127.0.0.1", 0)) as door:
-        command = [sys.executable, "-m", dying_server.__name__, moment, str(door.fileno()), url]
-        server = subprocess.Popen([*command, str(files.root)], pass_fds=[door.fileno()])  # noqa: S603 (our own module)
-        address = f"http://127.0.0.1:{door.getsockname()[1]}"
-        try:
-            with httpx2.Client(base_url=address, timeout=20) as client:
-                upload = start_upload(client, story.case_id, whole=True, seed=1)
-                assert server.wait(timeout=20) == -signal.SIGKILL
-                upload.close()
-        finally:
-            server.kill()
+    def replace_t1(client: httpx2.Client) -> None:
+        # Left open, because nobody will answer it. Closing it early could stop the upload.
+        uploads_open.append(start_upload(client, story.case_id, whole=True, seed=1))
+
+    uploads_open: list[socket.socket] = []
+    run_until_it_dies(moment, db, files, replace_t1)
+    uploads_open[0].close()
 
 
 @when("the daily cleanup runs while another scan is uploading")

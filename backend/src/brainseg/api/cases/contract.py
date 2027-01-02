@@ -1,33 +1,22 @@
 """What the Cases API sends. The website's types are generated from these classes."""
 
 from datetime import datetime
-from enum import StrEnum
 from uuid import UUID
 
 from pydantic import BaseModel
 
+from brainseg.api.analyses.contract import Analysis, describe_analysis, step_to_name
 from brainseg.api.scans.contract import Scan, describe_scan, preview_url_of
 from brainseg.api.scans.problems import ScanProblem, find_problems
-from brainseg.database.records import CaseRecord, CaseStatus, ScanRecord, ScanType
-
-
-class Step(StrEnum):
-    """The steps of an analysis, in order."""
-
-    CHECK_SCANS = "check_scans"
-    FIND_TUMOR = "find_tumor"
-    IDENTIFY_TYPE = "identify_type"
-    EXPLAIN = "explain"
-
-
-class Result(StrEnum):
-    """What an analysis can conclude."""
-
-    GLIOBLASTOMA = "glioblastoma"
-    ASTROCYTOMA = "astrocytoma"
-    OLIGODENDROGLIOMA = "oligodendroglioma"
-    UNCERTAIN = "uncertain"
-    NO_TUMOR_DETECTED = "no_tumor_detected"
+from brainseg.database.records import (
+    AnalysisRecord,
+    CaseRecord,
+    CaseStatus,
+    Result,
+    ScanRecord,
+    ScanType,
+    Step,
+)
 
 
 class Case(BaseModel):
@@ -41,6 +30,8 @@ class Case(BaseModel):
     missing_scans: list[ScanType]
     scan_problems: list[ScanProblem]
     can_add_sample: bool
+    # The newest one, or null for a draft.
+    analysis: Analysis | None
 
 
 class NewName(BaseModel):
@@ -72,7 +63,7 @@ class PageOfCases(BaseModel):
     total_pages: int
 
 
-def describe_row(record: CaseRecord) -> CaseRow:
+def describe_row(record: CaseRecord, analysis: AnalysisRecord | None) -> CaseRow:
     """Turn a saved case into one row of the list."""
     scans = _in_order(record)
     return CaseRow(
@@ -82,12 +73,14 @@ def describe_row(record: CaseRecord) -> CaseRow:
         created_at=record.created_at,
         scan_count=len(scans),
         preview_url=preview_url_of(scans[0]) if scans else None,
-        current_step=None,
-        result=None,
+        current_step=step_to_name(analysis) if analysis else None,
+        result=Result(analysis.result) if analysis and analysis.result else None,
     )
 
 
-def describe_case(record: CaseRecord, *, sample_is_here: bool) -> Case:
+def describe_case(
+    record: CaseRecord, analysis: AnalysisRecord | None, *, sample_is_here: bool
+) -> Case:
     """Turn a saved case into what the website receives."""
     scans = _in_order(record)
     filled = {scan.scan_type for scan in scans}
@@ -100,6 +93,7 @@ def describe_case(record: CaseRecord, *, sample_is_here: bool) -> Case:
         missing_scans=[kind for kind in ScanType if kind not in filled],
         scan_problems=find_problems(scans),
         can_add_sample=sample_is_here and record.is_blank and record.status == CaseStatus.DRAFT,
+        analysis=describe_analysis(analysis) if analysis else None,
     )
 
 

@@ -3,11 +3,14 @@
 import os
 import signal
 import socket
+import subprocess
 import sys
 from collections.abc import Callable
 from pathlib import Path
 
+import httpx2
 import uvicorn
+from sqlalchemy.dialects.postgresql.psycopg import PGDialect_psycopg
 
 from brainseg.api.main import app
 from brainseg.api.scans import uploads
@@ -19,6 +22,9 @@ MOMENTS: dict[str, tuple[object, str, bool]] = {
     "before the files are saved": (FileStore, "save", False),
     "after the files are saved": (FileStore, "save", True),
     "after the record is saved": (FileStore, "delete", False),
+    # Every record has been sent to Postgres by then, and only this step makes them count.
+    "before the start is saved": (PGDialect_psycopg, "do_commit", False),
+    "after the start is saved": (PGDialect_psycopg, "do_commit", True),
 }
 
 
@@ -34,6 +40,23 @@ def die_at(moment: str) -> None:
         os.kill(os.getpid(), signal.SIGKILL)
 
     setattr(owner, name, die)
+
+
+def run_until_it_dies(
+    moment: str, db: Database, files: FileStore, act: Callable[[httpx2.Client], None]
+) -> None:
+    """Start the server in a process of its own, and do something that kills it."""
+    url = db.engine.url.render_as_string(hide_password=False)
+    with socket.create_server(("127.0.0.1", 0)) as door:
+        command = [sys.executable, "-m", __name__, moment, str(door.fileno()), url]
+        server = subprocess.Popen([*command, str(files.root)], pass_fds=[door.fileno()])  # noqa: S603 (our own module)
+        address = f"http://127.0.0.1:{door.getsockname()[1]}"
+        try:
+            with httpx2.Client(base_url=address, timeout=20) as client:
+                act(client)
+                assert server.wait(timeout=20) == -signal.SIGKILL
+        finally:
+            server.kill()
 
 
 def main(moment: str, connection: str, url: str, root: str) -> None:
