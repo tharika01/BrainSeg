@@ -28,7 +28,7 @@ Two mistakes are worse because nothing looks broken:
 | File type | One 3D NIfTI scan, `.nii` or `.nii.gz` |
 | Size | 240 × 240 × 155 points |
 | Spacing | 1 mm between points |
-| Direction | Stored the same way round as our training scans (left, posterior, superior) |
+| Direction | The file says which way the head is facing, and it is stored the same way round as our training scans (left, posterior, superior) |
 | Contents | Complete, with no invalid numbers, and not all one value |
 | File size | At most 50 MB, and at most 500 MB unpacked |
 
@@ -38,29 +38,26 @@ The file's contents decide its type, not its name.
 
 ### What we will build
 
-| Request | What it does |
-|---|---|
-| `PUT /api/cases/{case_id}/scans/{scan_type}` | Adds or replaces one scan. The body is the file itself |
-| `DELETE /api/cases/{case_id}/scans/{scan_type}` | Empties the slot |
-| `GET /api/cases/{case_id}/scans/{scan_type}/preview` | The small picture |
-| `POST /api/cases/{case_id}/sample-scans` | Fills a blank case with the sample patient |
-| `GET /api/cases/{case_id}` | The case, its scans and whether it can start |
+| Request | What it does | Request body | Success |
+|---|---|---|---|
+| `GET /api/cases/{case_id}` | Returns the case, its scans and what stops it from starting | None | `200`, a case |
+| `PUT /api/cases/{case_id}/scans/{scan_type}` | Adds or replaces one scan | The file's raw bytes | `200`, a scan |
+| `DELETE /api/cases/{case_id}/scans/{scan_type}` | Empties the slot, even if it already was | None | `204`, no body |
+| `GET /api/cases/{case_id}/scans/{scan_type}/preview` | Returns the small picture | None | `200`, a PNG |
+| `POST /api/cases/{case_id}/sample-scans` | Fills a blank case with the sample patient | None | `200`, a case |
 
-`scan_type` is `t1`, `t1_contrast`, `t2` or `flair`.
+`case_id` is the full ID. `scan_type` is `t1`, `t1_contrast`, `t2` or `flair`.
 
-The website sends the file without its name. It never puts the name in the address or the request.
+**Adding a scan** sends the file itself, not JSON and not a form, because a form normally includes the file's name:
 
-| Reply | When |
-|---|---|
-| `200 OK` | The scan was saved, or the sample was added |
-| `204 No Content` | The slot is empty now, even if it already was |
-| `404 Not Found` | No such case for this owner, or no preview |
-| `409 Conflict` | The case isn't a draft. For the sample: the case isn't blank |
-| `413 Content Too Large` | Over a size limit |
-| `422 Unprocessable Content` | The file was refused, or the scan type doesn't exist |
-| `503 Service Unavailable` | The database or file store can't be used. For the sample: its scans aren't on this computer |
+```http
+PUT /api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t1
+Content-Type: application/octet-stream
 
-A saved scan comes back like this:
+<the bytes of the .nii or .nii.gz file>
+```
+
+**A scan** comes back like this:
 
 ```json
 {
@@ -68,20 +65,14 @@ A saved scan comes back like this:
   "scan_type": "t1",
   "file_name": "case-7f3a9c_t1.nii.gz",
   "is_sample": false,
-  "added_at": "2027-01-01T10:16:00Z"
+  "added_at": "2027-01-01T10:16:00Z",
+  "preview_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t1/preview?v=b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11"
 }
 ```
 
-A refused one comes back with a fixed `code`, and a `message` to show:
+`preview_url` ends with the scan's ID, which is new for every upload. After a replacement the address changes, so the browser can't keep showing the old picture. The server ignores `v`.
 
-```json
-{
-  "code": "wrong_size",
-  "message": "This scan is 512 × 512 × 24 points. BrainSeg needs 240 × 240 × 155."
-}
-```
-
-A draft case adds its scans and what stands in the way of starting:
+**A case** holds its scans and what stands in the way of starting. Here the same scan was added twice:
 
 ```json
 {
@@ -89,14 +80,54 @@ A draft case adds its scans and what stands in the way of starting:
   "name": "case-7f3a9c",
   "status": "draft",
   "created_at": "2027-01-01T10:15:00Z",
-  "scans": [],
-  "missing_scans": ["t1", "t1_contrast", "t2", "flair"],
-  "scan_problems": [],
-  "can_add_sample": true
+  "scans": [
+    {
+      "id": "b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11",
+      "scan_type": "t1",
+      "file_name": "case-7f3a9c_t1.nii.gz",
+      "is_sample": false,
+      "added_at": "2027-01-01T10:16:00Z",
+      "preview_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t1/preview?v=b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11"
+    },
+    {
+      "id": "e4907d3b-1c62-4f7e-a5d8-93b6c2708f15",
+      "scan_type": "t2",
+      "file_name": "case-7f3a9c_t2.nii.gz",
+      "is_sample": false,
+      "added_at": "2027-01-01T10:17:00Z",
+      "preview_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t2/preview?v=e4907d3b-1c62-4f7e-a5d8-93b6c2708f15"
+    }
+  ],
+  "missing_scans": ["t1_contrast", "flair"],
+  "scan_problems": [
+    {
+      "code": "same_scan_twice",
+      "scan_types": ["t1", "t2"],
+      "message": "T1 and T2 are the same scan. Replace one of them."
+    }
+  ],
+  "can_add_sample": false
 }
 ```
 
-`scan_problems` can hold `scans_do_not_line_up` and `same_scan_twice`. Both are worked out as soon as two scans are in. Start analysis needs both lists empty, and the server checks again when it is pressed. What this request returns after a draft is decided with Open.
+`scan_problems` can hold `same_scan_twice` and `scans_do_not_line_up`. They aren't errors, because each scan was saved. Both are worked out as soon as two scans are in, and each names the scans involved. When one scan doesn't line up and all the others do, only that one is named. Otherwise all of them are. Start analysis needs `missing_scans` and `scan_problems` to be empty, and the server checks again when it is pressed.
+
+What `GET /api/cases/{case_id}` returns after a draft is decided with Open.
+
+### Errors
+
+Errors use the [shape and the common codes every API shares](../architecture/backend/README.md#errors). These are the ones added here:
+
+| Request | Status | Code |
+|---|---|---|
+| Add, remove | `409` | `not_a_draft` |
+| Add | `413` | `too_large` |
+| Add | `422` | `not_a_scan`, `damaged`, `not_3d`, `no_position`, `wrong_size`, `wrong_spacing`, `wrong_direction`, `blank` |
+| Preview | `404` | `preview_not_found` |
+| Sample | `409` | `case_not_blank` |
+| Sample | `503` | `sample_unavailable` |
+
+If a scan fails more than one of size, spacing and direction, `code` is the first in that order and `message` lists them all. Nobody should fix one problem only to meet the next.
 
 ### What happens to a file
 
@@ -232,7 +263,7 @@ flowchart LR
     L -->|No| B[Start stays off, with the reason]
 ```
 
-The scans are kept, because we can't tell which one is wrong.
+The scans are kept. We can name the one that differs, but only the person knows which is wrong.
 
 **8. Use the sample patient**
 
@@ -259,18 +290,25 @@ The person then presses Start analysis, as with any case. The button shows only 
 | `not_a_scan` | "We can't read this file as a scan. Choose a .nii or .nii.gz file." |
 | `damaged` | "This file looks damaged or incomplete. Export it again, or choose another." |
 | `not_3d` | "This file isn't a single 3D scan. Choose a file with one scan in it." |
-| `wrong_size` | "This scan is 512 × 512 × 24 points. BrainSeg needs 240 × 240 × 155." |
-| `wrong_spacing` | "The points in this scan are 0.5 × 0.5 × 5 mm apart. BrainSeg needs 1 mm in every direction." |
-| `wrong_direction` | "This scan is stored in a different direction from the ones BrainSeg knows, so we can't use it yet." |
-| `no_position` | "This file doesn't say how the scan sits in the head, so we can't use it." |
+| `wrong_size` | "This scan is 512 × 512 × 24 points, but BrainSeg needs 240 × 240 × 155. Choose a version with that size." |
+| `wrong_spacing` | "The points in this scan are 0.5 × 0.5 × 5 mm apart, but BrainSeg needs 1 mm in every direction. Choose a version with that spacing." |
+| `wrong_direction` | "This scan is stored in a direction BrainSeg can't use yet. Choose a version prepared like your other scans." |
+| Size and spacing both wrong | "This scan is 512 × 512 × 24 points, but BrainSeg needs 240 × 240 × 155. Its points are 0.5 × 0.5 × 5 mm apart, but BrainSeg needs 1 mm in every direction. Choose a version with that size and spacing." |
+| `no_position` | "This file is missing the details that tell us left from right and top from bottom. Export it again, or choose another." |
 | `blank` | "This scan is blank. Choose another file." |
 | `too_large` | "This file is too large. The limit is 50 MB, or 500 MB unpacked." |
-| `not_a_draft` | "This case is already being analyzed, so its scans can't change." The wording follows the case's status |
-| `scans_do_not_line_up` | "These scans don't line up. Use four from the same visit, prepared the same way." |
+| `not_a_draft`, while analyzing | "This case is already being analyzed, so its scans can't change." |
+| `not_a_draft`, when done | "This case has already been analyzed. Create a new case to use different scans." |
+| `not_a_draft`, when failed or cancelled | "To use different scans in this case, choose Change scans first." |
+| `scans_do_not_line_up`, one differs | "FLAIR doesn't line up with your other scans. Use four from the same visit, prepared the same way." |
+| `scans_do_not_line_up`, no clear odd one out | "T1 and T2 don't line up with each other. Use four from the same visit, prepared the same way." It names every scan |
 | `same_scan_twice` | "T1 and T2 are the same scan. Replace one of them." It names the two rows |
 | A failed replacement | The reason, then "Your earlier scan is still here." |
 | The connection drops | "The upload didn't finish. Check your connection, then try again." |
-| The server can't save | "We couldn't save this scan. Please try again." |
+| `storage_unavailable` | The case: "We couldn't open this case. Please try again." Add: "We couldn't save this scan. Please try again." Remove: "We couldn't remove this scan. Please try again." Sample: "We couldn't add the sample patient. Please try again." |
+| `case_not_blank` | "This case has already been used. Create a new case to try the sample patient." |
+| `sample_unavailable` | "The sample patient isn't available on this computer." |
+| `preview_not_found` | None. The row appears without a picture |
 | Any sample scan in the case | "Sample patient. Our models learned from this patient, so this shows how BrainSeg works, not how accurate it is." |
 
 ### What comes later
@@ -312,7 +350,11 @@ API tests run against a real Postgres and a temporary file store, using small ma
 - Four uploads at once all succeed. Two to the same slot leave one scan and one file.
 - An upload that finishes after the case stops being a draft gets 409.
 - The first scan clears `is_blank`, also when that scan is removed later.
-- Scans that don't line up, and the same scan in two slots, are reported, and clear once fixed.
+- Scans that don't line up, and the same scan in two slots, are reported with the right scans named, and clear once fixed.
+- One scan out of line is named alone. With no clear odd one out, all are named.
+- A scan with the wrong size and spacing gets one reply that gives both.
+- Every error from every request has a `code` and a `message`, including an invalid ID and an unexpected failure.
+- A replaced scan comes back with a new ID and a new `preview_url`, which returns the new picture.
 - The sample saves all four scans or none, and only into a blank case.
 - Another owner's case gets 404.
 
@@ -320,6 +362,7 @@ Website tests:
 
 - Each row shows its own progress, error and buttons.
 - Stop, Replace, Remove and Try again work, and a failed replacement still shows the earlier scan.
+- After Replace the row shows the new picture, and after Remove it shows none.
 - The original file name is never sent.
 - Start analysis is off until all four scans are in with no problems, and says why.
 - The sample button appears only when it can be used, and its notice stays.

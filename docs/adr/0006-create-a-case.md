@@ -15,20 +15,27 @@ Someone who clicks New case should be able to add scans straight away. But creat
 
 ### What we will build
 
-`POST /api/cases`, with nothing to send.
+`POST /api/cases`, with no request body.
 
 | Reply | When | What comes back |
 |---|---|---|
 | `201 Created` | A new case was made | The case |
 | `200 OK` | A blank case already existed | That case |
-| `503 Service Unavailable` | The database can't be reached | An error, and nothing is saved |
+| `503 Service Unavailable` | The database can't be reached | The error `storage_unavailable`, and nothing is saved |
+| `500 Internal Server Error` | Something unexpected broke | The error `unexpected_error` |
+
+Both successful replies return the full case, so the website can draw the page without asking again. [ADR 0007](0007-add-a-scan.md) explains the scan fields. Errors use the [shape every API shares](../architecture/backend/README.md#errors).
 
 ```json
 {
   "id": "7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4",
   "name": "case-7f3a9c",
   "status": "draft",
-  "created_at": "2027-01-01T10:15:00Z"
+  "created_at": "2027-01-01T10:15:00Z",
+  "scans": [],
+  "missing_scans": ["t1", "t1_contrast", "t2", "flair"],
+  "scan_problems": [],
+  "can_add_sample": true
 }
 ```
 
@@ -157,7 +164,8 @@ flowchart LR
 | Problem | Message |
 |---|---|
 | The API can't be reached | "We couldn't reach BrainSeg. Check your connection, then try again." |
-| The database can't be reached, or something unexpected broke | "We couldn't create your case. Please try again." |
+| `storage_unavailable` | "We couldn't create your case. Please try again." |
+| `unexpected_error` | "Something went wrong on our side. Please try again." |
 
 The message appears on the Cases page, and the button works again.
 
