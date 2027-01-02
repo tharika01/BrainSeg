@@ -16,30 +16,21 @@ interface Props {
 /** The case's status, and what can be done to the case as a whole. */
 export function CaseActions({ shownCase, onRenamed, onRefused }: Props) {
   const [openDialog, setOpenDialog] = useState<'rename' | 'delete'>()
-  const isAnalyzing = shownCase.status === 'analyzing'
   const dialog = { shownCase, onRefused, onClose: () => setOpenDialog(undefined) }
 
   return (
     <>
       <span className="status">{STATUS_NAMES[shownCase.status]}</span>
-      <div className="case-buttons">
-        <button type="button" className="button" onClick={() => setOpenDialog('rename')}>
-          Rename
-        </button>
-        <button
-          type="button"
-          className="button"
-          disabled={isAnalyzing}
-          aria-describedby={isAnalyzing ? 'why-no-delete' : undefined}
-          onClick={() => setOpenDialog('delete')}
-        >
-          Delete
-        </button>
-      </div>
-      {isAnalyzing && (
-        <p id="why-no-delete" className="why-not">
-          To delete this case, cancel the analysis first.
-        </p>
+      {/* Deleting has to wait until the analysis ends, and the list still offers Rename. */}
+      {shownCase.status !== 'analyzing' && (
+        <div className="case-buttons">
+          <button type="button" className="button" onClick={() => setOpenDialog('rename')}>
+            Rename
+          </button>
+          <button type="button" className="button" onClick={() => setOpenDialog('delete')}>
+            Delete
+          </button>
+        </div>
       )}
       {openDialog === 'rename' && <RenameDialog {...dialog} onRenamed={onRenamed} />}
       {openDialog === 'delete' && (

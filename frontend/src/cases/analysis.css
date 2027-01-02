@@ -1,0 +1,86 @@
+/* Wide enough for a step and its status to read as one line. */
+.analysis {
+  max-width: 560px;
+}
+
+.analysis-now {
+  margin-bottom: 22px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.analysis-now h2 {
+  margin: 0 0 8px;
+  font-size: 27px;
+  line-height: 1.2;
+}
+
+.analysis-now p {
+  margin: 0 0 12px;
+}
+
+.analysis-now .quiet {
+  color: var(--mute);
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 0 20px 34px;
+}
+
+/* The circle that shows how far a step has got. The word beside it says the same. */
+.steps li::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--mute);
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+/* The line down to the next step. */
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: -6px;
+  left: 9px;
+  width: 2px;
+  background: var(--line);
+}
+
+.steps .done::before {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.steps .running::before {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--soft);
+}
+
+.steps .failed::before {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+.step-name {
+  font-weight: 500;
+}
+
+.step-status {
+  color: var(--mute);
+}

@@ -9,7 +9,8 @@ export const STATUS_NAMES: Record<CaseStatus, string> = {
   cancelled: 'Cancelled',
 }
 
-const STEPS: { step: Step; name: string }[] = [
+/** The four steps in order, as the page names them. */
+export const STEPS: { step: Step; name: string }[] = [
   { step: 'check_scans', name: 'Check scans' },
   { step: 'find_tumor', name: 'Find tumor' },
   { step: 'identify_type', name: 'Identify type' },

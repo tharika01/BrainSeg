@@ -1,5 +1,14 @@
 import { vi } from 'vitest'
-import type { Case, CaseRow, ErrorReply, PageOfCases, Scan, ScanType } from '../../api/types.ts'
+import type {
+  Analysis,
+  Case,
+  CaseRow,
+  ErrorReply,
+  PageOfCases,
+  Scan,
+  ScanType,
+  StepStatus,
+} from '../../api/types.ts'
 import { forgetAllUploads } from '../runningUploads.ts'
 
 /** A case as the API sends it just after New case. */
@@ -12,7 +21,32 @@ export const BLANK_CASE: Case = {
   missing_scans: ['t1', 't1_contrast', 't2', 'flair'],
   scan_problems: [],
   can_add_sample: false,
+  analysis: null,
 }
+
+/** An analysis as the API sends it, with its four steps in order. */
+export const analysisWith = (
+  ...statuses: [StepStatus, StepStatus, StepStatus, StepStatus]
+): Analysis => ({
+  id: 'c41d7a90-2f6e-4b8e-8a53-6d0f9b1e7c22',
+  release: 1,
+  is_made_up: false,
+  started_at: '2027-01-02T09:30:00Z',
+  finished_at: null,
+  steps: [
+    { step: 'check_scans', status: statuses[0] },
+    { step: 'find_tumor', status: statuses[1] },
+    { step: 'identify_type', status: statuses[2] },
+    { step: 'explain', status: statuses[3] },
+  ],
+  service_responding: true,
+  outline_url: null,
+  volume_ml: null,
+  model_answers: null,
+  result: null,
+  confidence: null,
+  explanation: null,
+})
 
 export const ROW: CaseRow = {
   id: BLANK_CASE.id,
@@ -44,6 +78,9 @@ export const refuse = (status: number, code: string, message: string) => {
   const body: ErrorReply = { code, message }
   return reply(status, body)
 }
+
+/** What the browser does when nothing answers at all. */
+export const rejectAsOffline = () => Promise.reject<Response>(new TypeError('Failed to fetch'))
 
 /** A reply that arrives only when the test says so, to look at the page while it waits. */
 export function replyLater() {
@@ -97,6 +134,16 @@ export function caseWith(...types: ScanType[]): Case {
     scans: types.map((type) => scanOf(type)),
     missing_scans: BLANK_CASE.missing_scans.filter((type) => !types.includes(type)),
   }
+}
+
+/** A draft that only needs Start to be pressed. */
+export const READY_CASE = caseWith('t1', 't1_contrast', 't2', 'flair')
+
+/** The same case just after Start, with nothing running yet. */
+export const WAITING_CASE: Case = {
+  ...READY_CASE,
+  status: 'analyzing',
+  analysis: analysisWith('waiting', 'waiting', 'waiting', 'waiting'),
 }
 
 /** One upload the page started. The test decides how it goes. */

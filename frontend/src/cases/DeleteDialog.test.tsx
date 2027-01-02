@@ -126,15 +126,13 @@ test('an analysis started in another tab closes the question and says why', asyn
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-test('while a case is being analyzed, Delete is off and the page says why', async () => {
-  await openPage({ ...BLANK_CASE, status: 'analyzing' })
+test('while a case is being analyzed, its page offers neither Rename nor Delete', async () => {
+  fakeApi().mockImplementation(() => reply(200, { ...BLANK_CASE, status: 'analyzing' }))
+  showCasePage()
+  await screen.findByText('Analyzing')
 
-  expect(
-    screen.getByRole<HTMLButtonElement>('button', {
-      name: 'Delete',
-      description: 'To delete this case, cancel the analysis first.',
-    }).disabled,
-  ).toBe(true)
+  expect(screen.queryByRole('button', { name: 'Rename' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull()
 })
 
 test.each<CaseStatus>(['draft', 'done', 'failed', 'cancelled'])(
