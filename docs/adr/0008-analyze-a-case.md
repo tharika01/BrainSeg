@@ -434,6 +434,7 @@ sequenceDiagram
 |---|---|---|---|
 | `POST /api/cases/{case_id}/cancel` | Stops the analysis | None | `200`, a case |
 
+- **Cancel is the only button at the top while a case is being analyzed.** Delete couldn't be used then, and the case can still be renamed from the list.
 - **The page asks first**, because the work so far is lost.
 - **The status changes at once.** Steps that finished stay `done`, and the rest become `cancelled`. A waiting job is removed.
 - **A model that is already running isn't interrupted.** It finishes its step, and Postgres refuses the late result.

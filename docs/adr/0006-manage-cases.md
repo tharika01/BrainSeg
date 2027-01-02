@@ -16,7 +16,7 @@ Later they need to find that case again, give it a name they recognise, and eras
 - **At most one blank case per owner.** A blank case is a draft that has never been given a scan or a new name. If one exists, New case opens it instead of making another.
 - **The database enforces that limit**, so it holds even when two requests arrive at the same moment.
 - **Once used, a case is never blank again**, even if its scans are later removed. Someone who worked on a case should not have it reopened as "new".
-- **The name is `case-` and the first six characters of the case's ID**, such as `case-7f3a9c`. It can be renamed at any time, including as a draft. Names may repeat, because the full ID tells cases apart.
+- **The name is `case-` and the first six characters of the case's ID**, such as `case-7f3a9c`. It can be renamed at any time, including as a draft. While a case is being analyzed its own page shows only Cancel, so rename it from the list. Names may repeat, because the full ID tells cases apart.
 - **The server picks the owner.** Until login exists, that is one built-in local user.
 
 **Open and list**

@@ -11,7 +11,7 @@ flowchart LR
     P --> R[See the result]
 ```
 
-If the analysis fails or is cancelled, the page says what happened and offers two ways on: Rerun analysis, or Change scans.
+If the analysis fails or is cancelled, the page says what happened and offers Rerun analysis. A case that never had a result also offers Change scans.
 
 Clicking a case in the list opens it wherever it had got to.
 
@@ -31,18 +31,16 @@ One case page serves every status, so a link or a refresh always shows where the
 | Status | On the page | Buttons |
 |---|---|---|
 | Draft | Four scan slots with previews | Start analysis, Rename, Delete. On a blank case, Use the sample patient |
-| Analyzing | The four steps. The outline appears as soon as it is ready | Cancel, Rename. Delete needs a cancel first |
-| Done | The result. Every finished step can be opened | Rename, Delete, and Rerun analysis when a newer release is in use |
-| Failed | Which step failed, in plain words | Rerun analysis, Change scans, Rename, Delete |
-| Cancelled | That you cancelled it, and any steps that finished | Rerun analysis, Change scans, Rename, Delete |
+| Analyzing | The four steps. The outline appears as soon as it is ready | Cancel. Rename and Delete come back when it ends |
+| Done | The result. Every finished step can be opened | Rename, Delete, and Rerun analysis when a different release is in use |
+| Failed | Which step failed, in plain words | Rerun analysis, Rename, Delete, and Change scans if the case never had a result |
+| Cancelled | That you cancelled it, and any steps that finished | The same as Failed |
 
 "Uncertain" and "No tumor region detected" are results, so those cases are Done, not Failed.
 
 ## Screens
 
 [Wireframes](wireframes.md) show every screen and how they connect.
-
-![Map of the Cases screens](wireframes/flow-map.png)
 
 ## Rules for every page
 
