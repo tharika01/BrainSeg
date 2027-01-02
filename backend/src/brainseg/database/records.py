@@ -289,7 +289,7 @@ class ReleaseInUseRecord(Record):
     __tablename__ = "release_in_use"
     __table_args__ = (
         CheckConstraint("is_only_row", name="one_release_in_use"),
-        CheckConstraint("release >= 0", name="release_is_not_negative"),
+        CheckConstraint("release >= -1", name="known_kind_of_release"),
     )
 
     is_only_row: Mapped[bool] = mapped_column(primary_key=True, default=True)

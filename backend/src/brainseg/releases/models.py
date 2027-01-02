@@ -3,9 +3,11 @@
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from brainseg.device import pick_device
+from brainseg.outlines.model import WEIGHTS, WrongWeightsError, load_outline_model
 from brainseg.releases import made_up
 from brainseg.releases.decision import Confidences, Rule
-from brainseg.releases.in_use import STAND_IN, stand_in_is_allowed
+from brainseg.releases.in_use import TRIAL, made_up_in, stand_in_is_allowed
 from brainseg.scan_files.hospital_scans import Outline, Volume
 
 # Takes four scans in SCAN_ORDER, and returns the whole tumor: one answer for every point.
@@ -30,7 +32,7 @@ class ReleaseNotReadyError(Exception):
 def load_tumor_finder(release: int) -> FindTumor:
     """Return what finds the tumor in a release."""
     _check_known(release)
-    return made_up.find_made_up_tumor
+    return _real_tumor_finder() if release == TRIAL else made_up.find_made_up_tumor
 
 
 def load_type_models(release: int) -> TypeModels:
@@ -39,8 +41,19 @@ def load_type_models(release: int) -> TypeModels:
     return TypeModels(made_up.ask_radiomics, made_up.ask_densenet, made_up.RULE)
 
 
+def _real_tumor_finder() -> FindTumor:
+    try:
+        return load_outline_model(pick_device(), WEIGHTS).whole_tumor
+    except FileNotFoundError as error:
+        raise ReleaseNotReadyError(
+            "the outline model's file, model.pt, isn't in the data folder"
+        ) from error
+    except WrongWeightsError as error:
+        raise ReleaseNotReadyError("the outline model's file isn't the one we tested") from error
+
+
 def _check_known(release: int) -> None:
-    if release != STAND_IN:
+    if made_up_in(release) is None:
         # Saving and loading real releases comes with issue #62.
         raise ReleaseNotReadyError("there is no such release on this computer")
     if not stand_in_is_allowed():
