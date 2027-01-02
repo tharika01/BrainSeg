@@ -196,6 +196,21 @@ test('the viewer takes the whole screen where it can, until the browser or the b
   await press('Full screen')
   act(() => void change(null))
   expect(isFull()).toBe(false)
+
+  // Pressed twice before the browser answered the first time.
+  const answer: { now?: () => void } = {}
+  Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', {
+    configurable: true,
+    async value(this: Element) {
+      await new Promise<void>((resolve) => (answer.now = resolve))
+      await change(this)
+    },
+  })
+  await press('Full screen')
+  await press('Exit full screen')
+  await act(async () => answer.now?.())
+  await pass(100)
+  expect(full.element).toBeNull()
 })
 
 test('watching for a minute downloads, draws and restarts nothing', async () => {
