@@ -22,7 +22,7 @@ A model has three parts:
 2. **The steps:** everything that can happen next, such as "the upload saves its file" or "the server crashes".
 3. **The rules:** what must be true after every step.
 
-TLC starts from the beginning and takes every possible step, then every step after that, until nothing new is left. For scans that is about 190,000 different situations. Nobody could write that many tests.
+TLC starts from the beginning and takes every possible step, then every step after that, until nothing new is left. For scans that is about 150,000 different situations. Nobody could write that many tests.
 
 Here is one step, from `Scans.tla`:
 
@@ -59,7 +59,7 @@ A model that never fails might just be badly written. So the command also runs e
 | Scans | Every change locks the case first | An upload changes the scans the models are reading |
 | Scans | The file is saved before the slot points to it | A slot points to a file that isn't there |
 | Scans | The slot is emptied before its file is deleted | The same, after a crash in between |
-| Scans | Files an analysis used are kept | A result can't be traced to its scans |
+| Scans | A case with a result can't change its scans | A result can't be traced to its scans |
 | Scans | The cleanup leaves uploads in progress alone | It deletes a file just before the slot points to it |
 | Scans | The daily cleanup runs | A crash leaves a patient's scan behind for good |
 | Analysis | Every request locks the case first | Two tabs start two analyses of one case |
@@ -90,7 +90,7 @@ Then decide which one is wrong:
 
 | Mistake in the design | The story | The fix |
 |---|---|---|
-| Remove could delete a scan that an earlier analysis used | Add the scans, start, cancel, choose Change scans, then Remove | Remove follows the same rule as Replace. [ADR 0008](../adr/0008-analyze-a-case.md#change-scans) then made that rule simpler, and this model changes with the code |
+| Remove could delete a scan that an earlier analysis used | Add the scans, start, cancel, choose Change scans, then Remove | Remove follows the same rule as Replace. [ADR 0008](../adr/0008-analyze-a-case.md#change-scans) then made that rule simpler: only a case with a result keeps its scans, and it can't change them. So both always delete the old file |
 | Nobody ended an analysis whose last try crashed | The third try crashes, and no worker is left to report it | The next worker that looks for work marks it as failed |
 | A worker could use a loan that had run out | It saves an outline, its computer sleeps for over a day, the cleanup deletes the file, and the worker wakes up and records it | A loan that ran out can't be renewed or used to save |
 
