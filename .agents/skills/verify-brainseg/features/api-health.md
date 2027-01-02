@@ -20,4 +20,4 @@ Says whether the API is running.
 
 ## Gotchas
 
-- The website does not call the API yet, so a working page says nothing about the API.
+- The Overview page doesn't use the API, so it can look fine while the API is down.
