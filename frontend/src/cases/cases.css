@@ -80,13 +80,34 @@
   flex: none;
   width: 76px;
   height: 76px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
   border-radius: 4px;
   background: var(--film);
+  color: var(--film-ink);
+  font-size: 15px;
+}
+
+.scan-picture img,
+.case-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .scan-picture.empty {
   border: 2px dashed var(--mute);
   background: none;
+}
+
+.scan-picture.refused {
+  border: 2px solid var(--danger);
+}
+
+.scan-picture.empty.refused {
+  border-style: dashed;
 }
 
 .scan-name {
@@ -106,8 +127,52 @@
 
 .scan-state {
   flex: 3 1 240px;
-  color: var(--mute);
   font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.scan-state .not-added {
+  color: var(--mute);
+}
+
+.scan-state .refused {
+  color: var(--danger);
+}
+
+.scan-state progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--soft);
+  accent-color: var(--accent);
+  appearance: none;
+}
+
+.scan-state progress::-webkit-progress-bar {
+  border-radius: 3px;
+  background: var(--soft);
+}
+
+.scan-state progress::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+.scan-state progress::-moz-progress-bar {
+  border-radius: 3px;
+  background: var(--accent);
+}
+
+/* Wide enough for every button it will hold, so the rows line up. */
+.scan-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px 16px;
+  min-width: 170px;
+  margin-left: auto;
 }
 
 .start-row {
@@ -153,8 +218,8 @@
   width: 64px;
   height: 64px;
   border-radius: 4px;
+  overflow: hidden;
   background: var(--film);
-  object-fit: contain;
 }
 
 .case-picture.empty {

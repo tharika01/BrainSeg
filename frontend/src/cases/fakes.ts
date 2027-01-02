@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { Case, CaseList, CaseRow, ErrorReply } from '../api/types.ts'
+import type { Case, CaseList, CaseRow, ErrorReply, Scan, ScanType } from '../api/types.ts'
 
 /** A case as the API sends it just after New case. */
 export const BLANK_CASE: Case = {
@@ -72,4 +72,73 @@ function hide(this: HTMLDialogElement) {
 export function letDialogsOpen() {
   HTMLDialogElement.prototype.showModal = show
   HTMLDialogElement.prototype.close = hide
+}
+
+/** A saved scan as the API sends it. */
+export const scanOf = (type: ScanType, version = 'first'): Scan => ({
+  id: `${type}-${version}`,
+  scan_type: type,
+  file_name: `${BLANK_CASE.name}_${type}.nii.gz`,
+  is_sample: false,
+  added_at: '2027-01-01T10:16:00Z',
+  preview_url: `/api/cases/${BLANK_CASE.id}/scans/${type}/preview?v=${type}-${version}`,
+})
+
+/** The made-up case with these scans in it. */
+export function caseWith(...types: ScanType[]): Case {
+  return {
+    ...BLANK_CASE,
+    scans: types.map((type) => scanOf(type)),
+    missing_scans: BLANK_CASE.missing_scans.filter((type) => !types.includes(type)),
+  }
+}
+
+/** One upload the page started. The test decides how it goes. */
+export class FakeUpload extends EventTarget {
+  readonly upload = new EventTarget()
+  readonly headers: Record<string, string> = {}
+  address = ''
+  body: unknown = undefined
+  status = 0
+  responseText = ''
+
+  open(method: string, path: string) {
+    this.address = `${method} ${path}`
+  }
+
+  setRequestHeader(name: string, value: string) {
+    this.headers[name] = value
+  }
+
+  send(body: unknown) {
+    this.body = body
+  }
+
+  /** So much of the file has gone, out of 1000 bytes. */
+  sent(loaded: number) {
+    this.upload.dispatchEvent(new ProgressEvent('progress', { loaded, total: 1000 }))
+  }
+
+  answer(status: number, body: unknown) {
+    this.status = status
+    this.responseText = typeof body === 'string' ? body : JSON.stringify(body)
+    this.dispatchEvent(new Event('load'))
+  }
+
+  loseConnection() {
+    this.dispatchEvent(new Event('error'))
+  }
+}
+
+/** Collect every upload the page starts instead of sending it. */
+export function fakeUploads() {
+  const uploads: FakeUpload[] = []
+  class Collected extends FakeUpload {
+    constructor() {
+      super()
+      uploads.push(this)
+    }
+  }
+  vi.stubGlobal('XMLHttpRequest', Collected)
+  return uploads
 }

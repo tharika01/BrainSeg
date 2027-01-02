@@ -15,7 +15,8 @@ export class RequestFailure extends Error {
   }
 }
 
-function isErrorReply(reply: unknown): reply is ErrorReply {
+/** Whether a reply is an error in the shape every API shares. */
+export function isErrorReply(reply: unknown): reply is ErrorReply {
   return typeof reply === 'object' && reply !== null && 'code' in reply && 'message' in reply
 }
 
