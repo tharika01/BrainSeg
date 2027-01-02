@@ -1,19 +1,12 @@
 import { useCallback } from 'react'
 import { send } from '../api/send.ts'
-import type { Case, CaseStatus } from '../api/types.ts'
+import type { Case } from '../api/types.ts'
 import { useReply } from '../api/useReply.ts'
 import { useTitle } from '../useTitle.ts'
 import './cases.css'
 import { Problem } from './Problem.tsx'
 import { namesOf, SCAN_TYPES } from './scanTypes.ts'
-
-const STATUS_NAMES: Record<CaseStatus, string> = {
-  draft: 'Draft',
-  analyzing: 'Analyzing',
-  done: 'Done',
-  failed: 'Failed',
-  cancelled: 'Cancelled',
-}
+import { STATUS_NAMES } from './words.ts'
 
 function ScanRows() {
   return (
