@@ -36,7 +36,7 @@ Feature: Add a scan
       | failed    | To use different scans in this case, choose Change scans first.               |
       | cancelled | To use different scans in this case, choose Change scans first.               |
 
-  Scenario: The case is deleted during the upload
+  Scenario: The case doesn't exist
     When I add a T1 scan to a case that no longer exists
     Then I am told "We couldn't find this case. It may have been deleted."
     And no files are left

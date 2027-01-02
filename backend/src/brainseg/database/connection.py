@@ -12,8 +12,8 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 from sqlalchemy.exc import TimeoutError as NoFreeConnectionError
 from sqlalchemy.orm import DeclarativeBase, Session
 
-from brainseg.errors import StorageUnavailableError
 from brainseg.paths import ENV_FILE
+from brainseg.storage_errors import StorageUnavailableError
 
 log = logging.getLogger(__name__)
 

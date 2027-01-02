@@ -8,6 +8,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException
 
+from brainseg.storage_errors import StorageUnavailableError
+
 
 class ErrorReply(BaseModel):
     """What every error looks like to the website."""
@@ -23,13 +25,6 @@ class ApiError(Exception):
         super().__init__(code)
         self.status = status
         self.reply = ErrorReply(code=code, message=message)
-
-
-class StorageUnavailableError(ApiError):
-    """Postgres or the file store didn't answer. The message names what we couldn't do."""
-
-    def __init__(self, message: str) -> None:
-        super().__init__(HTTPStatus.SERVICE_UNAVAILABLE, "storage_unavailable", message)
 
 
 INVALID_REQUEST = ErrorReply(
@@ -52,6 +47,13 @@ def _refused(_: Request, error: Exception) -> JSONResponse:
     return _send(error.status, error.reply)
 
 
+def _storage_unavailable(_: Request, error: Exception) -> JSONResponse:
+    if not isinstance(error, StorageUnavailableError):  # As above
+        raise error
+    reply = ErrorReply(code="storage_unavailable", message=error.message)
+    return _send(HTTPStatus.SERVICE_UNAVAILABLE, reply)
+
+
 def _invalid(_: Request, __: Exception) -> JSONResponse:
     return _send(HTTPStatus.UNPROCESSABLE_ENTITY, INVALID_REQUEST)
 
@@ -69,6 +71,7 @@ def _unexpected(_: Request, __: Exception) -> JSONResponse:
 def use_our_errors(app: FastAPI) -> None:
     """Make every error the app can return use the shared shape."""
     app.add_exception_handler(ApiError, _refused)
+    app.add_exception_handler(StorageUnavailableError, _storage_unavailable)
     app.add_exception_handler(RequestValidationError, _invalid)
     app.add_exception_handler(HTTPException, _unknown_address)
     app.add_exception_handler(Exception, _unexpected)

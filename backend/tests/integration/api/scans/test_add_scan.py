@@ -1,9 +1,10 @@
 import logging
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from threading import Event
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx2
 import nibabel as nib
@@ -12,15 +13,29 @@ import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import parsers, scenarios, then, when
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
-from brainseg.api.scans import uploads
+from brainseg.api.cases.service import find_case
+from brainseg.api.owner import LOCAL_USER
+from brainseg.api.scans import checks, slot
 from brainseg.database.connection import Database
+from brainseg.database.records import CaseStatus
 from brainseg.file_store.store import FileStore
 from brainseg.scan_files.intake import CleanScan, take_in
 from brainseg.scan_files.nifti import load_image
+from brainseg.storage_errors import StorageUnavailableError
 from tests.helpers.cases import Story, change_case
 from tests.helpers.made_up_scans import SPOILED, packed, scan_bytes, scan_naming
-from tests.helpers.uploading import TYPES, add, add_together, good_scan, saved_files, saved_scans
+from tests.helpers.uploading import (
+    TYPES,
+    add,
+    add_together,
+    good_scan,
+    saved_files,
+    saved_scans,
+    someone_waits,
+    wait_until,
+)
 
 scenarios("add_scan.feature")
 
@@ -197,7 +212,7 @@ def test_other_requests_are_answered_while_four_scans_are_checked(
         assert others_answered.wait(timeout=10)
         return take_in(chosen, clean)
 
-    monkeypatch.setattr(uploads, "take_in", check_until_others_are_answered)
+    monkeypatch.setattr(checks, "take_in", check_until_others_are_answered)
     with ThreadPoolExecutor(4) as rows:
         uploading = [
             rows.submit(add, real_server, case_id, kind, good_scan(seed))
@@ -223,7 +238,7 @@ def test_an_empty_slot_has_no_picture(api: TestClient, case_id: str) -> None:
     assert (reply.status_code, reply.json()["code"]) == (404, "preview_not_found")
 
 
-def test_a_picture_whose_file_is_gone_is_not_an_error_page(
+def test_a_preview_whose_file_is_gone_is_not_found(
     api: TestClient, files: FileStore, case_id: str
 ) -> None:
     scan = add(api, case_id, "t1", good_scan()).json()
@@ -250,3 +265,66 @@ def test_someone_elses_case_takes_no_scans_and_shows_no_pictures(
         (404, "case_not_found")
     ] * 2
     assert saved_files(files) == before
+
+
+@pytest.mark.parametrize("change", ["add", "remove"])
+def test_an_analysis_that_is_starting_wins_over_a_change_of_scans(
+    api: TestClient, db: Database, files: FileStore, case_id: str, change: str
+) -> None:
+    earlier = add(api, case_id, "t1", good_scan()).json()
+    before = saved_files(files)
+
+    def change_scans() -> httpx2.Response:
+        if change == "add":
+            return add(api, case_id, "t1", good_scan(1))
+        return api.delete(f"/api/cases/{case_id}/scans/t1")
+
+    with ThreadPoolExecutor() as other_tab:
+        with db.transaction("Not used") as session:
+            case = find_case(session, LOCAL_USER, UUID(case_id), to_change=True)
+            changing = other_tab.submit(change_scans)
+            wait_until(lambda: someone_waits(db))
+            case.status = CaseStatus.ANALYZING
+        reply = changing.result()
+
+    assert (reply.status_code, reply.json()["code"]) == (409, "not_a_draft")
+    assert api.get(f"/api/cases/{case_id}").json()["scans"] == [earlier]
+    assert saved_files(files) == before
+
+
+def test_files_stay_when_postgres_may_have_saved_the_record(
+    api: TestClient, db: Database, files: FileStore, case_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The record was saved, but the reply that says so was lost on the way."""
+    transaction = Database.transaction
+
+    @contextmanager
+    def lose_the_reply(database: Database, failure: str) -> Iterator[Session]:
+        with transaction(database, failure) as session:
+            yield session
+        if failure == slot.NOT_SAVED:
+            raise StorageUnavailableError(failure)
+
+    monkeypatch.setattr(Database, "transaction", lose_the_reply)
+    reply = add(api, case_id, "t1", good_scan())
+
+    assert (reply.status_code, reply.json()["code"]) == (503, "storage_unavailable")
+    (scan,) = saved_scans(db)
+    assert {path.parent.name for path in saved_files(files)} == {str(scan.id)}
+    assert api.get(f"/api/cases/{case_id}/scans/t1/preview").status_code == 200
+
+
+def test_a_disk_that_fills_up_during_the_check_is_not_an_unexpected_error(
+    api: TestClient, files: FileStore, case_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def run_out_of_space(*_: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(checks, "take_in", run_out_of_space)
+    reply = add(api, case_id, "t1", good_scan())
+
+    assert (reply.status_code, reply.json()) == (
+        503,
+        {"code": "storage_unavailable", "message": slot.NOT_SAVED},
+    )
+    assert saved_files(files) == []

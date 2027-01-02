@@ -1,117 +1,38 @@
 """The addresses for a case's scans. ADR 0007 describes each one."""
 
 from http import HTTPStatus
-from pathlib import Path
 from typing import Annotated
-from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request, Response
-from starlette.concurrency import run_in_threadpool
+from fastapi.concurrency import contextmanager_in_threadpool, run_in_threadpool
 
-from brainseg.api.cases.service import CaseNotFoundError, find_case
-from brainseg.api.dependencies import Db, Files, files_or
-from brainseg.api.owner import Owner
-from brainseg.api.scans import service as scans
+from brainseg.api.dependencies import report_file_failure_as
+from brainseg.api.errors import ErrorReply
 from brainseg.api.scans import uploads
 from brainseg.api.scans.contract import Scan, describe_scan
-from brainseg.database.records import ScanType, scan_file_name
-from brainseg.errors import ApiError, ErrorReply
-from brainseg.file_store.places import scan_folder
-from brainseg.scan_files.intake import CleanScan
+from brainseg.api.scans.slot import NOT_SAVED, Slot
 
 router = APIRouter(
     prefix="/api/cases/{case_id}/scans/{scan_type}",
     tags=["scans"],
     responses={code: {"model": ErrorReply} for code in (404, 422, 500, 503)},
 )
-NOT_SAVED = "We couldn't save this scan. Please try again."
-NOT_REMOVED = "We couldn't remove this scan. Please try again."
-NO_PREVIEW = "We couldn't open this picture. Please try again."
-
-
-class PreviewNotFoundError(ApiError):
-    """The slot is empty, or its picture is missing. The row then shows no picture."""
-
-    def __init__(self) -> None:
-        super().__init__(
-            HTTPStatus.NOT_FOUND, "preview_not_found", "There is no picture of this scan."
-        )
-
-
-class Slot:
-    """One row of one case, and where its records and files are kept."""
-
-    def __init__(
-        self, db: Db, files: Files, owner: Owner, case_id: UUID, scan_type: ScanType
-    ) -> None:
-        self.db = db
-        self.files = files
-        self.owner = owner
-        self.case_id = case_id
-        self.scan_type = scan_type
-
-    def fill(self, finished: Path, clean: CleanScan) -> Scan:
-        """Save the files, then point the slot at them, then delete the files they replace."""
-        scan_id = uuid4()
-        folder = scan_folder(self.case_id, scan_id)
-        with files_or(NOT_SAVED):
-            self.files.save(folder, finished)
-        try:
-            with self.db.transaction(NOT_SAVED) as session:
-                case = scans.find_draft(session, self.owner, self.case_id)
-                replaced = scans.empty_slot(session, case, self.scan_type)
-                scan = scans.fill_slot(session, case, self.scan_type, scan_id, clean)
-        except (CaseNotFoundError, scans.NotADraftError):
-            self.files.delete(folder)
-            raise
-        # When Postgres stops answering we can't know whether it saved the record. The files stay,
-        # so a slot can never point at nothing. The daily cleanup removes them if it didn't.
-        self._delete(replaced)
-        return describe_scan(scan)
-
-    def empty(self) -> None:
-        """Empty the slot, then delete its files. In this order it never points at nothing."""
-        with self.db.transaction(NOT_REMOVED) as session:
-            case = scans.find_draft(session, self.owner, self.case_id)
-            removed = scans.empty_slot(session, case, self.scan_type)
-        self._delete(removed)
-
-    def _delete(self, folders: list[str]) -> None:
-        for folder in folders:
-            self.files.delete(folder)
-
-    def read_preview(self) -> bytes:
-        """Return the small picture."""
-        with self.db.transaction(NO_PREVIEW) as session:
-            case = find_case(session, self.owner, self.case_id)
-            scan = scans.find_scan(session, case, self.scan_type)
-        if scan is None:
-            raise PreviewNotFoundError
-        folder = scan_folder(self.case_id, scan.id)
-        with files_or(NO_PREVIEW):
-            try:
-                return self.files.read(f"{folder}/{scans.PREVIEW}")
-            except FileNotFoundError as error:
-                raise PreviewNotFoundError from error
-
-
 OneSlot = Annotated[Slot, Depends()]
 
 
 @router.put("", responses={code: {"model": ErrorReply} for code in (408, 409, 413)})
 async def add_scan(slot: OneSlot, request: Request) -> Scan:
     """Add or replace one scan. The request's body is the file itself, without its name."""
-    with files_or(NOT_SAVED), slot.files.workspace() as workspace:
-        chosen, finished = workspace / "chosen", workspace / "finished"
-        finished.mkdir()
-        await uploads.receive(request.stream(), chosen)
-        name = scan_file_name(slot.case_id, slot.scan_type)
-        clean = await uploads.check(chosen, finished / name)
-        # Someone who pressed Stop during the check doesn't expect the scan to appear afterwards.
-        if await request.is_disconnected():
-            raise uploads.UploadInterruptedError
-        (finished / scans.PREVIEW).write_bytes(clean.preview)
-        return await run_in_threadpool(slot.fill, finished, clean)
+    with report_file_failure_as(NOT_SAVED):
+        # Every step that waits for the disk runs in a thread, so other requests carry on.
+        async with contextmanager_in_threadpool(slot.files.workspace()) as workspace:
+            chosen = workspace / "chosen"
+            await uploads.receive(request.stream(), chosen)
+            scan = await uploads.check(chosen, slot.case_id, slot.scan_type, workspace / "finished")
+            # Someone who pressed Stop during the check doesn't expect the scan to appear later.
+            if await request.is_disconnected():
+                raise uploads.UploadInterruptedError
+            return describe_scan(await run_in_threadpool(slot.fill, scan))
 
 
 @router.delete(

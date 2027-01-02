@@ -112,3 +112,16 @@ def test_csv_answers_keep_full_precision(tmp_path: Path) -> None:
         first = next(csv.DictReader(file))
 
     assert float(first["Glioblastoma"]) == answers.confidence[0, 0]
+
+
+def test_the_newest_finished_run_is_found_and_failed_ones_are_not(tmp_path: Path) -> None:
+    with tracking.tracked_run("e", "model", {}, tmp_path):
+        pass
+    with tracking.tracked_run("e", "model", {}, tmp_path) as newest:
+        pass
+    with pytest.raises(RuntimeError), tracking.tracked_run("e", "model", {}, tmp_path):
+        raise RuntimeError
+
+    assert tracking.latest_run("e", "model", tmp_path) == newest
+    with pytest.raises(LookupError):
+        tracking.latest_run("e", "other", tmp_path)

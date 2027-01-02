@@ -8,11 +8,12 @@ import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import scenarios, then, when
 
-from brainseg.api.scans import uploads
-from brainseg.database.connection import Database
+from brainseg.api.main import app
+from brainseg.api.scans import checks, service
+from brainseg.database.connection import Database, database
 from brainseg.file_store.store import FileStore
 from brainseg.scan_files.intake import CleanScan, take_in
-from tests.helpers.cases import Story, change_case
+from tests.helpers.cases import NOBODY_LISTENS_HERE, Story, change_case
 from tests.helpers.made_up_scans import SPOILED
 from tests.helpers.uploading import (
     add,
@@ -66,7 +67,7 @@ def stop_during_check(
         assert stopped.wait(timeout=10)
         return take_in(chosen, clean)
 
-    monkeypatch.setattr(uploads, "take_in", check_until_stopped)
+    monkeypatch.setattr(checks, "take_in", check_until_stopped)
     connection = start_upload(real_server, story.case_id, whole=True)
     assert checking.wait(timeout=10)
     connection.close()
@@ -127,3 +128,34 @@ def test_someone_leaving_is_not_logged_as_a_fault(
         stop_halfway(real_server, files, story)
 
     assert caplog.text == ""
+
+
+@pytest.mark.parametrize("change", ["replace", "remove"])
+def test_files_that_something_still_needs_are_kept(
+    api: TestClient, files: FileStore, case_id: str, change: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Once analyses exist, one may have used the scan that leaves the slot."""
+    earlier = add(api, case_id, "t1", good_scan()).json()
+    monkeypatch.setattr(service, "still_needed", lambda _, scan_ids: set(scan_ids))
+
+    if change == "replace":
+        kept = [add(api, case_id, "t1", good_scan(1)).json()]
+    else:
+        kept = []
+        api.delete(f"/api/cases/{case_id}/scans/t1")
+
+    assert api.get(f"/api/cases/{case_id}").json()["scans"] == kept
+    folders = {path.parent.name for path in saved_files(files)}
+    assert folders == {earlier["id"], *(scan["id"] for scan in kept)}
+
+
+def test_each_refusal_to_remove_has_its_own_code(
+    api: TestClient, db: Database, case_id: str
+) -> None:
+    change_case(db, case_id, status="done")
+    done = api.delete(f"/api/cases/{case_id}/scans/t1")
+    app.dependency_overrides[database] = lambda: Database(NOBODY_LISTENS_HERE)
+    unreachable = api.delete(f"/api/cases/{case_id}/scans/t1")
+
+    assert (done.status_code, done.json()["code"]) == (409, "not_a_draft")
+    assert (unreachable.status_code, unreachable.json()["code"]) == (503, "storage_unavailable")

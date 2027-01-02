@@ -8,10 +8,10 @@ from fastapi import FastAPI
 from pydantic import BaseModel
 
 from brainseg.api.cases.routes import router as cases
+from brainseg.api.errors import use_our_errors
 from brainseg.api.scans.cleanup import clean_up_daily
 from brainseg.api.scans.routes import router as scans
 from brainseg.api.scans.sample_routes import router as sample
-from brainseg.errors import use_our_errors
 
 
 @asynccontextmanager

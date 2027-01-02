@@ -16,7 +16,7 @@ from brainseg.scan_files.refusals import SIZE
 FARTHEST_APART_MM = 0.5
 CORNERS = np.array([(*corner, 1) for corner in product(*((0, length - 1) for length in SIZE))])
 
-NAMES = {
+SCAN_NAMES = {
     ScanType.T1: "T1",
     ScanType.T1_CONTRAST: "T1 with contrast",
     ScanType.T2: "T2",
@@ -47,7 +47,7 @@ def _same_scans(scans: Sequence[ScanRecord]) -> list[ScanProblem]:
         ScanProblem(
             code="same_scan_twice",
             scan_types=kinds,
-            message=f"{_names(kinds)} are the same scan. "
+            message=f"{_list_names(kinds)} are the same scan. "
             f"Replace {'one of them' if len(kinds) == PAIR else 'all but one of them'}.",
         )
         for kinds in alike.values()
@@ -67,7 +67,7 @@ def _out_of_line(scans: Sequence[ScanRecord]) -> list[ScanProblem]:
     else:
         kinds = [ScanType(scan.scan_type) for scan in scans]
         what = "don't line up with each other"
-    message = f"{_names(kinds)} {what}. {HOW_TO_LINE_UP}"
+    message = f"{_list_names(kinds)} {what}. {HOW_TO_LINE_UP}"
     return [ScanProblem(code="scans_do_not_line_up", scan_types=kinds, message=message)]
 
 
@@ -82,7 +82,7 @@ def _line_up(one: ScanRecord, other: ScanRecord) -> bool:
     return bool(distances.max() < FARTHEST_APART_MM)
 
 
-def _names(kinds: Sequence[ScanType]) -> str:
+def _list_names(kinds: Sequence[ScanType]) -> str:
     """Return "T1, T2 and FLAIR"."""
-    *first, last = [NAMES[kind] for kind in kinds]
+    *first, last = [SCAN_NAMES[kind] for kind in kinds]
     return f"{', '.join(first)} and {last}" if first else last

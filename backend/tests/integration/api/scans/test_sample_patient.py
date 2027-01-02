@@ -11,10 +11,12 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from sqlalchemy.exc import OperationalError
 
 from brainseg.api.scans import sample as samples
-from brainseg.api.scans.sample import PreparedScan, SamplePatient
+from brainseg.api.scans.checks import CheckedScan
+from brainseg.api.scans.sample import SamplePatient
 from brainseg.database.connection import Database
 from brainseg.database.records import ScanType
 from brainseg.file_store.store import FileStore
+from brainseg.scan_files.intake import take_in
 from tests.helpers.cases import Story, change_case
 from tests.helpers.made_up_scans import scan_naming
 from tests.helpers.uploading import TYPES, add, good_scan, saved_files, saved_scans
@@ -27,11 +29,21 @@ def use_sample(api: TestClient, story: Story) -> None:
     story.replies.append(api.post(f"/api/cases/{story.case_id}/sample-scans"))
 
 
+# The names the dataset gives them, so mixing up two rows would fail here.
+FILES = {
+    "UCSF-PDGM-0103_T1.nii.gz": "t1",
+    "UCSF-PDGM-0103_T1c.nii.gz": "t1_contrast",
+    "UCSF-PDGM-0103_T2.nii.gz": "t2",
+    "UCSF-PDGM-0103_FLAIR.nii.gz": "flair",
+}
+
+
 @given("this computer has the sample's scans")
 def has_sample(sample: SamplePatient) -> None:
-    for seed, file in enumerate(sample.files.values()):
-        file.parent.mkdir(exist_ok=True)
-        file.write_bytes(good_scan(seed))
+    folder = next(iter(sample.files.values())).parent
+    folder.mkdir(exist_ok=True)
+    for seed, name in enumerate(FILES):
+        (folder / name).write_bytes(good_scan(seed))
 
 
 @given("one of them is damaged")
@@ -54,14 +66,14 @@ def press_use_sample(api: TestClient, story: Story) -> None:
 
 def meanwhile(monkeypatch: pytest.MonkeyPatch, happens: Callable[[], object]) -> None:
     """Make something happen in another tab while the sample's scans are being checked."""
-    prepare = samples.prepare
+    check_all = samples.check_all
 
-    def prepare_slowly(sample: SamplePatient, case_id: UUID, workspace: Path) -> list[PreparedScan]:
-        ready = prepare(sample, case_id, workspace)
+    def check_slowly(sample: SamplePatient, case_id: UUID, workspace: Path) -> list[CheckedScan]:
+        checked = check_all(sample, case_id, workspace)
         happens()
-        return ready
+        return checked
 
-    monkeypatch.setattr(samples, "prepare", prepare_slowly)
+    monkeypatch.setattr(samples, "check_all", check_slowly)
 
 
 @when("I press Use the sample patient, and add a T1 scan in another tab meanwhile")
@@ -175,10 +187,10 @@ def test_a_disk_that_fills_up_halfway_leaves_nothing(
 def test_files_stay_when_postgres_may_have_saved_the_records(
     api: TestClient, files: FileStore, case_id: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def lose_postgres(*_: object) -> None:
+    def lose_postgres(*_: object, **__: object) -> None:
         raise OperationalError("insert", {}, Exception("connection lost"))
 
-    monkeypatch.setattr(samples, "fill_case", lose_postgres)
+    monkeypatch.setattr(samples, "fill_slot", lose_postgres)
     assert press(api, case_id) == (503, "storage_unavailable")
     assert len(saved_files(files)) == 8
 
@@ -204,3 +216,24 @@ def test_the_samples_files_are_cleaned_like_any_others(
 def test_one_missing_scan_means_no_sample(api: TestClient, here: SamplePatient) -> None:
     here.files[ScanType.FLAIR].unlink()
     assert api.post("/api/cases").json()["can_add_sample"] is False
+
+
+@pytest.mark.usefixtures("here")
+def test_each_file_goes_to_its_own_row(
+    api: TestClient, db: Database, case_id: str, tmp_path: Path
+) -> None:
+    assert press(api, case_id) == (200, None)
+    rows = {scan.scan_type: scan.fingerprint for scan in saved_scans(db)}
+
+    for name, row in FILES.items():
+        assert take_in(tmp_path / "sample" / name, tmp_path / "clean").fingerprint == rows[row]
+
+
+def test_a_refused_sample_says_which_scan_and_why_in_the_log_only(
+    api: TestClient, here: SamplePatient, case_id: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    damage_one(here)
+
+    assert press(api, case_id) == (503, "sample_unavailable")
+    assert "The sample's t2 scan was refused: damaged" in caplog.text
+    assert "UCSF" not in caplog.text
