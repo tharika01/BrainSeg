@@ -1,6 +1,6 @@
 # Analyze a case: start, watch, cancel, rerun and change scans
 
-> **Partly built.** Start works, the page watches, and the outline worker checks the scans and finds the tumor. No worker identifies the type yet, so a case with an outline stays at Identify type. Workers don't report that they are alive yet either. The requests in this design:
+> **Partly built.** Start works, the page watches, the outline worker finds the tumor, and the type worker ends the case with a type or "Uncertain" and its reason. Only the made-up models can do this so far. Workers don't report that they are alive yet either. The requests in this design:
 
 | Operation | Request |
 |---|---|
@@ -31,7 +31,7 @@ Running the models takes far longer than a web request should. People will doubl
 - **The release is fixed at Start.** A release is the numbered set of models we use. If a newer one comes into use while a case waits, that case keeps the one it started with. Both workers then always use the same set.
 - **Postgres holds the "in use" mark, and is the only place that does.** MLflow keeps the releases and their final tests, and a release can't be put in use without its final test. Start can then read the mark and save the analysis in one database step.
 - **There is no limit on waiting cases.** They run in the order they were started.
-- **Made-up models have number 0.** They let us build and test the app without real ones, which count from 1. `make stand-in-release` puts them in use. They work only where `BRAINSEG_STAND_IN=1` is set, and everywhere else it is as if no release were in use. Their analyses say "Made-up values."
+- **Made-up models have number 0.** They let us build and test the app without real ones, which count from 1. `make stand-in-release` puts them in use. They work only where `BRAINSEG_STAND_IN=1` is set, and everywhere else it is as if no release were in use. Their analyses say "Made-up values." beside the release number. Which result they give depends only on which scans are brightest, so swapping files shows every kind of result. The [verify guide](../../.agents/skills/verify-brainseg/features/analysis.md) has the table.
 
 ### What we will build
 
@@ -283,11 +283,15 @@ A case gains one field, `analysis`. It is null for a draft. Otherwise it holds t
   ],
   "result": "glioblastoma",
   "confidence": 0.82,
+  "uncertain_because": null,
+  "size_limit_ml": 8.3,
   "explanation": "We found an area that looks like a tumor. Its pattern on the four scans is most like a glioblastoma."
 }
 ```
 
 The numbers are made up. `is_made_up` is true only for release 0. A field with nothing to show yet is null. `confidence` is the lower of the two models' confidence in the type they agree on. `densenet` is DenseNet-121 and `radiomics` is Radiomics, and the page shows those names. ResNet-18 isn't part of a release, so it stays on the Overview page.
+
+`uncertain_because` is why an "Uncertain" result has no type: `models_disagree`, `not_sure_enough` or `too_small`. `size_limit_ml` is the release's size limit, so the page can say what "too small" means. Both are saved with the result, because the other saved values can't settle the reason: two agreeing answers look the same whether the tumor was too small or the cutoff too high. They would also change meaning if the rule ever did. Size is checked first, then whether the models agree, then whether they are sure enough. If several apply, the first one is given.
 
 What is filled in at each point:
 
@@ -296,7 +300,7 @@ What is filled in at each point:
 | Waiting in the queue | All `waiting` | |
 | Finding the tumor | `done`, `running`, `waiting`, `waiting` | |
 | Identifying the type | `done`, `done`, `running`, `waiting` | `outline_url` and `volume_ml` |
-| Done, with a type | All `done` | Everything |
+| Done, with a type | All `done` | Everything except `uncertain_because` |
 | Done, Uncertain | All `done` | Everything except `confidence` |
 | Done, no tumor region detected | `done`, `done`, `skipped`, `done` | `result` and `explanation` |
 | Failed at Find tumor | `done`, `failed`, `skipped`, `skipped` | |
@@ -304,6 +308,8 @@ What is filled in at each point:
 - **`skipped` means a step never ran**, after a failure as well as when there is no tumor region. In a failed case the page words it "Not run".
 - **`service_responding` is always true for now.** Workers don't report that they are alive yet.
 - **The page doesn't say how many cases are ahead.** It says "Waiting to start. Your analysis is in line and will start by itself, so you can leave this page."
+- **A finished case opens its steps in place**, several at once. Each says what the step did. Identify type shows how sure each model is, except when the tumor is too small, because those answers can't be trusted.
+- **A confidence is never shown as 100% or 0%.** It says "over 99%" or "under 1%", because no model is certain.
 - **A failed case doesn't send technical details.** The page names the step and offers Rerun analysis and Change scans. The details go in the server's log, with no patient data.
 - **A failure at Check scans has its own words.** The saved files themselves may be damaged, so the page doesn't say they are safe. Until Change scans is built, it says to create a new case.
 - **An outline under 1 ml is shown as "less than 1 ml".** Rounding it to "0 ml" would say there was nothing.

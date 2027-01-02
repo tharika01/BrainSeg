@@ -38,7 +38,7 @@ One case page serves every status, so a link or a refresh always shows where the
 
 "Uncertain" and "No tumor region detected" are results, so those cases are Done, not Failed.
 
-Built so far for Analyzing: the steps with what each one found, and what is happening now. An analysis that ends with no tumor region or a failure has its page too, without Rerun analysis and Change scans. Cancel, the outline and the page for a tumor type come next. Until the scan is on this page, its words don't mention an outline on it, as the wireframes do.
+Built so far for Analyzing: the steps with what each one found, and what is happening now. Every result and a failure have their page too, without Rerun analysis and Change scans, and the steps of a finished case open in place. Cancel and the outline come next. Until the scan is on this page, its words don't mention an outline on it, as the wireframes do.
 
 ## Screens
 
