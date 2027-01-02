@@ -55,8 +55,14 @@ def wait_until(is_true: Callable[[], bool]) -> None:
 def someone_waits(db: Database, number: int = 1) -> bool:
     """Say whether this many requests are waiting for a lock that another one holds."""
     with db.transaction("Not used") as session:
-        waiting = session.scalar(text("SELECT count(*) FROM pg_locks WHERE NOT granted")) or 0
-        return waiting >= number
+        # Only in this test's database: another checkout may be running its tests beside ours.
+        waiting = session.scalar(
+            text(
+                "SELECT count(*) FROM pg_stat_activity"
+                " WHERE datname = current_database() AND wait_event_type = 'Lock'"
+            )
+        )
+        return (waiting or 0) >= number
 
 
 def start_upload(
