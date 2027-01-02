@@ -20,7 +20,7 @@ export function CaseActions({ shownCase, onRenamed, onRefused }: Props) {
 
   return (
     <>
-      <span className="status">{STATUS_NAMES[shownCase.status]}</span>
+      <span className={`status ${shownCase.status}`}>{STATUS_NAMES[shownCase.status]}</span>
       {/* Deleting has to wait until the analysis ends, and the list still offers Rename. */}
       {shownCase.status !== 'analyzing' && (
         <div className="case-buttons">

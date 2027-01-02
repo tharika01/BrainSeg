@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { RequestFailure } from '../api/send.ts'
 import type { Case } from '../api/types.ts'
 import { useTitle } from '../useTitle.ts'
-import { AnalysisProgress } from './AnalysisProgress.tsx'
+import { AnalysisView } from './AnalysisView.tsx'
 import { BackToCases } from './BackToCases.tsx'
 import { CaseActions } from './CaseActions.tsx'
 import './cases.css'
@@ -43,8 +43,12 @@ function CaseContents({ shownCase, onChangeEnd, onStarted }: ContentsProps) {
           onStarted={showStarted}
         />
       )}
-      {shownCase.status === 'analyzing' && shownCase.analysis && (
-        <AnalysisProgress analysis={shownCase.analysis} takesFocus={hasJustStarted} />
+      {shownCase.status !== 'draft' && shownCase.analysis && (
+        <AnalysisView
+          analysis={shownCase.analysis}
+          status={shownCase.status}
+          takesFocus={hasJustStarted}
+        />
       )}
     </>
   )
