@@ -47,9 +47,10 @@ class OutlineWork:
         try:
             scans = self._check_scans(jobs, loan)
         except UnusableScansError as error:
-            log.error("An analysis failed at Check scans: %s", error)  # noqa: TRY400 (the reason is enough)
             with jobs.save_under(loan) as running:
                 running.end(AnalysisStatus.FAILED)
+            # Only now, because a worker that is late may find files gone that nobody needs.
+            log.error("An analysis failed at Check scans: %s", error)  # noqa: TRY400 (the reason is enough)
             return
         with jobs.save_under(loan) as running:
             running.finish(Step.CHECK_SCANS)

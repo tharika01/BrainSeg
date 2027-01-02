@@ -30,6 +30,7 @@ export interface Case {
   analysis: Analysis | null
   previous_analyses: Array<PreviousAnalysis>
   can_rerun: boolean
+  can_change_scans: boolean
 }
 
 export interface CaseRow {

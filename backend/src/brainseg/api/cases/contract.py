@@ -42,6 +42,7 @@ class Case(BaseModel):
     # The earlier ones that have a result, newest first.
     previous_analyses: list[PreviousAnalysis]
     can_rerun: bool
+    can_change_scans: bool
 
 
 class NewName(BaseModel):
@@ -109,6 +110,7 @@ def describe_case(record: CaseRecord, analyses: CaseAnalyses, *, sample_is_here:
         ),
         previous_analyses=[describe_previous(earlier) for earlier in analyses.earlier],
         can_rerun=analyses.can_rerun,
+        can_change_scans=analyses.can_change_scans,
     )
 
 
