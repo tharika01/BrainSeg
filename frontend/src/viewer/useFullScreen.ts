@@ -8,16 +8,24 @@ export function useFullScreen<Element extends HTMLElement>() {
   const element = useRef<Element>(null)
   const [isFull, setIsFull] = useState(false)
 
+  // The browser may answer only after someone has left again.
+  const wantsFull = useRef(false)
+
   const leave = () => {
+    wantsFull.current = false
     setIsFull(false)
     if (document.fullscreenElement) {
       void document.exitFullscreen()
     }
   }
-  const enter = () => {
+  const enter = async () => {
+    wantsFull.current = true
     setIsFull(true)
     if (document.fullscreenEnabled) {
-      void element.current?.requestFullscreen().catch(() => undefined)
+      await element.current?.requestFullscreen().catch(() => undefined)
+    }
+    if (!wantsFull.current && document.fullscreenElement) {
+      await document.exitFullscreen()
     }
   }
 
@@ -26,8 +34,12 @@ export function useFullScreen<Element extends HTMLElement>() {
       return undefined
     }
     // On a full screen the browser keeps Escape for itself, and only says that it ended.
-    const leaveOnEscape = ({ key }: KeyboardEvent) => key === 'Escape' && setIsFull(false)
-    const look = () => !document.fullscreenElement && setIsFull(false)
+    const end = () => {
+      wantsFull.current = false
+      setIsFull(false)
+    }
+    const leaveOnEscape = ({ key }: KeyboardEvent) => key === 'Escape' && end()
+    const look = () => !document.fullscreenElement && end()
     document.addEventListener('keydown', leaveOnEscape)
     document.addEventListener('fullscreenchange', look)
     return () => {
@@ -36,5 +48,5 @@ export function useFullScreen<Element extends HTMLElement>() {
     }
   }, [isFull])
 
-  return { element, isFull, toggle: isFull ? leave : enter }
+  return { element, isFull, toggle: isFull ? leave : () => void enter() }
 }
