@@ -11,6 +11,25 @@ export interface Case {
   can_add_sample: boolean
 }
 
+export interface CaseList {
+  cases: Array<CaseRow>
+  page: number
+  page_size: number
+  total_cases: number
+  total_pages: number
+}
+
+export interface CaseRow {
+  id: string
+  name: string
+  status: CaseStatus
+  created_at: string
+  scan_count: number
+  preview_url: string | null
+  current_step: Step | null
+  result: Result | null
+}
+
 export type CaseStatus = 'draft' | 'analyzing' | 'done' | 'failed' | 'cancelled'
 
 export interface ErrorReply {
@@ -21,6 +40,8 @@ export interface ErrorReply {
 export interface Health {
   status: string
 }
+
+export type Result = 'glioblastoma' | 'astrocytoma' | 'oligodendroglioma' | 'uncertain' | 'no_tumor_detected'
 
 export interface Scan {
   id: string
@@ -38,3 +59,5 @@ export interface ScanProblem {
 }
 
 export type ScanType = 't1' | 't1_contrast' | 't2' | 'flair'
+
+export type Step = 'check_scans' | 'find_tumor' | 'identify_type' | 'explain'
