@@ -9,12 +9,12 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session, selectinload
 
+from brainseg.api.errors import ApiError
 from brainseg.database.records import NAME_LIMIT, ONLY_BLANK, CaseRecord, CaseStatus
-from brainseg.errors import ApiError
 
 CREATE_TRIES = 10
 PAGE_SIZE = 10
-# Line breaks, tabs and other marks with no width. Postgres can't store one of them at all.
+# Line breaks, tabs and other control characters. Postgres can't store one of them, NUL, at all.
 CONTROL_MARKS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
 
 
@@ -60,7 +60,7 @@ class NameTooLongError(ApiError):
         )
 
 
-def open_blank_case(session: Session, owner: UUID) -> tuple[CaseRecord, bool]:
+def find_or_create_blank_case(session: Session, owner: UUID) -> tuple[CaseRecord, bool]:
     """Return the owner's blank case, and whether it was made just now."""
     for _ in range(CREATE_TRIES):
         if made := _insert_blank_case(session, owner):
@@ -85,6 +85,8 @@ def _insert_blank_case(session: Session, owner: UUID) -> CaseRecord | None:
 
 def list_cases(session: Session, owner: UUID, page: int) -> tuple[Sequence[CaseRecord], int]:
     """Return one page of the owner's cases, newest first, and how many they have in all."""
+    # One fixed view of the table, so a case deleted meanwhile can't make the two disagree.
+    session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
     total = session.scalar(
         select(func.count()).select_from(CaseRecord).where(CaseRecord.owner_id == owner)
     )
@@ -133,7 +135,8 @@ def delete_case(session: Session, owner: UUID, case_id: UUID) -> None:
 
 def _tidy_name(typed: str) -> str:
     name = CONTROL_MARKS.sub(" ", typed).strip()
-    if not any(letter.isprintable() for letter in name):
+    # Some marks take no space on screen, so a name made only of them would look empty.
+    if not any(letter.isprintable() and not letter.isspace() for letter in name):
         raise NameEmptyError
     if len(name) > NAME_LIMIT:
         raise NameTooLongError

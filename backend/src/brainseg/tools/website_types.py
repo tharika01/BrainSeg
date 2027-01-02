@@ -23,7 +23,7 @@ SIMPLE = {
 UNUSED = {"HTTPValidationError", "ValidationError"}
 
 
-def write_types() -> str:
+def types_as_text() -> str:
     """Return the whole file."""
     schemas = app.openapi()["components"]["schemas"]
     written = (_declare(name, schema) for name, schema in schemas.items() if name not in UNUSED)
@@ -60,7 +60,7 @@ def _type_of(schema: Mapping[str, Any]) -> str:
 def main() -> int:
     """Save the types where the website reads them."""
     FILE.parent.mkdir(parents=True, exist_ok=True)
-    FILE.write_text(write_types())
+    FILE.write_text(types_as_text())
     log.info("Wrote %s", FILE.name)
     return 0
 

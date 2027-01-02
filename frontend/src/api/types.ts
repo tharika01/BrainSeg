@@ -11,14 +11,6 @@ export interface Case {
   can_add_sample: boolean
 }
 
-export interface CaseList {
-  cases: Array<CaseRow>
-  page: number
-  page_size: number
-  total_cases: number
-  total_pages: number
-}
-
 export interface CaseRow {
   id: string
   name: string
@@ -43,6 +35,14 @@ export interface Health {
 
 export interface NewName {
   name: string
+}
+
+export interface PageOfCases {
+  cases: Array<CaseRow>
+  page: number
+  page_size: number
+  total_cases: number
+  total_pages: number
 }
 
 export type Result = 'glioblastoma' | 'astrocytoma' | 'oligodendroglioma' | 'uncertain' | 'no_tumor_detected'

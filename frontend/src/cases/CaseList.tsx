@@ -1,4 +1,4 @@
-import type { CaseList as Listed, CaseRow } from '../api/types.ts'
+import type { CaseRow, PageOfCases } from '../api/types.ts'
 import { addressOfCase } from '../route.ts'
 import { PageLinks } from './PageLinks.tsx'
 import { progressOf, STATUS_NAMES } from './words.ts'
@@ -27,7 +27,7 @@ function Row({ row }: { row: CaseRow }) {
 }
 
 /** One page of cases, or an invitation to start the first. */
-export function CaseList({ listed }: { listed: Listed }) {
+export function CaseList({ listed }: { listed: PageOfCases }) {
   const { cases, page, page_size: size, total_cases: total, total_pages: pages } = listed
   if (total === 0) {
     return (

@@ -1,5 +1,5 @@
 import { vi } from 'vitest'
-import type { Case, CaseList, CaseRow, ErrorReply, Scan, ScanType } from '../api/types.ts'
+import type { Case, CaseRow, ErrorReply, PageOfCases, Scan, ScanType } from '../api/types.ts'
 
 /** A case as the API sends it just after New case. */
 export const BLANK_CASE: Case = {
@@ -24,7 +24,7 @@ export const ROW: CaseRow = {
   result: null,
 }
 
-export function listOf(cases: CaseRow[], changes: Partial<CaseList> = {}): CaseList {
+export function listOf(cases: CaseRow[], changes: Partial<PageOfCases> = {}): PageOfCases {
   const total = cases.length
   return {
     cases,
