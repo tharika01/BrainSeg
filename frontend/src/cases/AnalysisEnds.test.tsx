@@ -77,7 +77,7 @@ type Statuses = [StepStatus, StepStatus, StepStatus, StepStatus]
 const FAILURES: [string, string, Statuses, string[]][] = [
   [
     'Check scans didn’t finish',
-    'We couldn’t use the scans saved in this case. Create a new case and add all four again.',
+    'Create a new case and add all four again.',
     ['failed', 'skipped', 'skipped', 'skipped'],
     ['Check scans Failed', 'Find tumor Not run', 'Identify type Not run', 'Explain Not run'],
   ],
@@ -100,8 +100,6 @@ test.each(FAILURES)('a failed case names its step: %s', async (heading, text, st
   expect(screen.getByText(text)).toBeTruthy()
   expect(stepRows()).toEqual(rows)
   expect(screen.getByText('Failed', { selector: '.status' }).classList).toContain('failed')
-  // Change scans comes later. Until then nothing here may point at it.
-  expect(screen.queryByRole('button', { name: /Change scans/ })).toBeNull()
 })
 
 test('a screen reader hears how the analysis ends, because the same region changes', async () => {

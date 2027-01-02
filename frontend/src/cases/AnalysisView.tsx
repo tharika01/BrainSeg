@@ -76,15 +76,44 @@ const result = (analysis: Analysis): Headline | undefined =>
     ? { heading: RESULT_NAMES[analysis.result], text: <ResultText analysis={analysis} /> }
     : undefined
 
-function failure(analysis: Analysis): Headline | undefined {
+/** Which buttons the page has, so the words never point at one that isn't there. */
+type Offers = Pick<Case, 'can_rerun' | 'can_change_scans'>
+
+const NO_OFFERS: Offers = { can_rerun: false, can_change_scans: false }
+
+/** What to do about a failure. Each button is named only when the page has it. */
+function adviceAfter(failedStep: Step, offers: Offers) {
+  // A saved scan that can't be read stays that way, so only adding the scans again can help.
+  if (failedStep === 'check_scans') {
+    return offers.can_change_scans
+      ? 'Choose Change scans, then add all four again.'
+      : 'Create a new case and add all four again.'
+  }
+  return offers.can_rerun && offers.can_change_scans
+    ? 'Rerun the analysis. If it fails again, check that the scans are the right ones.'
+    : undefined
+}
+
+function failure(analysis: Analysis, offers: Offers): Headline | undefined {
   const failed = analysis.steps.find(({ status }) => status === 'failed')
-  const name = STEPS.find(({ step }) => step === failed?.step)?.name
-  // A saved scan that can't be read stays that way, so this case can't get any further.
+  if (!failed) {
+    return undefined
+  }
+  const name = STEPS.find(({ step }) => step === failed.step)?.name
   const sentence =
-    failed?.step === 'check_scans'
-      ? 'We couldn’t use the scans saved in this case. Create a new case and add all four again.'
+    failed.step === 'check_scans'
+      ? 'We couldn’t use the scans saved in this case.'
       : 'Something went wrong on our side. Your scans are saved.'
-  return name ? { heading: `${name} didn’t finish`, text: <p>{sentence}</p> } : undefined
+  const advice = adviceAfter(failed.step, offers)
+  return {
+    heading: `${name} didn’t finish`,
+    text: (
+      <>
+        <p>{sentence}</p>
+        {advice && <p>{advice}</p>}
+      </>
+    ),
+  }
 }
 
 function cancelled(analysis: Analysis): Headline {
@@ -97,7 +126,9 @@ function cancelled(analysis: Analysis): Headline {
   return { heading: 'You cancelled this analysis', text: <p>{sentence}</p> }
 }
 
-const HEADLINES: Partial<Record<Case['status'], (analysis: Analysis) => Headline | undefined>> = {
+type Words = (analysis: Analysis, offers: Offers) => Headline | undefined
+
+const HEADLINES: Partial<Record<Case['status'], Words>> = {
   analyzing: progress,
   done: result,
   failed: failure,
@@ -109,6 +140,7 @@ interface Props {
   status: Case['status']
   /** What someone just did, when its button has gone. The heading then takes the focus. */
   focusAfter?: string | undefined
+  offers?: Offers
   /** What can be done next, if anything. */
   whatNext?: ReactNode
 }
@@ -123,9 +155,10 @@ function Source({ analysis, status }: Pick<Props, 'analysis' | 'status'>) {
 }
 
 /** What is happening now or what came out, in words. It is read aloud when it changes. */
-function WhatIsHappening({ analysis, status, focusAfter, whatNext }: Props) {
+function WhatIsHappening(props: Props) {
+  const { analysis, status, focusAfter, offers = NO_OFFERS, whatNext } = props
   const heading = useFocusAfter<HTMLHeadingElement>(focusAfter)
-  const headline = HEADLINES[status]?.(analysis)
+  const headline = HEADLINES[status]?.(analysis, offers)
   if (!headline) {
     return null
   }

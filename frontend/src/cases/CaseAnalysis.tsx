@@ -15,12 +15,13 @@ interface Props {
   openedId: string | undefined
   focusAfter: string | undefined
   onStarted: (started: Case) => void
+  onScansCanChange: (draft: Case) => void
   onRefused: (reason: RequestFailure) => Promise<void>
 }
 
 /** The newest analysis of a case, or an earlier one that someone opened. */
 export function CaseAnalysis({ shownCase, newest, openedId, ...rest }: Props) {
-  const { focusAfter, ...starting } = rest
+  const { focusAfter, ...actions } = rest
   const justHappened = useFreshEvent(focusAfter, openedId)
   const earlier = shownCase.previous_analyses
   const previousId = openedId === newest.id ? undefined : openedId
@@ -44,8 +45,9 @@ export function CaseAnalysis({ shownCase, newest, openedId, ...rest }: Props) {
           <AnalysisView
             analysis={newest}
             status={shownCase.status}
+            offers={shownCase}
             focusAfter={justHappened}
-            whatNext={<WhatNext key={newest.id} shownCase={shownCase} {...starting} />}
+            whatNext={<WhatNext key={newest.id} shownCase={shownCase} {...actions} />}
           />
           <ScanViewer scans={shownCase.scans} outlineUrl={newest.outline_url} />
         </div>

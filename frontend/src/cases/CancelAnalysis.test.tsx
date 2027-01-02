@@ -208,8 +208,6 @@ test.each(PAGES)('a case cancelled %s', async (_, statuses, size, sentence, rows
   expect(screen.getByText(sentence)).toBeTruthy()
   const steps = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')
   expect(steps.map((step) => step.textContent)).toEqual(rows)
-  // Change scans comes later. Until then nothing here may point at it.
-  expect(screen.queryByText(/change scans/i)).toBeNull()
   // Opening it later is not the moment to move someone's focus.
   expect(document.activeElement).toBe(document.body)
 })
