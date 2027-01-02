@@ -2,7 +2,7 @@ import type { RequestFailure } from '../api/send.ts'
 
 interface Props {
   failure: RequestFailure
-  onRetry?: () => void
+  onRetry?: (() => void) | undefined
 }
 
 // Trying again can't bring back a case that is gone, or repair a broken link.

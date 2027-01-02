@@ -1,7 +1,13 @@
 import type { ScanType } from '../api/types.ts'
 
+export interface ScanKind {
+  type: ScanType
+  name: string
+  about: string
+}
+
 /** The four rows of a case, in order. */
-export const SCAN_TYPES: { type: ScanType; name: string; about: string }[] = [
+export const SCAN_TYPES: ScanKind[] = [
   { type: 't1', name: 'T1', about: 'Basic anatomy' },
   { type: 't1_contrast', name: 'T1 with contrast', about: 'Active tumor lights up' },
   { type: 't2', name: 'T2', about: 'Fluid and swelling are bright' },

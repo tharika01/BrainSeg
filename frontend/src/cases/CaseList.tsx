@@ -7,11 +7,15 @@ function Row({ row }: { row: CaseRow }) {
   return (
     <li>
       <a className="case-row" href={addressOfCase(row.id)}>
-        {row.preview_url ? (
-          <img className="case-picture" src={row.preview_url} alt="" />
-        ) : (
-          <span className="case-picture empty" />
-        )}
+        <span className={`case-picture ${row.preview_url ? '' : 'empty'}`}>
+          {row.preview_url && (
+            <img
+              src={row.preview_url}
+              alt=""
+              onError={({ currentTarget }) => currentTarget.remove()}
+            />
+          )}
+        </span>
         <span className="case-words">
           <span className="case-name">{row.name}</span>
           <span className="case-progress">{progressOf(row)}</span>
