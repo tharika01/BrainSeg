@@ -32,9 +32,16 @@ function retry(loading: Loading, scan: Download, hasNoScan: boolean): Problem {
   }
 }
 
-function scanState(drawn: Drawing, scan: Download, loading: Loading) {
-  const isLatest = scan.file !== undefined && drawn?.scan === scan.file
-  const isUnreadable = isLatest && drawn.isUnreadable
+/** Whether this scan is the one drawn, with no outline over it that belongs to another analysis. */
+function isDrawn(drawn: Drawing, scan: Download, outline: Download) {
+  // After a rerun, the last outline stays drawn until the scan has been drawn without it.
+  const hasOldOutline = drawn?.outline !== undefined && drawn.outline !== outline.file
+  return scan.file !== undefined && drawn?.scan === scan.file && !hasOldOutline
+}
+
+function scanState(drawn: Drawing, scan: Download, outline: Download, loading: Loading) {
+  const isLatest = isDrawn(drawn, scan, outline)
+  const isUnreadable = isLatest && drawn?.isUnreadable === true
   const hasNoScan = scan.hasFailed || isUnreadable
   return {
     isShown: isLatest && !isUnreadable,
@@ -62,7 +69,7 @@ export function usePictures(
   const outline = useDownload(outlineUrl)
   const { place, view, loading } = useHeadView(onUnavailable)
   const drawn = useDrawing(view, scan.file, outline.file)
-  const shownScan = scanState(drawn, scan, loading)
+  const shownScan = scanState(drawn, scan, outline, loading)
   const shownOutline = outlineState(drawn, outline)
 
   return {

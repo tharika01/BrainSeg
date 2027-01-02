@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import type { RequestFailure } from '../api/send.ts'
+import { isHopeless } from './refusals.ts'
 
 interface Props {
   failure: RequestFailure
   onRetry?: (() => Promise<void>) | undefined
+  /** Where to go when trying again can't help. */
+  wayOut?: { address: string; words: string }
 }
 
-// Trying again can't bring back a case that is gone, or repair a broken link.
-const HOPELESS = new Set(['case_not_found', 'invalid_request'])
+const TO_CASES = { address: '#cases', words: 'Go to Cases' }
 
 /** What went wrong, and the way on from here. */
-export function Problem({ failure, onRetry }: Props) {
+export function Problem({ failure, onRetry, wayOut = TO_CASES }: Props) {
   const [isRetrying, setIsRetrying] = useState(false)
 
   const tryAgain = async (retry: () => Promise<void>) => {
@@ -22,9 +24,9 @@ export function Problem({ failure, onRetry }: Props) {
   return (
     <div className="problem" role="alert">
       <p>{failure.message}</p>
-      {HOPELESS.has(failure.code) ? (
-        <a className="button" href="#cases">
-          Go to Cases
+      {isHopeless(failure) ? (
+        <a className="button" href={wayOut.address}>
+          {wayOut.words}
         </a>
       ) : (
         onRetry && (

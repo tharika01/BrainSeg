@@ -159,14 +159,20 @@ test.each(['done', 'failed', 'cancelled'] as const)('it stops once the case is %
   api.mockImplementation(() => reply(200, { ...RUNNING, status: end }))
   await pass(2000)
   await pass(60_000)
+  expect(api).toHaveBeenCalledTimes(2)
+
+  // It may have been rerun in another tab, so returning to this one asks once.
   await showTab(false)
   await showTab(true)
-  expect(api).toHaveBeenCalledTimes(2)
+  await pass(60_000)
+  expect(api).toHaveBeenCalledTimes(3)
 })
 
 test('a draft is not asked about again', async () => {
   const api = await open({ ...WAITING_CASE, status: 'draft', analysis: null })
   await pass(60_000)
+  await showTab(false)
+  await showTab(true)
   expect(api).toHaveBeenCalledTimes(1)
 })
 

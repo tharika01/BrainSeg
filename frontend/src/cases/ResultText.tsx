@@ -33,16 +33,8 @@ function TumorFound({ analysis }: { analysis: Analysis }) {
   )
 }
 
-/** What an analysis found, in words, and which models found it. */
+/** What an analysis found, in words. */
 export function ResultText({ analysis }: { analysis: Analysis }) {
   const Words = analysis.result === 'no_tumor_detected' ? NothingDetected : TumorFound
-  return (
-    <>
-      <Words analysis={analysis} />
-      <p className="quiet">
-        {analysis.is_made_up && 'Made-up values. '}
-        Result from release {analysis.release}.
-      </p>
-    </>
-  )
+  return <Words analysis={analysis} />
 }
