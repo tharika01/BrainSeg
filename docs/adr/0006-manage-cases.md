@@ -366,6 +366,8 @@ A failed action leaves the page as it was, and the button works again.
 
 ## How we will verify it
 
+[How we test Cases](../architecture/testing.md) explains which checks below become plain-English scenarios and which stay ordinary tests. Before the code, a TLA+ model checks that steps arriving in any order can't leave two blank cases or delete a case that is being analyzed.
+
 Integration tests run against a real Postgres, because the limit lives in its index:
 
 - The first request returns 201 with a draft that has no scans, and its name matches its ID.
