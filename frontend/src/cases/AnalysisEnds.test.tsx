@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Analysis, Case, StepStatus } from '../api/types.ts'
 import { analysisWith, fakeApi, reply, WAITING_CASE } from './testing/fakeApi.ts'
 import { showCasePage, stepRows } from './testing/renderCase.ts'
+import { pass } from './testing/time.ts'
 
 const NOTHING: Analysis = {
   ...analysisWith('done', 'done', 'skipped', 'done'),
@@ -110,7 +111,7 @@ test('a screen reader hears how the analysis ends, because the same region chang
   expect(region?.textContent).toContain('Looking for a tumor')
 
   api.mockImplementation(() => reply(200, NOTHING_FOUND))
-  await act(() => vi.advanceTimersByTimeAsync(2000))
+  await pass(2000)
 
   expect(document.querySelector('[aria-live="polite"]')).toBe(region)
   expect(region?.textContent).toContain('No tumor region detected')

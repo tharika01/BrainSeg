@@ -72,9 +72,36 @@
   background: var(--ink);
 }
 
+.steps > .done:not(:last-child)::after {
+  background: var(--ink);
+}
+
 .steps > .running::before {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px var(--soft);
+}
+
+.steps > .running .step-status {
+  color: var(--accent);
+}
+
+/* The running step turns, so the page never looks stuck. The word "Running" says the same. */
+@media (prefers-reduced-motion: no-preference) {
+  .steps > .running::before {
+    border-right-color: transparent;
+    animation: step-turns 0.9s linear infinite;
+  }
+
+  .steps > li::before,
+  .steps > li::after {
+    transition: background-color 0.3s;
+  }
+}
+
+@keyframes step-turns {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
 .steps > .failed::before {

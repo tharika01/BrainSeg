@@ -2,8 +2,10 @@ import { useEffect } from 'react'
 import type { RequestFailure } from '../api/send.ts'
 import type { Case } from '../api/types.ts'
 
-const WHILE_RUNNING_MS = 2000
-const WHILE_WAITING_MS = 5000
+// A step can take only a second, and someone watching should see each one begin and end.
+const WHILE_RUNNING_MS = 500
+const WHILE_WAITING_MS = 1000
+const WHILE_FAILING_MS = 5000
 
 interface Watched {
   shownCase: Case | undefined
@@ -19,8 +21,11 @@ function pauseFor({ shownCase, failure }: Pick<Watched, 'shownCase' | 'failure'>
   if (shownCase?.status !== 'analyzing') {
     return undefined
   }
+  if (failure) {
+    return WHILE_FAILING_MS
+  }
   const isRunning = shownCase.analysis?.steps.some(({ status }) => status === 'running')
-  return isRunning && !failure ? WHILE_RUNNING_MS : WHILE_WAITING_MS
+  return isRunning ? WHILE_RUNNING_MS : WHILE_WAITING_MS
 }
 
 /** Keep asking about a case while it is being analyzed, and ask when someone returns to the page. */

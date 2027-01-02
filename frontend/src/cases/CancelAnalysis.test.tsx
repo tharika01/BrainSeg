@@ -14,6 +14,7 @@ import {
   WAITING_CASE,
 } from './testing/fakeApi.ts'
 import { showCasePage } from './testing/renderCase.ts'
+import { pass } from './testing/time.ts'
 
 const TOO_LATE = 'The analysis finished before it could be cancelled.'
 const ADDRESS = `/api/cases/${WAITING_CASE.id}/cancel`
@@ -37,7 +38,6 @@ const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', {
 const dialog = () => screen.queryByRole('dialog', { name: 'Cancel this analysis?' })
 const inDialog = (name: string) =>
   within(screen.getByRole('dialog')).getByRole<HTMLButtonElement>('button', { name })
-const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const heading = () => screen.getByRole('heading', { level: 2 })
 
 async function press(pressed: HTMLElement) {

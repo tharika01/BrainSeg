@@ -4,6 +4,7 @@ import type { Analysis, Case } from '../api/types.ts'
 import { App } from '../App.tsx'
 import { analysisWith, fakeApi, letDialogsOpen, refuse, reply } from './testing/fakeApi.ts'
 import { stepRows } from './testing/renderCase.ts'
+import { pass } from './testing/time.ts'
 import {
   FIRST,
   ONE_RESULT,
@@ -18,7 +19,6 @@ const now: { shown: Case; previous: () => Promise<Response> } = {
   shown: ONE_RESULT,
   previous: () => reply(200, FIRST),
 }
-const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const link = (name: string) => screen.queryByRole<HTMLAnchorElement>('link', { name })
 const viewPrevious = () => link('View previous analysis')
 const heading = () => screen.getByRole('heading', { level: 2 }).textContent
