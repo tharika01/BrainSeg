@@ -35,6 +35,12 @@ test('labels the example answer as made up', () => {
   expect(screen.getByText(/Not a model’s answer/)).toBeTruthy()
 })
 
+test('says the outline isn’t a model’s, and that the models don’t run here yet', () => {
+  render(<HowItWorks scan={tinyScan()} />)
+  expect(screen.getByText(/outline in this picture is the dataset’s, not the model’s/)).toBeTruthy()
+  expect(screen.getByText(/can’t run them or explain their answers yet/)).toBeTruthy()
+})
+
 test('explains the steps without pictures when the scan is missing', () => {
   render(<HowItWorks scan="unavailable" />)
   expect(screen.getAllByText('No picture')).toHaveLength(4)

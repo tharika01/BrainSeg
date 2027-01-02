@@ -16,7 +16,7 @@ const MESSAGE = {
   'no-3d': 'This browser can’t show the 3D brain. The pictures below show the same scan.',
 }
 
-function Source() {
+function ScanSourceNote() {
   return (
     <p className="film-note">
       Real scan and outline from <SampleCredit />, cropped, with brightness adjusted. The outline
@@ -30,7 +30,7 @@ export function HeroBrain({ scan, view, onCut, onNo3D }: HeroBrainProps) {
     return (
       <div>
         <output className="no-brain">{MESSAGE[scan]}</output>
-        {scan === 'no-3d' && <Source />}
+        {scan === 'no-3d' && <ScanSourceNote />}
       </div>
     )
   }
@@ -51,7 +51,7 @@ export function HeroBrain({ scan, view, onCut, onNo3D }: HeroBrainProps) {
           onChange={(event) => onCut(event.target.valueAsNumber / 100)}
         />
       </label>
-      <Source />
+      <ScanSourceNote />
     </div>
   )
 }

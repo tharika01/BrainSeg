@@ -10,7 +10,7 @@ The address after `#` picks the page. `#cases` is Cases; anything else is Overvi
 
 The scores are measured, on patients each model hadn't learned from, and say they are not the final test. The website can't run the models yet, so the sample result is labelled as made up. When something changes, update these together:
 
-- `overview/results.ts`: the scores, copied from [experiments 004](../../../experiments/004-radiomics-first-model/results.md) and 005. What we learned from them, including the hospital check, is in `overview/TheModels.tsx`.
+- `overview/modelScores.ts`: the scores, copied from experiments [004](../../../experiments/004-radiomics-first-model/results.md), [005](../../../experiments/005-two-networks/results.md) and [006](../../../experiments/006-hospital-check/results.md). What we learned from them is in `overview/TheModels.tsx`.
 - `overview/HowItWorks.tsx`: which model does each step, and the sample result.
 - `overview/stages.ts` and `overview/HeroBrain.tsx`: wording about the outline, which is the dataset's own.
 

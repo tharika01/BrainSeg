@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { ASTROCYTOMA, GLIOBLASTOMA, OLIGODENDROGLIOMA } from './tumorTypes.ts'
+import { ASTROCYTOMA, GLIOBLASTOMA, OLIGODENDROGLIOMA } from '../tumorTypes.ts'
 
 // Patients with a usable type label, per hospital. `make verify-data` checks the same counts.
 const TYPES = [
