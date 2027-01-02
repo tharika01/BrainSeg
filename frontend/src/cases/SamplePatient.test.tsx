@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { expect, test } from 'vitest'
 import type { Case } from '../api/types.ts'
 import { BLANK_CASE, caseWith, fakeApi, refuse, reply, replyLater } from './testing/fakeApi.ts'
-import { renderCasePage, showCasePage } from './testing/renderCase.ts'
+import { choose, renderCasePage, showCasePage } from './testing/renderCase.ts'
 
 const OFFERED: Case = { ...BLANK_CASE, can_add_sample: true }
 const ALL_FOUR = caseWith('t1', 't1_contrast', 't2', 'flair')
@@ -95,4 +95,16 @@ test('a reason about the whole case is said once, even if the button is still th
   await press()
   expect(await screen.findAllByText(message)).toHaveLength(1)
   expect(button()).not.toBeNull()
+})
+
+test('the sample clears the reason an earlier file was refused', async () => {
+  const { api, uploads } = await renderCasePage(OFFERED)
+  const upload = await choose('T1', uploads)
+  await act(async () => upload.answer(422, { code: 'blank', message: 'This scan is blank.' }))
+  expect(screen.getByText('This scan is blank.')).toBeTruthy()
+
+  api.mockImplementation(() => reply(200, SAMPLE))
+  await press()
+  expect(await screen.findAllByRole('button', { name: /^Replace/ })).toHaveLength(4)
+  expect(screen.queryByText('This scan is blank.')).toBeNull()
 })

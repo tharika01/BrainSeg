@@ -24,8 +24,11 @@ function messageOf(refusal: Refusal | undefined, scan: Scan | undefined) {
   if (!refusal || isAboutTheCase(refusal.reason)) {
     return undefined
   }
-  const hasWorkedAfterAll = mayHaveWorked(refusal.reason) && refusal.scanId !== scan?.id
-  return hasWorkedAfterAll ? undefined : refusal.message
+  const hasChanged = refusal.scanId !== scan?.id
+  // An empty row that has been filled since, perhaps by the sample patient, needs no reason.
+  const isFilledSince = hasChanged && refusal.scanId === undefined
+  const hasWorkedAfterAll = hasChanged && mayHaveWorked(refusal.reason)
+  return isFilledSince || hasWorkedAfterAll ? undefined : refusal.message
 }
 
 /**
