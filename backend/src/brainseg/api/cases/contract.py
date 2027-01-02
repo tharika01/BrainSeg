@@ -62,7 +62,7 @@ class CaseRow(BaseModel):
     result: Result | None
 
 
-class CaseList(BaseModel):
+class PageOfCases(BaseModel):
     """One page of an owner's cases, newest first."""
 
     cases: list[CaseRow]

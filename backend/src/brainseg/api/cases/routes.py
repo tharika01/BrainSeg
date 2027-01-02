@@ -8,11 +8,17 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Response
 
 from brainseg.api.cases import service
-from brainseg.api.cases.contract import Case, CaseList, NewName, describe_case, describe_row
+from brainseg.api.cases.contract import (
+    Case,
+    NewName,
+    PageOfCases,
+    describe_case,
+    describe_row,
+)
 from brainseg.api.dependencies import Db, Files
+from brainseg.api.errors import ErrorReply
 from brainseg.api.owner import Owner
 from brainseg.api.scans.sample import Sample
-from brainseg.errors import ErrorReply
 from brainseg.file_store.places import case_folder
 
 router = APIRouter(
@@ -28,18 +34,18 @@ router = APIRouter(
 def create_case(db: Db, owner: Owner, sample: Sample, response: Response) -> Case:
     """Create a blank case, or return the one that exists."""
     with db.transaction("We couldn't create your case. Please try again.") as session:
-        case, is_new = service.open_blank_case(session, owner)
+        case, is_new = service.find_or_create_blank_case(session, owner)
         if not is_new:
             response.status_code = HTTPStatus.OK
         return describe_case(case, sample_is_here=sample.is_here())
 
 
 @router.get("")
-def list_cases(db: Db, owner: Owner, page: Annotated[int, Query(ge=1)] = 1) -> CaseList:
+def list_cases(db: Db, owner: Owner, page: Annotated[int, Query(ge=1)] = 1) -> PageOfCases:
     """List one page of the owner's cases. A page past the end has no cases and the real totals."""
     with db.transaction("We couldn't load your cases. Please try again.") as session:
         cases, total = service.list_cases(session, owner, page)
-        return CaseList(
+        return PageOfCases(
             cases=[describe_row(case) for case in cases],
             page=page,
             page_size=service.PAGE_SIZE,

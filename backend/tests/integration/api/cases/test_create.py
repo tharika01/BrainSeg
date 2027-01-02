@@ -1,16 +1,18 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import scenarios, then
+from sqlalchemy.orm import Session
 
+from brainseg.api.cases import service
 from brainseg.api.main import app
-from brainseg.api.owner import LOCAL_USER
+from brainseg.api.owner import LOCAL_USER, current_owner
 from brainseg.database.connection import Database, database
 from brainseg.database.records import CaseRecord
-from tests.helpers.cases import NOBODY_LISTENS_HERE, Story, change_case, count_cases
+from tests.helpers.cases import INVALID, NOBODY_LISTENS_HERE, Story, change_case, count_cases
 
 scenarios("create.feature")
 
@@ -81,7 +83,7 @@ def test_someone_elses_case_looks_as_if_it_does_not_exist(api: TestClient, db: D
 def test_an_id_that_is_not_one_is_refused(api: TestClient) -> None:
     reply = api.get("/api/cases/case-7f3a9c")
 
-    assert (reply.status_code, reply.json()["code"]) == (422, "invalid_request")
+    assert (reply.status_code, reply.json()) == (422, INVALID)
 
 
 def test_without_postgres_create_and_open_name_what_failed(api: TestClient) -> None:
@@ -90,7 +92,46 @@ def test_without_postgres_create_and_open_name_what_failed(api: TestClient) -> N
     create, open_one = api.post("/api/cases"), api.get(f"/api/cases/{uuid4()}")
 
     assert [create.status_code, open_one.status_code] == [503, 503]
+    assert create.json() == {
+        "code": "storage_unavailable",
+        "message": "We couldn't create your case. Please try again.",
+    }
     assert open_one.json() == {
         "code": "storage_unavailable",
         "message": "We couldn't open this case. Please try again.",
     }
+
+
+def test_each_owner_has_a_blank_case_of_their_own(api: TestClient, db: Database) -> None:
+    mine = api.post("/api/cases")
+    someone_else = uuid4()
+    app.dependency_overrides[current_owner] = lambda: someone_else
+
+    theirs = [api.post("/api/cases") for _ in range(2)]
+
+    assert [reply.status_code for reply in (mine, *theirs)] == [201, 201, 200]
+    assert theirs[0].json()["id"] == theirs[1].json()["id"] != mine.json()["id"]
+    assert count_cases(db) == 2
+
+
+def test_a_blank_case_that_is_used_at_that_moment_is_not_returned(
+    api: TestClient, db: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """It is there when we try to add one, and no longer blank when we look for it."""
+    used = api.post("/api/cases").json()["id"]
+    insert = service._insert_blank_case  # noqa: SLF001 (the only step to come between)
+    tries: list[bool] = []
+
+    def use_it_meanwhile(session: Session, owner_id: UUID) -> CaseRecord | None:
+        made = insert(session, owner_id)
+        tries.append(made is not None)
+        if made is None:
+            change_case(db, used, is_blank=False)
+        return made
+
+    monkeypatch.setattr(service, "_insert_blank_case", use_it_meanwhile)
+    reply = api.post("/api/cases")
+
+    assert tries == [False, True]
+    assert reply.status_code == 201
+    assert reply.json()["id"] != used

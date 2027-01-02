@@ -1,12 +1,16 @@
-from uuid import uuid4
+from concurrent.futures import ThreadPoolExecutor
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, scenarios, then, when
 
+from brainseg.api.cases import service
 from brainseg.api.main import app
+from brainseg.api.owner import LOCAL_USER
 from brainseg.database.connection import Database, database
-from tests.helpers.cases import NOBODY_LISTENS_HERE, Story, change_case, save_cases
+from tests.helpers.cases import INVALID, NOBODY_LISTENS_HERE, Story, change_case, save_cases
+from tests.helpers.uploading import someone_waits, wait_until
 from tests.integration.api.conftest import blank_case
 
 scenarios("rename.feature")
@@ -83,6 +87,7 @@ def test_names_are_tidied(api: TestClient, db: Database, typed: str, saved: str)
         ("", "name_empty", "Type a name for this case."),
         (" \n\t ", "name_empty", "Type a name for this case."),
         ("\u200b", "name_empty", "Type a name for this case."),
+        ("\u200b \u200b", "name_empty", "Type a name for this case."),
         ("x" * 81, "name_too_long", "This name is too long. Use 80 characters or fewer."),
     ],
 )
@@ -105,7 +110,29 @@ def test_a_body_without_a_name_is_refused(api: TestClient, db: Database, body: b
         f"/api/cases/{case_id}", content=body, headers={"Content-Type": "application/json"}
     )
 
-    assert (reply.status_code, reply.json()["code"]) == (422, "invalid_request")
+    assert (reply.status_code, reply.json()) == (422, INVALID)
+
+
+def test_an_address_that_is_not_an_id_is_refused(api: TestClient) -> None:
+    reply = api.patch("/api/cases/not-an-id", json={"name": "Mine"})
+
+    assert (reply.status_code, reply.json()) == (422, INVALID)
+
+
+def test_a_case_deleted_while_its_new_name_waits_is_not_found(
+    api: TestClient, db: Database
+) -> None:
+    (case_id,) = save_cases(db, 1)
+
+    with ThreadPoolExecutor() as other_tab:
+        with db.transaction("Not used") as session:
+            service.delete_case(session, LOCAL_USER, UUID(case_id))
+            session.flush()
+            renaming = other_tab.submit(api.patch, f"/api/cases/{case_id}", json={"name": "Mine"})
+            wait_until(lambda: someone_waits(db))
+        reply = renaming.result()
+
+    assert (reply.status_code, reply.json()["code"]) == (404, "case_not_found")
 
 
 def test_a_case_that_is_missing_or_someone_elses_is_not_found(

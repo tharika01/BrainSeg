@@ -1,15 +1,17 @@
 from collections.abc import Sequence
+from typing import Any
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, scenarios, then, when
-from sqlalchemy import update
+from sqlalchemy import delete, update
+from sqlalchemy.orm import Session
 
 from brainseg.api.main import app
 from brainseg.database.connection import Database, database
 from brainseg.database.records import CaseRecord
-from tests.helpers.cases import NOBODY_LISTENS_HERE, Story, change_case, save_cases
+from tests.helpers.cases import INVALID, NOBODY_LISTENS_HERE, Story, change_case, save_cases
 
 scenarios("list.feature")
 
@@ -107,7 +109,7 @@ def test_a_row_holds_only_what_the_list_shows(api: TestClient, db: Database) -> 
 def test_a_page_that_is_not_a_page_number_is_refused(api: TestClient, page: str) -> None:
     reply = api.get(f"/api/cases?page={page}")
 
-    assert (reply.status_code, reply.json()["code"]) == (422, "invalid_request")
+    assert (reply.status_code, reply.json()) == (422, INVALID)
 
 
 def test_an_absurdly_high_page_is_only_past_the_end(api: TestClient, db: Database) -> None:
@@ -128,3 +130,21 @@ def test_without_postgres_the_list_says_it_could_not_load(api: TestClient) -> No
         "code": "storage_unavailable",
         "message": "We couldn't load your cases. Please try again.",
     }
+
+
+def test_the_rows_and_the_total_agree_when_a_case_goes_meanwhile(
+    api: TestClient, db: Database, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    gone, _ = save_cases(db, 2)
+    scalar = Session.scalar
+
+    def delete_after_counting(session: Session, *given: Any, **named: Any) -> Any:  # noqa: ANN401
+        total = scalar(session, *given, **named)
+        with db.engine.begin() as other_tab:
+            other_tab.execute(delete(CaseRecord).where(CaseRecord.id == gone))
+        return total
+
+    monkeypatch.setattr(Session, "scalar", delete_after_counting)
+    listed = api.get("/api/cases").json()
+
+    assert listed["total_cases"] == len(listed["cases"]) == 2

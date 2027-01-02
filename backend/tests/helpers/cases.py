@@ -12,6 +12,10 @@ from brainseg.database.connection import Database
 from brainseg.database.records import CaseRecord
 
 NOBODY_LISTENS_HERE = "postgresql+psycopg://brainseg:brainseg@127.0.0.1:1/brainseg"
+INVALID = {
+    "code": "invalid_request",
+    "message": "This link doesn't look right. Go back to Cases and open it from there.",
+}
 
 
 @dataclass

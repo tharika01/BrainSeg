@@ -1,13 +1,9 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from brainseg.api.errors import use_our_errors
 from brainseg.api.main import app
-from brainseg.errors import use_our_errors
-
-INVALID = {
-    "code": "invalid_request",
-    "message": "This link doesn't look right. Go back to Cases and open it from there.",
-}
+from tests.helpers.cases import INVALID
 
 
 def test_an_unknown_address_gets_the_shared_shape() -> None:

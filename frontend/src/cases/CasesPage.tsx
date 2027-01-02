@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { RequestFailure, send } from '../api/send.ts'
-import type { Case, CaseList as Listed } from '../api/types.ts'
+import type { Case, PageOfCases } from '../api/types.ts'
 import { useReply } from '../api/useReply.ts'
 import { addressOfPage, openCase, rememberListPage } from '../route.ts'
 import { useTitle } from '../useTitle.ts'
@@ -30,7 +30,7 @@ function useNewCase() {
 function useCases(listPage: string) {
   const load = useCallback(
     (signal: AbortSignal) =>
-      send<Listed>(`/api/cases?page=${encodeURIComponent(listPage)}`, { signal }),
+      send<PageOfCases>(`/api/cases?page=${encodeURIComponent(listPage)}`, { signal }),
     [listPage],
   )
   const cases = useReply(load)
