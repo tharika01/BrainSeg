@@ -3,6 +3,7 @@ import type { RequestFailure } from '../api/send.ts'
 const ABOUT_THE_CASE = new Set([
   'not_a_draft',
   'case_is_analyzing',
+  'case_has_result',
   'case_not_blank',
   'sample_unavailable',
   'scans_missing',

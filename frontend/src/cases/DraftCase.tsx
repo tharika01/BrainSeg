@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import type { RequestFailure } from '../api/send.ts'
 import type { Case, ScanProblem } from '../api/types.ts'
 import { SampleOffer } from './SampleOffer.tsx'
@@ -11,6 +12,8 @@ interface Props {
   onChangeEnd: (failure?: RequestFailure) => Promise<void>
   onSampleAdded: () => Promise<void>
   onStarted: (started: Case) => void
+  /** Someone pressed Change scans on this page, so the scans were there already. */
+  hasChosenToChange: boolean
 }
 
 const WHY_NOT_TOGETHER: Record<ScanProblem['code'], string> = {
@@ -28,12 +31,15 @@ function whyOff({ missing_scans: missing, scan_problems: [problem] }: Case) {
 
 interface StartRowProps {
   reasonOff: string | undefined
+  /** What to do before pressing Start, for someone who came to change a scan. */
+  advice: string | undefined
   isStarting: boolean
   onStart: () => void
 }
 
 /** The button that starts the analysis, and why it is off when it is. */
-function StartRow({ reasonOff, isStarting, onStart }: StartRowProps) {
+function StartRow({ reasonOff, advice, isStarting, onStart }: StartRowProps) {
+  const note = reasonOff ?? advice
   return (
     <div className="start-row">
       {/* Not disabled while it starts, because that would drop the keyboard focus. */}
@@ -42,18 +48,46 @@ function StartRow({ reasonOff, isStarting, onStart }: StartRowProps) {
         className="button main-button"
         disabled={reasonOff !== undefined}
         aria-disabled={isStarting}
-        aria-describedby={reasonOff && 'why-off'}
+        aria-describedby={note && 'before-start'}
         onClick={() => !isStarting && onStart()}
       >
         {isStarting ? 'Starting…' : 'Start analysis'}
       </button>
-      {reasonOff && <p id="why-off">{reasonOff}</p>}
+      {note && <p id="before-start">{note}</p>}
     </div>
   )
 }
 
+function WhatToAdd() {
+  return (
+    <p className="lead">
+      Add four scans of the same patient from the same visit, as .nii or .nii.gz files. They must
+      already be prepared: skull removed, lined up with each other, 240 × 240 × 155 points at 1 mm.
+    </p>
+  )
+}
+
+/** Someone who chose Change scans goes to the scans, and is told what to do until one changes. */
+function useAdvice({ scans }: Case, hasChosenToChange: boolean) {
+  const list = useRef<HTMLUListElement>(null)
+  const scansNow = scans.map(({ id }) => id).join(' ')
+  const [scansAtFirst] = useState(scansNow)
+  useEffect(() => {
+    if (hasChosenToChange) {
+      list.current?.focus()
+    }
+  }, [hasChosenToChange])
+  const isUnchanged = hasChosenToChange && scansNow === scansAtFirst
+  return {
+    list,
+    advice: isUnchanged ? 'Replace the scan that’s wrong, then start again.' : undefined,
+  }
+}
+
 /** A case whose scans can still change. */
-export function DraftCase({ shownCase, onChangeEnd, onSampleAdded, onStarted }: Props) {
+export function DraftCase({ shownCase, onChangeEnd, onSampleAdded, ...rest }: Props) {
+  const { onStarted, hasChosenToChange } = rest
+  const { list, advice } = useAdvice(shownCase, hasChosenToChange)
   const { start, isStarting, refusal } = useStart({
     caseId: shownCase.id,
     onStarted,
@@ -65,13 +99,7 @@ export function DraftCase({ shownCase, onChangeEnd, onSampleAdded, onStarted }: 
 
   return (
     <>
-      {!holdsWholeSample && (
-        <p className="lead">
-          Add four scans of the same patient from the same visit, as .nii or .nii.gz files. They
-          must already be prepared: skull removed, lined up with each other, 240 × 240 × 155 points
-          at 1 mm.
-        </p>
-      )}
+      {!holdsWholeSample && !hasChosenToChange && <WhatToAdd />}
       {shownCase.scan_problems.map(({ code, message }) => (
         <p key={`${code} ${message}`} className="problem" role="alert">
           {message}
@@ -82,7 +110,13 @@ export function DraftCase({ shownCase, onChangeEnd, onSampleAdded, onStarted }: 
           {refusal}
         </p>
       )}
-      <ul className="scan-rows" aria-label="Scans">
+      <ul
+        ref={list}
+        className="scan-rows"
+        aria-label="Scans"
+        aria-describedby={advice && 'before-start'}
+        tabIndex={-1}
+      >
         {SCAN_TYPES.map((kind) => (
           <ScanRow
             key={kind.type}
@@ -95,6 +129,7 @@ export function DraftCase({ shownCase, onChangeEnd, onSampleAdded, onStarted }: 
       </ul>
       <StartRow
         reasonOff={whyOff(shownCase)}
+        advice={advice}
         isStarting={isStarting}
         onStart={() => void start()}
       />

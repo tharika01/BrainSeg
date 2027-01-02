@@ -8,6 +8,7 @@ import { CaseActions } from './CaseActions.tsx'
 import './cases.css'
 import { DraftCase } from './DraftCase.tsx'
 import { Problem } from './Problem.tsx'
+import { isAboutTheCase } from './refusals.ts'
 import { SampleNotice } from './SampleNotice.tsx'
 import { useCancel } from './useCancel.ts'
 import { useCase } from './useCase.ts'
@@ -19,19 +20,31 @@ interface ContentsProps {
   /** Someone asked to cancel, and the analysis has ended since. */
   hasJustEnded: boolean
   onChangeEnd: (reason?: RequestFailure) => Promise<void>
-  onStarted: (started: Case) => void
+  onMoved: (moved: Case) => void
 }
 
 /** What a case holds, which depends on its status. */
 function CaseContents({ shownCase, hasJustEnded, onChangeEnd, ...rest }: ContentsProps) {
   const [hasJustAddedSample, setHasJustAddedSample] = useState(false)
-  const [startedId, setStartedId] = useState<string>()
+  const [hasChosenToChange, setHasChosenToChange] = useState(false)
+  // Each names what it is about, so doing the same thing again counts as something new.
+  const [justHappened, setJustHappened] = useState<string>()
   const showStarted = (started: Case) => {
-    setStartedId(started.analysis?.id)
-    rest.onStarted(started)
+    setHasChosenToChange(false)
+    setJustHappened(`started ${started.analysis?.id}`)
+    rest.onMoved(started)
   }
-  // It names the analysis, so starting a second one on the same page counts as something new.
-  const justStarted = startedId && `started ${startedId}`
+  const showDraft = (draft: Case) => {
+    setHasChosenToChange(true)
+    rest.onMoved(draft)
+  }
+  const onRefused = async (reason: RequestFailure) => {
+    await onChangeEnd(reason)
+    // The case was something else by then, so the button that was pressed has gone.
+    if (isAboutTheCase(reason)) {
+      setJustHappened(`${reason.code} ${shownCase.analysis?.id}`)
+    }
+  }
   const onSampleAdded = () => {
     setHasJustAddedSample(true)
     return onChangeEnd()
@@ -48,6 +61,7 @@ function CaseContents({ shownCase, hasJustEnded, onChangeEnd, ...rest }: Content
           onChangeEnd={onChangeEnd}
           onSampleAdded={onSampleAdded}
           onStarted={showStarted}
+          hasChosenToChange={hasChosenToChange}
         />
       )}
       {shownCase.status !== 'draft' && shownCase.analysis && (
@@ -55,9 +69,10 @@ function CaseContents({ shownCase, hasJustEnded, onChangeEnd, ...rest }: Content
           shownCase={shownCase}
           newest={shownCase.analysis}
           openedId={rest.analysisId}
-          focusAfter={hasJustEnded ? `ended ${shownCase.analysis.id}` : justStarted}
+          focusAfter={hasJustEnded ? `ended ${shownCase.analysis.id}` : justHappened}
           onStarted={showStarted}
-          onRefused={onChangeEnd}
+          onScansCanChange={showDraft}
+          onRefused={onRefused}
         />
       )}
     </>
@@ -104,7 +119,7 @@ interface Props {
 
 /** One case, with its name, its status and the way back to the others. */
 export function CasePage({ caseId, analysisId }: Props) {
-  const { shownCase, isReconnecting, problem, retry, replace, showStarted, reloadAfterChange } =
+  const { shownCase, isReconnecting, problem, retry, replace, showMoved, reloadAfterChange } =
     useCase(caseId, analysisId)
   const cancelling = useCancel(shownCase)
   useTitle(`${shownCase?.name ?? 'Case'} · BrainSeg`)
@@ -130,7 +145,7 @@ export function CasePage({ caseId, analysisId }: Props) {
           analysisId={analysisId}
           hasJustEnded={cancelling.hasEnded}
           onChangeEnd={reloadAfterChange}
-          onStarted={showStarted}
+          onMoved={showMoved}
         />
       )}
     </div>

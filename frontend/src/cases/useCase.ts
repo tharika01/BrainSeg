@@ -34,9 +34,10 @@ export function useCase(caseId: string, analysisId: string | undefined) {
     return reload()
   }
 
-  const showStarted = (started: Case) => {
+  /** After Start or Change scans. What was said about the case before no longer applies. */
+  const showMoved = (moved: Case) => {
     setTurnedAway(undefined)
-    replace(started)
+    replace(moved)
   }
 
   const isGone = failure?.code === 'case_not_found'
@@ -50,7 +51,7 @@ export function useCase(caseId: string, analysisId: string | undefined) {
     problem: (isReconnecting ? undefined : failure) ?? turnedAway,
     retry: failure && reload,
     replace,
-    showStarted,
+    showMoved,
     reloadAfterChange,
   }
 }

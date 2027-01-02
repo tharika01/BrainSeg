@@ -21,6 +21,7 @@ export const BLANK_CASE: Case = {
   missing_scans: ['t1', 't1_contrast', 't2', 'flair'],
   scan_problems: [],
   can_add_sample: false,
+  can_change_scans: false,
   analysis: null,
   previous_analyses: [],
   can_rerun: false,
