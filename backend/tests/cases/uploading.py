@@ -1,5 +1,8 @@
 """Send scans to a case, and look at what was kept."""
 
+import socket
+import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -38,3 +41,29 @@ def saved_files(files: FileStore) -> list[Path]:
 def saved_scans(db: Database) -> list[ScanRecord]:
     with db.transaction("Not used") as session:
         return list(session.scalars(select(ScanRecord)))
+
+
+def wait_until(is_true: Callable[[], bool]) -> None:
+    """Wait for the server to finish something nobody gets a reply about."""
+    give_up = time.monotonic() + 10
+    while not is_true():
+        assert time.monotonic() < give_up, "It never happened"
+        time.sleep(0.02)
+
+
+def start_upload(
+    server: httpx2.Client, case_id: str, *, whole: bool, seed: int = 9
+) -> socket.socket:
+    """Send a T1 scan, or half of one, and leave the connection open without reading a reply."""
+    scan = good_scan(seed)
+    connection = socket.create_connection((server.base_url.host, server.base_url.port or 0))
+    connection.sendall(
+        f"PUT /api/cases/{case_id}/scans/t1 HTTP/1.1\r\nHost: test\r\n"
+        f"Content-Length: {len(scan)}\r\n\r\n".encode()
+    )
+    connection.sendall(scan if whole else scan[: len(scan) // 2])
+    return connection
+
+
+def unfinished(files: FileStore) -> list[Path]:
+    return list(files.unfinished.iterdir()) if files.unfinished.exists() else []

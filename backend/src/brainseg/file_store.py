@@ -5,6 +5,7 @@ import os
 import shutil
 from collections.abc import Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
 from tempfile import mkdtemp
@@ -53,6 +54,29 @@ class FileStore:
             return
         except OSError as error:
             log.warning("A saved file could not be deleted: %s", type(error).__name__)
+
+    def saved_before(self, pattern: str, moment: datetime) -> list[str]:
+        """Name the saved folders matching a pattern that nothing has changed since a moment."""
+        old = (place for place in self.saved.glob(pattern) if _last_change(place) < moment)
+        return [str(place.relative_to(self.saved)) for place in old]
+
+    def delete_unfinished_before(self, moment: datetime) -> int:
+        """Delete what a crash left half done. An upload still arriving changes its files."""
+        if not self.unfinished.exists():
+            return 0
+        old = [place for place in self.unfinished.iterdir() if _last_change(place) < moment]
+        for place in old:
+            shutil.rmtree(place, ignore_errors=True)
+        return len(old)
+
+
+def _last_change(folder: Path) -> datetime:
+    """Return when anything in a folder last changed. One that has just gone counts as new."""
+    try:
+        latest = max(place.stat().st_mtime for place in (folder, *folder.rglob("*")))
+    except FileNotFoundError:
+        return datetime.now(UTC)
+    return datetime.fromtimestamp(latest, UTC)
 
 
 def _force_to_disk(file: Path) -> None:
