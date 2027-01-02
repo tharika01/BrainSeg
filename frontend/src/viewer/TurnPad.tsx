@@ -24,7 +24,7 @@ export function TurnPad({ onTurn }: Props) {
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- "application" is the role for an area with its own keys
     <div
-      className="one-view turn-pad"
+      className="one-view large turn-pad"
       role="application"
       aria-label="3D view of the head. Turn it with the arrow keys."
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- "application" is the role that lets screen readers pass the arrow keys on
@@ -50,7 +50,7 @@ export function TurnPad({ onTurn }: Props) {
         }
       }}
     >
-      <span>In 3D, drag to turn</span>
+      <span>In 3D. Drag to turn</span>
     </div>
   )
 }

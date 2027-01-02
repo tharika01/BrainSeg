@@ -1,3 +1,4 @@
+import { SLICE_TYPE } from '@niivue/niivue'
 import { beforeEach, expect, test, vi } from 'vitest'
 import { startHeadView } from './headView.ts'
 
@@ -8,7 +9,12 @@ interface Opened {
 
 // jsdom can't draw, so this stands in for NiiVue and keeps what it was told.
 const { made, opening } = vi.hoisted(() => ({
-  made: [] as { opts: Record<string, unknown>; volumes: Opened[]; drawn: Opened[][] }[],
+  made: [] as {
+    large: unknown
+    opts: Record<string, unknown>
+    volumes: Opened[]
+    drawn: Opened[][]
+  }[],
   opening: vi.fn<(options: { file: File }) => Promise<unknown>>(),
 }))
 vi.mock('@niivue/niivue', () => ({
@@ -21,7 +27,10 @@ vi.mock('@niivue/niivue', () => ({
     gl = { getExtension: () => null }
     addColormap = vi.fn<() => void>()
     attachToCanvas = vi.fn<() => Promise<void>>()
-    setCustomLayout = vi.fn<() => void>()
+    large: unknown
+    setCustomLayout(layout: { sliceType: unknown; position: number[] }[]) {
+      this.large = layout.find(({ position }) => position[3] === 1)?.sliceType
+    }
     setScale = vi.fn<() => void>()
     setRenderAzimuthElevation = vi.fn<() => void>()
     drawScene = vi.fn<() => void>()
@@ -64,6 +73,14 @@ test('the patient’s left is drawn on our right, as the page says', async () =>
   const { viewer } = await start()
 
   expect(viewer.opts['isRadiologicalConvention']).toBe(true)
+})
+
+test('the view someone chose is drawn large, where the page puts its name', async () => {
+  const { view, viewer } = await start()
+  expect(viewer.large).toBe(SLICE_TYPE.AXIAL)
+
+  view.enlarge('3d')
+  expect(viewer.large).toBe(SLICE_TYPE.RENDER)
 })
 
 test('a scan and its outline are drawn together, and the scan shows through', async () => {
