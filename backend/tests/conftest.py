@@ -7,6 +7,7 @@ from alembic import command
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
+from brainseg.cases.sample import SamplePatient, sample_patient
 from brainseg.database import Database, address, database, migrations
 from brainseg.file_store import FileStore, file_store
 from brainseg.main import app
@@ -44,9 +45,16 @@ def files(tmp_path: Path) -> FileStore:
 
 
 @pytest.fixture
-def api(db: Database, files: FileStore) -> Iterator[TestClient]:
+def sample(tmp_path: Path) -> SamplePatient:
+    """Return where the sample's scans would be. They aren't there until a test adds them."""
+    return SamplePatient(tmp_path / "sample")
+
+
+@pytest.fixture
+def api(db: Database, files: FileStore, sample: SamplePatient) -> Iterator[TestClient]:
     """Return the real API, using the test database and file store."""
     app.dependency_overrides[database] = lambda: db
     app.dependency_overrides[file_store] = lambda: files
+    app.dependency_overrides[sample_patient] = lambda: sample
     yield TestClient(app, raise_server_exceptions=False)
     app.dependency_overrides.clear()

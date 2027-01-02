@@ -176,3 +176,11 @@ def earlier_scan_stays(db: Database, files: FileStore, story: Story) -> None:
 @given(parsers.parse("the case became {status} in another tab"))
 def case_became(db: Database, story: Story, status: str) -> None:
     change_case(db, story.case_id, status=status)
+
+
+@given("the disk is full")
+def disk_is_full(monkeypatch: pytest.MonkeyPatch) -> None:
+    def refuse(*_: object) -> None:
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(FileStore, "save", refuse)
