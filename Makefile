@@ -1,4 +1,4 @@
-.PHONY: setup dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
+.PHONY: setup database migrate dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -10,7 +10,13 @@ setup: ## Install everything
 	cd backend && uv sync
 	cd frontend && pnpm install
 
-dev: ## Run the API and the website together
+database: ## Start Postgres, in Docker. It keeps its records when stopped
+	docker compose up --detach --wait
+
+migrate: database ## Bring the database's tables up to date
+	cd backend && uv run python -m brainseg.database
+
+dev: migrate ## Run the API and the website together
 	$(MAKE) -j2 api web
 
 api:
@@ -25,7 +31,7 @@ format: ## Fix formatting and every lint problem that can be fixed automatically
 
 check: check-backend check-frontend ## Everything that must pass before a commit
 
-check-backend:
+check-backend: database
 	cd backend && uv run ruff format --check $(PYTHON) && uv run ruff check $(PYTHON) && uv run mypy && uv run pytest -q
 
 check-frontend:
