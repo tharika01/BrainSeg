@@ -28,6 +28,8 @@ export interface Case {
   scan_problems: Array<ScanProblem>
   can_add_sample: boolean
   analysis: Analysis | null
+  previous_analyses: Array<PreviousAnalysis>
+  can_rerun: boolean
 }
 
 export interface CaseRow {
@@ -69,6 +71,13 @@ export interface PageOfCases {
   page_size: number
   total_cases: number
   total_pages: number
+}
+
+export interface PreviousAnalysis {
+  id: string
+  release: number
+  finished_at: string
+  result: Result
 }
 
 export type Result = 'glioblastoma' | 'astrocytoma' | 'oligodendroglioma' | 'uncertain' | 'no_tumor_detected'

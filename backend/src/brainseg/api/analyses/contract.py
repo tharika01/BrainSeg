@@ -55,6 +55,20 @@ class Analysis(BaseModel):
     explanation: str | None
 
 
+class PreviousAnalysis(BaseModel):
+    """An earlier analysis that has a result, with enough to offer a link to it."""
+
+    id: UUID
+    release: int
+    finished_at: datetime
+    result: Result
+
+
+def describe_previous(record: AnalysisRecord) -> PreviousAnalysis:
+    """Turn an earlier analysis into a line of its case."""
+    return PreviousAnalysis.model_validate(record, from_attributes=True)
+
+
 def describe_analysis(record: AnalysisRecord) -> Analysis:
     """Turn a saved analysis into what the website receives."""
     answers = [ModelAnswer.model_validate(answer) for answer in record.model_answers or []]

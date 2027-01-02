@@ -5,9 +5,12 @@ from uuid import UUID
 
 from fastapi import APIRouter, Response
 
-from brainseg.api.analyses.outline import read_outline
+from brainseg.api.analyses.contract import Analysis, describe_analysis
+from brainseg.api.analyses.of_case import analyses_of
+from brainseg.api.analyses.outline import find_analysis, read_outline
 from brainseg.api.analyses.service import cancel_analysis, start_analysis
 from brainseg.api.cases.contract import Case, describe_case
+from brainseg.api.cases.service import find_case, use_one_view
 from brainseg.api.dependencies import NII_GZ, Db, Files, send_file
 from brainseg.api.errors import ErrorReply
 from brainseg.api.owner import Owner
@@ -22,21 +25,31 @@ router = APIRouter(
 
 @router.post("/analyze", status_code=HTTPStatus.ACCEPTED, responses={200: {"model": Case}})
 def start(db: Db, owner: Owner, case_id: UUID, response: Response) -> Case:
-    """Queue an analysis and answer at once, or return the one that is already running."""
+    """Queue a first analysis or a rerun, or return the one that is already running."""
     with db.transaction("We couldn't start the analysis. Please try again.") as session:
-        case, analysis, is_new = start_analysis(session, owner, case_id)
+        case, _, is_new = start_analysis(session, owner, case_id)
         if not is_new:
             response.status_code = HTTPStatus.OK
         # The sample is only ever offered to a draft.
-        return describe_case(case, analysis, sample_is_here=False)
+        return describe_case(case, analyses_of(session, case), sample_is_here=False)
 
 
 @router.post("/cancel")
 def cancel(db: Db, owner: Owner, case_id: UUID) -> Case:
     """Stop the analysis at once, or return the case as it is if the analysis has ended."""
     with db.transaction("We couldn't cancel the analysis. Please try again.") as session:
-        case, analysis = cancel_analysis(session, owner, case_id)
-        return describe_case(case, analysis, sample_is_here=False)
+        case, _ = cancel_analysis(session, owner, case_id)
+        return describe_case(case, analyses_of(session, case), sample_is_here=False)
+
+
+@router.get("/analyses/{analysis_id}")
+def open_analysis(db: Db, owner: Owner, case_id: UUID, analysis_id: UUID) -> Analysis:
+    """Return one analysis of this case, such as the one before a rerun."""
+    with db.transaction("We couldn't open this analysis. Please try again.") as session:
+        # It may be the one that is running, and its steps must match the rest of it.
+        use_one_view(session)
+        case = find_case(session, owner, case_id)
+        return describe_analysis(find_analysis(session, case, analysis_id))
 
 
 @router.get(

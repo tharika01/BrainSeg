@@ -1,4 +1,4 @@
-"""The rules for starting and cancelling an analysis."""
+"""The rules for starting, rerunning and cancelling an analysis."""
 
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -85,13 +85,29 @@ def start_analysis(
     newest = newest_analysis(session, case)
     if newest and case.status == CaseStatus.ANALYZING:
         return case, newest, False
+    return case, _save_start(session, case, _release_for(session, case, newest)), True
+
+
+def can_rerun(session: Session, case: CaseRecord, newest: AnalysisRecord) -> bool:
+    """Say whether pressing Rerun now would start another analysis."""
+    if case.status == CaseStatus.ANALYZING:
+        return False
+    try:
+        _release_for(session, case, newest)
+    except ApiError:
+        return False
+    return True
+
+
+def _release_for(session: Session, case: CaseRecord, newest: AnalysisRecord | None) -> int:
+    """Return the release a new analysis would use, or raise the reason it can't start."""
     release = find_in_use(session)
     if release is None:
         raise AnalysisNotAvailableError
     if newest and case.status == CaseStatus.DONE and newest.release == release:
         raise AlreadyAnalyzedError
     _check_scans(case)
-    return case, _save_start(session, case, release), True
+    return release
 
 
 def cancel_analysis(
