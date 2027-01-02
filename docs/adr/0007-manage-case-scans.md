@@ -146,6 +146,14 @@ If anything fails before step 5, the case hasn't changed. Leftover files with no
 
 On our scans, reading and checking took about 0.04 seconds and compressing the copy about 0.15, so this fits inside the upload.
 
+**Uploads don't slow anyone else down:**
+
+- The file arrives in pieces, straight into the temporary file. The server never holds a whole upload in memory.
+- Checking and compressing run in separate threads, only a few at a time. Inside the API's main loop they would freeze every other request. In a trial with four made-up, full-size scans, others waited up to 1 second that way, and 0.002 seconds with threads.
+- An upload that sends nothing for 60 seconds is dropped. A laptop that crashes or loses power can't tell us it has gone.
+
+**Progress is real.** The browser reports how much of the file it has sent, through `XMLHttpRequest`, and the row shows that. At 100% the row says "Checking your scan" until the reply arrives.
+
 What is saved for each scan:
 
 | Field | Why |
@@ -230,6 +238,16 @@ sequenceDiagram
 ```
 
 If Stop comes just after the scan was saved, the row shows the new scan. The person can remove it.
+
+Other interruptions end the same way. The slot is either as it was or holds the complete new scan, never half a file:
+
+| What happens | Result |
+|---|---|
+| The page is reloaded or closed | The upload ends and its temporary file is deleted. Finished scans are still there |
+| The person's computer crashes or goes offline | The same, once the upload has been silent for 60 seconds |
+| The server crashes | The page shows that the upload didn't finish. The daily cleanup removes any leftover file |
+
+An unfinished file is chosen again from the start.
 
 **5. Remove a scan**
 
@@ -323,6 +341,8 @@ It fits behind the same rows and requests. Scans that are refused today for size
 | Alternative | Why not |
 |---|---|
 | One upload with all four scans | One bad file or a dropped connection would lose all four. |
+| Continue a broken upload where it stopped | Our files are usually about 4.5 MB, so starting again is quick. It is worth building for files of hundreds of MB. |
+| Check each upload in a background job | The check takes about 0.2 seconds. The page would have to keep asking for an answer it can have straight away. |
 | Check the files only after Start analysis | People would wait in the queue to learn they picked the wrong file. |
 | Accept any size and let the model try | We have only tested one format. A wrong answer looks the same as a right one. |
 | A Resize button | It asks people to fix something they may not understand, and resizing alone isn't enough. |
@@ -347,7 +367,9 @@ API tests run against a real Postgres and a temporary file store, using small ma
 - After saving, the numbers, scaling and position match the original exactly.
 - A made-up name placed in every free-text field, an extra block and the compressed header appears nowhere in the saved file, the database, the replies or the logs.
 - A bad replacement keeps the earlier scan. A good one removes the old file, unless an analysis used it.
-- An upload that ends early leaves no record and no file.
+- An upload that ends early, or goes silent, leaves no record and no file.
+- If the server stops at any step, the slot is as it was or holds the complete new scan, and the cleanup removes leftovers.
+- Other requests stay quick while four scans upload and are checked.
 - Four uploads at once all succeed. Two to the same slot leave one scan and one file.
 - An upload that finishes after the case stops being a draft gets 409.
 - The first scan clears `is_blank`, also when that scan is removed later.
@@ -361,7 +383,8 @@ API tests run against a real Postgres and a temporary file store, using small ma
 
 Website tests:
 
-- Each row shows its own progress, error and buttons.
+- Each row shows its own progress, "Checking your scan", error and buttons.
+- After a reload in the middle of an upload, finished scans are still there and the unfinished slot is as it was.
 - Stop, Replace, Remove and Try again work, and a failed replacement still shows the earlier scan.
 - After Replace the row shows the new picture, and after Remove it shows none.
 - The original file name is never sent.
