@@ -11,6 +11,7 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 - `add-scan`: one file for each of four rows, checked and shown with a picture.
 - `delete`: erase a case for good, unless it is being analyzed.
 - `scans-together`: say when saved scans don't line up, or are the same scan twice.
+- `sample-patient`: fill a blank case with the one public patient anyone can try.
 - `change-scan`: replace or remove a scan, or stop an upload.
 
 ## How to get to it
@@ -39,6 +40,7 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 - **A crash.** `tests/cases/test_protect_uploads.py` starts a real API and kills it at four moments. To try it by hand, kill the API during a slowed upload and start it again: the row is as it was, and the leftover stays in `data/files/unfinished` until it is a day old.
 - **All four in.** Start analysis stays off and says "Analysis isn't available yet". The Cases list shows "4 of 4 scans added" and the T1 picture.
 - **Scans that don't belong together.** Add three scans of the sample patient, then a made-up scan that sits somewhere else: only that row is named. Add the T1 file as T2 too: both rows are named. Start analysis gives the problem as its reason. Put the right files back and each message goes away.
+- **Sample patient.** It needs the patient's four scans in `data/raw/ucsf-pdgm/UCSF-PDGM-0103/`. On a blank case, click Use the sample patient. All four rows fill, the instructions go, and a notice says our models learned from this patient. Remove or replace scans: the notice stays until the last sample scan is gone. Rename a blank case, or rename that folder and reload: the button isn't offered.
 - **Delete.** The question starts on Keep it. Delete case returns to the page of the list you came from, and `data/files/saved/cases/` has nothing of that case left.
 - **Delete while analyzing.** Set it in the database: `update cases set status = 'analyzing' where name = '…'`. After a reload Delete is off and the page says why. Set it while the question is open to see the refusal. Set it back afterwards.
 - **Database down.** Run `docker compose stop postgres`, then click New case. It says the case couldn't be created. Run `make database`, then click Try again: the case opens.
