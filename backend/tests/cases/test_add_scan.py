@@ -1,58 +1,28 @@
 import logging
-import time
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from threading import Event, Thread
+from threading import Event
 from uuid import uuid4
 
 import httpx2
 import nibabel as nib
 import numpy as np
 import pytest
-import uvicorn
 from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, scenarios, then, when
-from sqlalchemy import select, text
+from sqlalchemy import text
 
 from brainseg.cases import uploads
-from brainseg.cases.records import ScanRecord
 from brainseg.database import Database
 from brainseg.file_store import FileStore
-from brainseg.main import app
 from brainseg.scans.intake import CleanScan, take_in
 from brainseg.scans.nifti import load_image
 from tests.cases.conftest import Story, change_case
-from tests.scans.made_up import SPOILED, ball, packed, scan_bytes, scan_naming
+from tests.cases.uploading import TYPES, add, add_together, good_scan, saved_files, saved_scans
+from tests.scans.made_up import SPOILED, packed, scan_bytes, scan_naming
 
 scenarios("add_scan.feature")
-
-TYPES = ("t1", "t1_contrast", "t2", "flair")
-
-
-def good_scan(seed: int = 0) -> bytes:
-    return packed(scan_bytes(ball(seed)))
-
-
-def add(
-    api: TestClient | httpx2.Client, case_id: str, scan_type: str, content: bytes
-) -> httpx2.Response:
-    return api.put(f"/api/cases/{case_id}/scans/{scan_type}", content=content)
-
-
-def add_together(api: TestClient, case_id: str, chosen: dict[str, bytes]) -> list[httpx2.Response]:
-    with ThreadPoolExecutor(len(chosen)) as rows:
-        return list(rows.map(lambda row: add(api, case_id, *row), chosen.items()))
-
-
-def saved_files(files: FileStore) -> list[Path]:
-    """Return every file in the store, finished or not."""
-    return sorted(path for path in files.root.rglob("*") if path.is_file())
-
-
-def saved_scans(db: Database) -> list[ScanRecord]:
-    with db.transaction("Not used") as session:
-        return list(session.scalars(select(ScanRecord)))
 
 
 @given("the disk is full")
@@ -61,11 +31,6 @@ def disk_is_full(monkeypatch: pytest.MonkeyPatch) -> None:
         raise OSError(28, "No space left on device")
 
     monkeypatch.setattr(FileStore, "save", refuse)
-
-
-@when("I add a T1 scan")
-def add_t1(api: TestClient, story: Story) -> None:
-    story.replies.append(add(api, story.case_id, "t1", good_scan()))
 
 
 @when("I add a file that isn't a scan")
@@ -152,22 +117,6 @@ def list_shows_scans(api: TestClient, story: Story) -> None:
     assert row["preview_url"] == story.replies[0].json()["preview_url"]
 
 
-@then("the case has no scans and no files")
-def nothing_saved(db: Database, files: FileStore) -> None:
-    assert saved_scans(db) == []
-    no_files_left(files)
-
-
-@then("no files are left")
-def no_files_left(files: FileStore) -> None:
-    assert saved_files(files) == []
-
-
-@pytest.fixture
-def case_id(api: TestClient) -> str:
-    return str(api.post("/api/cases").json()["id"])
-
-
 @pytest.mark.parametrize("code", SPOILED)
 def test_each_refusal_leaves_the_earlier_scan_alone(
     api: TestClient, files: FileStore, case_id: str, code: str
@@ -243,22 +192,6 @@ def test_two_uploads_to_one_slot_leave_one_scan_and_its_files(
     (kept,) = saved_scans(db)
     assert {path.parent.name for path in saved_files(files)} == {str(kept.id)}
     assert len(saved_files(files)) == 2
-
-
-@pytest.fixture
-def real_server(api: TestClient) -> Iterator[httpx2.Client]:
-    """Run the API as it really runs, where every request shares one main loop."""
-    del api  # Named so that the test database and file store are in place
-    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
-    running = Thread(target=server.run)
-    running.start()
-    while not server.started:
-        time.sleep(0.01)
-    port = server.servers[0].sockets[0].getsockname()[1]
-    with httpx2.Client(base_url=f"http://127.0.0.1:{port}", timeout=20) as client:
-        yield client
-    server.should_exit = True
-    running.join()
 
 
 def test_other_requests_are_answered_while_four_scans_are_checked(
