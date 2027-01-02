@@ -131,6 +131,7 @@
 }
 
 .sample-notice,
+.finished-first,
 .interrupted {
   margin: 16px 0 24px;
   padding: 14px 18px;
@@ -138,10 +139,15 @@
   background: var(--soft);
 }
 
-/* Something isn't working right now, and nothing is lost. */
+/* Both sit inside a line that is always there, for screen readers. */
+.finished-first,
 .interrupted {
   display: block;
   margin-bottom: 16px;
+}
+
+/* Something isn't working right now, and nothing is lost. */
+.interrupted {
   border-left-color: var(--danger);
 }
 

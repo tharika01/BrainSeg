@@ -8,6 +8,7 @@ const ABOUT_THE_CASE = new Set([
   'scans_missing',
   'scans_do_not_match',
   'already_analyzed',
+  'not_analyzing',
 ])
 
 /**

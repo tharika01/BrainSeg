@@ -64,7 +64,9 @@ test('a waiting case shows its four steps, and nothing that can’t be used yet'
     'Explain Waiting',
   ])
   expect(screen.getByText('Analyzing')).toBeTruthy()
-  expect(screen.queryByRole('button')).toBeNull()
+  expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Cancel analysis',
+  ])
   expect(screen.queryByText('Made-up values.')).toBeNull()
 })
 
