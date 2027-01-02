@@ -1,26 +1,43 @@
 import { useEffect } from 'react'
-import { CasesPage } from './CasesPage.tsx'
+import { CasePage } from './cases/CasePage.tsx'
+import { CasesPage } from './cases/CasesPage.tsx'
 import { OverviewPage } from './overview/OverviewPage.tsx'
-import { type Page, usePage } from './route.ts'
+import { readAddress, type Route, useAddress } from './route.ts'
 import { SiteFooter } from './SiteFooter.tsx'
 import { SiteHeader } from './SiteHeader.tsx'
 
-const TITLE: Record<Page, string> = { overview: 'BrainSeg', cases: 'Cases · BrainSeg' }
+function PageFor({ route }: { route: Route }) {
+  switch (route.page) {
+    case 'overview':
+      return <OverviewPage />
+    case 'cases':
+      return <CasesPage />
+    case 'case':
+      // A new page for each case, so nothing from the last one is left behind.
+      return <CasePage key={route.caseId} caseId={route.caseId} />
+  }
+}
 
 export function App() {
-  const page = usePage()
+  const address = useAddress()
+  const route = readAddress(address)
 
   // The browser looks for #data before React has drawn it, so go there once it exists.
   useEffect(() => {
-    document.title = TITLE[page]
-    const target = document.getElementById(window.location.hash.slice(1))
-    target?.scrollIntoView({ behavior: 'instant' })
-  }, [page])
+    const target = document.getElementById(address.slice(1))
+    if (target) {
+      target.scrollIntoView({ behavior: 'instant' })
+    } else {
+      window.scrollTo({ top: 0, behavior: 'instant' })
+    }
+  }, [address])
 
   return (
     <>
-      <SiteHeader page={page} />
-      <main>{page === 'cases' ? <CasesPage /> : <OverviewPage />}</main>
+      <SiteHeader tab={route.page === 'overview' ? 'overview' : 'cases'} />
+      <main>
+        <PageFor route={route} />
+      </main>
       <SiteFooter />
     </>
   )

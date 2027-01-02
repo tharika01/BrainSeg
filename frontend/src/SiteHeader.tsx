@@ -1,12 +1,13 @@
-import type { Page } from './route.ts'
 import { ThemeSwitch } from './ThemeSwitch.tsx'
 
-const TABS: { page: Page; name: string }[] = [
-  { page: 'overview', name: 'Overview' },
-  { page: 'cases', name: 'Cases' },
+type Tab = 'overview' | 'cases'
+
+const TABS: { id: Tab; name: string }[] = [
+  { id: 'overview', name: 'Overview' },
+  { id: 'cases', name: 'Cases' },
 ]
 
-export function SiteHeader({ page }: { page: Page }) {
+export function SiteHeader({ tab: open }: { tab: Tab }) {
   return (
     <header className="site-header">
       <div className="wrap">
@@ -16,10 +17,10 @@ export function SiteHeader({ page }: { page: Page }) {
         <nav aria-label="Main">
           {TABS.map((tab) => (
             <a
-              key={tab.page}
+              key={tab.id}
               className="tab"
-              href={`#${tab.page}`}
-              aria-current={tab.page === page ? 'page' : undefined}
+              href={`#${tab.id}`}
+              aria-current={tab.id === open ? 'page' : undefined}
             >
               {tab.name}
             </a>

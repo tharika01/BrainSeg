@@ -129,15 +129,17 @@ button {
   color: var(--on-accent);
 }
 
+.button:disabled {
+  border-color: var(--soft);
+  background: var(--soft);
+  color: var(--mute);
+  cursor: default;
+}
+
 .lead {
   max-width: 64ch;
   margin: 12px 0 32px;
   color: var(--mute);
-}
-
-.cases {
-  padding-block: 40px 64px;
-  scroll-margin-top: 200px;
 }
 
 h1 {
