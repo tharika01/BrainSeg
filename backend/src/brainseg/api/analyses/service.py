@@ -16,7 +16,6 @@ from brainseg.database.records import (
     AnalysisStatus,
     CaseRecord,
     CaseStatus,
-    JobRecord,
     Queue,
     ScanType,
     Step,
@@ -24,6 +23,7 @@ from brainseg.database.records import (
     StepStatus,
 )
 from brainseg.releases.in_use import find_in_use
+from brainseg.workers.queue import add_job
 
 
 class AnalysisNotAvailableError(ApiError):
@@ -112,8 +112,6 @@ def _save_start(session: Session, case: CaseRecord, release: int) -> AnalysisRec
     )
     session.add(analysis)
     session.flush()  # The job below points at the analysis, so Postgres needs that one first
-    session.add(
-        JobRecord(analysis_id=analysis.id, queue=Queue.OUTLINE, loan_number=0, added_at=now)
-    )
+    add_job(session, analysis.id, Queue.OUTLINE)
     case.status = CaseStatus.ANALYZING
     return analysis

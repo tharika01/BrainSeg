@@ -32,21 +32,9 @@ from tests.helpers.uploading import (
     someone_waits,
     wait_until,
 )
-from tests.integration.api.conftest import blank_case
+from tests.integration.api.analyses.conftest import ready_case
 
 scenarios("start.feature")
-
-
-@given(parsers.parse("release {release:d} is in use"))
-@when(parsers.parse("release {release:d} comes into use"))
-def release_in_use(db: Database, release: int) -> None:
-    use_release(db, release)
-
-
-@given("I have a case with four good scans")
-def ready_case(api: TestClient, story: Story) -> None:
-    blank_case(api, story)
-    add_four(api, story.case_id)
 
 
 @given("I have a case with the same scan in two rows")
@@ -63,11 +51,6 @@ def removed_elsewhere(api: TestClient, story: Story) -> None:
 @given("the case was deleted in another tab")
 def deleted_elsewhere(api: TestClient, story: Story) -> None:
     assert api.delete(f"/api/cases/{story.case_id}").status_code == 204
-
-
-@when("I press Start analysis")
-def press_start(api: TestClient, story: Story) -> None:
-    story.replies.append(api.post(f"/api/cases/{story.case_id}/analyze"))
 
 
 @when("I press Start analysis in two tabs at the same moment")
@@ -191,13 +174,6 @@ def keeps_scans(api: TestClient, story: Story) -> None:
     assert (story.reply.status_code, story.reply.json()["code"]) == (409, "not_a_draft")
     started = story.replies[0].json()
     assert api.get(f"/api/cases/{story.case_id}").json()["scans"] == started["scans"]
-
-
-@pytest.fixture
-def ready(api: TestClient, case_id: str) -> str:
-    """Return a case that only needs a release to start."""
-    add_four(api, case_id)
-    return case_id
 
 
 def test_each_refusal_has_its_own_status_and_code(
