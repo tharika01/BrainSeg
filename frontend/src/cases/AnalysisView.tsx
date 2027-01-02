@@ -18,7 +18,8 @@ const WAITING: Headline = {
 
 const CARRIES_ON = <p className="quiet">You can leave this page. The analysis carries on.</p>
 
-const sizeSentence = (ml: number | null) => (ml === null ? '' : `It’s ${aboutSizeOf(ml)} in size. `)
+const sizeSentence = (ml: number | null) =>
+  ml === null ? '' : `It’s ${aboutSizeOf(ml)} in size, and its outline is shown on the scan. `
 
 const RUNNING: Record<Step, (analysis: Analysis) => { heading: string; sentence: string }> = {
   check_scans: () => ({
@@ -27,7 +28,8 @@ const RUNNING: Record<Step, (analysis: Analysis) => { heading: string; sentence:
   }),
   find_tumor: () => ({
     heading: 'Looking for a tumor',
-    sentence: 'A model is studying every point of the four scans.',
+    sentence:
+      'A model is studying every point of the four scans. If it finds a tumor, its outline will appear here.',
   }),
   identify_type: ({ volume_ml: size }) => ({
     heading: 'We found an area that looks like a tumor',

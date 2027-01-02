@@ -88,7 +88,11 @@ test('the size of the area is rounded and given once it is known', async () => {
   const analysis = { ...analysisWith('done', 'done', 'running', 'waiting'), volume_ml: 41.96 }
   await open({ ...WAITING_CASE, analysis })
 
-  expect(screen.getByText('It’s about 42 ml in size. Now we’re working out its type.')).toBeTruthy()
+  expect(
+    screen.getByText(
+      'It’s about 42 ml in size, and its outline is shown on the scan. Now we’re working out its type.',
+    ),
+  ).toBeTruthy()
 })
 
 test('made-up models are labelled', async () => {
