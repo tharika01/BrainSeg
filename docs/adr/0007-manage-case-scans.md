@@ -247,7 +247,7 @@ Other interruptions end the same way. The slot is either as it was or holds the 
 | The person's computer crashes or goes offline | The same, once the upload has been silent for 60 seconds |
 | The server crashes | The page shows that the upload didn't finish. The daily cleanup removes any leftover file |
 
-An unfinished file is chosen again from the start.
+An unfinished file is chosen again from the start. To prevent accidents, the browser asks before the page is closed or reloaded, only while a file is uploading.
 
 **5. Remove a scan**
 
@@ -384,6 +384,7 @@ API tests run against a real Postgres and a temporary file store, using small ma
 Website tests:
 
 - Each row shows its own progress, "Checking your scan", error and buttons.
+- The browser asks before leaving while a file is uploading, and not otherwise.
 - After a reload in the middle of an upload, finished scans are still there and the unfinished slot is as it was.
 - Stop, Replace, Remove and Try again work, and a failed replacement still shows the earlier scan.
 - After Replace the row shows the new picture, and after Remove it shows none.
