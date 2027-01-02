@@ -6,6 +6,7 @@ import { CasePage } from './CasePage.tsx'
 import { BLANK_CASE, fakeApi, refuse, reply } from './fakes.ts'
 
 const open = () => render(<CasePage caseId={BLANK_CASE.id} />)
+const back = () => screen.getByRole('link', { name: 'All cases' }).getAttribute('href')
 afterEach(cleanup)
 
 test('a blank case shows four empty rows and why Start analysis is off', async () => {
@@ -27,6 +28,15 @@ test('a blank case shows four empty rows and why Start analysis is off', async (
   )
   expect(screen.getByText('Still needed: T1, T1 with contrast, T2, FLAIR')).toBeTruthy()
   await waitFor(() => expect(document.title).toBe('case-7f3a9c · BrainSeg'))
+})
+
+test('one arrow leads back to every case, while the case opens and after', async () => {
+  fakeApi().mockReturnValue(reply(200, BLANK_CASE))
+  open()
+
+  expect(back()).toBe('#cases')
+  await screen.findByRole('heading', { level: 1 })
+  expect(back()).toBe('#cases')
 })
 
 test('a case that isn’t a draft says so and offers no rows to fill', async () => {

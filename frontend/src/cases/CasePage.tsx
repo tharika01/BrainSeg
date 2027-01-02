@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Case } from '../api/types.ts'
 import { useTitle } from '../useTitle.ts'
+import { BackToCases } from './BackToCases.tsx'
 import { CaseHeading } from './CaseHeading.tsx'
 import './cases.css'
 import { DraftCase } from './DraftCase.tsx'
@@ -23,9 +24,7 @@ export function CasePage({ caseId }: { caseId: string }) {
 
   return (
     <div className="wrap cases">
-      <a className="back" href="#cases">
-        All cases
-      </a>
+      {!shown && <BackToCases />}
       {problem && <Problem failure={problem} onRetry={retry} />}
       {!shown && !problem && <output>Opening the case…</output>}
       {shown && (

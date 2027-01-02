@@ -15,10 +15,16 @@
   margin: 8px 0 24px;
 }
 
-.back {
-  display: inline-flex;
+/* Keeps the arrow beside the name when a long name wraps. */
+.case-title {
+  display: flex;
   align-items: center;
-  min-height: 44px;
+  gap: 14px;
+  min-width: 0;
+}
+
+.case-title .icon-button {
+  flex: none;
 }
 
 .title-row {

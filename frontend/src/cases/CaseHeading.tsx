@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { RequestFailure } from '../api/send.ts'
 import type { Case } from '../api/types.ts'
+import { BackToCases } from './BackToCases.tsx'
 import { DeleteDialog } from './DeleteDialog.tsx'
 import { RenameDialog } from './RenameDialog.tsx'
 import { STATUS_NAMES } from './words.ts'
@@ -21,7 +22,10 @@ export function CaseHeading({ shown, onRenamed, onRefused }: Props) {
   return (
     <>
       <div className="title-row">
-        <h1>{shown.name}</h1>
+        <div className="case-title">
+          <BackToCases />
+          <h1>{shown.name}</h1>
+        </div>
         <span className="status">{STATUS_NAMES[shown.status]}</span>
         <div className="case-buttons">
           <button type="button" className="button" onClick={() => setAsking('rename')}>

@@ -23,7 +23,7 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 ## Driving it
 
 - **Create.** Click New case. The heading is `case-` and the first six characters of the ID in the address. The page shows Draft, four rows that say "Not added yet", and "Still needed: T1, T1 with contrast, T2, FLAIR".
-- **No second blank case.** Click All cases, then New case again. The same case opens.
+- **No second blank case.** Click the back arrow, then New case again. The same case opens.
 - **Reload.** Reload a case's page. It opens the same case.
 - **Broken link.** Open `#cases/not-an-id`. It says the link doesn't look right and offers Go to Cases.
 - **List.** Each row shows the name, where the case has got to, and its status. Clicking anywhere on the row opens the case.
