@@ -137,6 +137,12 @@ class CaseRecord(Record):
     is_blank: Mapped[bool]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     scans: Mapped[list["ScanRecord"]] = relationship(passive_deletes="all")
+    analyses: Mapped[list["AnalysisRecord"]] = relationship(passive_deletes="all")
+
+    @property
+    def has_result(self) -> bool:
+        """Say whether any analysis gave a result, even if a later one failed."""
+        return any(analysis.result for analysis in self.analyses)
 
     @classmethod
     def blank(cls, owner_id: UUID) -> "CaseRecord":

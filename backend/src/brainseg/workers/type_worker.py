@@ -41,9 +41,10 @@ class TypeWork:
         try:
             radiomics, densenet = self._ask(models, analysis, used)
         except (UnusableScansError, UnusableOutlineError) as error:
-            log.error("An analysis failed at Identify type: %s", error)  # noqa: TRY400 (the reason is enough)
             with jobs.save_under(loan) as running:
                 running.end(AnalysisStatus.FAILED)
+            # Only now, because a worker that is late may find files gone that nobody needs.
+            log.error("An analysis failed at Identify type: %s", error)  # noqa: TRY400 (the reason is enough)
             return
         with jobs.save_under(loan) as running:
             running.analysis.model_answers = [

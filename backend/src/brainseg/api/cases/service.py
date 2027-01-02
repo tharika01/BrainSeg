@@ -30,13 +30,13 @@ class CaseNotFoundError(ApiError):
 
 
 class CaseIsAnalyzingError(ApiError):
-    """Deleting would end work in progress, so cancelling has to be a choice of its own."""
+    """This would end work in progress, so cancelling has to be a choice of its own."""
 
-    def __init__(self) -> None:
+    def __init__(self, what_next: str) -> None:
         super().__init__(
             HTTPStatus.CONFLICT,
             "case_is_analyzing",
-            "This case is being analyzed. Cancel the analysis first, then delete it.",
+            f"This case is being analyzed. Cancel the analysis first, then {what_next}.",
         )
 
 
@@ -134,7 +134,7 @@ def delete_case(session: Session, owner: UUID, case_id: UUID) -> None:
     """Erase a case's records. Postgres erases its scans' records with it."""
     case = find_case(session, owner, case_id, to_change=True)
     if case.status == CaseStatus.ANALYZING:
-        raise CaseIsAnalyzingError
+        raise CaseIsAnalyzingError("delete it")
     session.delete(case)
 
 

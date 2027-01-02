@@ -5,8 +5,9 @@ from uuid import UUID
 
 from fastapi import APIRouter, Response
 
+from brainseg.api.analyses.change_scans import change_scans
 from brainseg.api.analyses.contract import Analysis, describe_analysis
-from brainseg.api.analyses.of_case import analyses_of
+from brainseg.api.analyses.of_case import NO_ANALYSES, analyses_of
 from brainseg.api.analyses.outline import find_analysis, read_outline
 from brainseg.api.analyses.service import cancel_analysis, start_analysis
 from brainseg.api.cases.contract import Case, describe_case
@@ -54,6 +55,19 @@ def open_analysis(db: Db, owner: Owner, case_id: UUID, analysis_id: UUID) -> Ana
         return describe_analysis(
             analysis, service_responding=is_service_responding(session, analysis)
         )
+
+
+@router.post("/change-scans")
+def change(db: Db, files: Files, owner: Owner, case_id: UUID) -> Case:
+    """Make a failed or cancelled case a draft again, with its four scans still in place."""
+    with db.transaction("We couldn't make this case a draft again. Please try again.") as session:
+        case, forgotten = change_scans(session, owner, case_id)
+        reply = describe_case(case, NO_ANALYSES, sample_is_here=False)
+    # Only now, so a record never points at an outline that is gone. One that can't be deleted is
+    # left for the daily cleanup.
+    for folder in forgotten:
+        files.delete(folder)
+    return reply
 
 
 @router.get(

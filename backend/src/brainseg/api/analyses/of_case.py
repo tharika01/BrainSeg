@@ -5,6 +5,7 @@ from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
 
+from brainseg.api.analyses.change_scans import can_change_scans
 from brainseg.api.analyses.newest import earlier_results, newest_analysis
 from brainseg.api.analyses.service import can_rerun
 from brainseg.database.records import AnalysisRecord, CaseRecord
@@ -18,6 +19,7 @@ class CaseAnalyses:
     newest: AnalysisRecord | None = None
     earlier: Sequence[AnalysisRecord] = ()
     can_rerun: bool = False
+    can_change_scans: bool = False
     service_responding: bool = True
 
 
@@ -31,8 +33,9 @@ def analyses_of(session: Session, case: CaseRecord) -> CaseAnalyses:
     if newest is None:
         return NO_ANALYSES
     return CaseAnalyses(
-        newest,
-        earlier_results(session, case, newest),
-        can_rerun(session, case, newest),
-        is_service_responding(session, newest),
+        newest=newest,
+        earlier=earlier_results(session, case, newest),
+        can_rerun=can_rerun(session, case, newest),
+        can_change_scans=can_change_scans(case),
+        service_responding=is_service_responding(session, newest),
     )

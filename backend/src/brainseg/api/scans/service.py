@@ -20,11 +20,10 @@ from brainseg.database.records import (
 )
 from brainseg.file_store.places import scan_folder
 
+ALREADY_ANALYZED = "This case has already been analyzed. Create a new case to use different scans."
 WHY_SCANS_CANT_CHANGE = {
     CaseStatus.ANALYZING: "This case is already being analyzed, so its scans can't change.",
-    CaseStatus.DONE: (
-        "This case has already been analyzed. Create a new case to use different scans."
-    ),
+    CaseStatus.DONE: ALREADY_ANALYZED,
     CaseStatus.FAILED: "To use different scans in this case, choose Change scans first.",
     CaseStatus.CANCELLED: "To use different scans in this case, choose Change scans first.",
 }
@@ -33,21 +32,30 @@ WHY_SCANS_CANT_CHANGE = {
 class NotADraftError(ApiError):
     """Scans can change only in a draft."""
 
-    def __init__(self, status: CaseStatus) -> None:
-        super().__init__(HTTPStatus.CONFLICT, "not_a_draft", WHY_SCANS_CANT_CHANGE[status])
+    def __init__(self, case: CaseRecord) -> None:
+        # With an earlier result, a failed or cancelled case can't be changed at all.
+        has_stopped = case.status in {CaseStatus.FAILED, CaseStatus.CANCELLED}
+        why = (
+            ALREADY_ANALYZED
+            if has_stopped and case.has_result
+            else WHY_SCANS_CANT_CHANGE[CaseStatus(case.status)]
+        )
+        super().__init__(HTTPStatus.CONFLICT, "not_a_draft", why)
 
 
 def find_draft(session: Session, owner: UUID, case_id: UUID) -> CaseRecord:
     """Return a case whose scans may change. It stays locked, so it can't stop being a draft."""
     case = find_case(session, owner, case_id, to_change=True)
     if case.status != CaseStatus.DRAFT:
-        raise NotADraftError(CaseStatus(case.status))
+        raise NotADraftError(case)
     return case
 
 
 def still_needed(session: Session, file_ids: Collection[UUID]) -> set[UUID]:
     """Return the scans and outlines whose files must stay. Every deletion of files asks first."""
-    # The scans an analysis used can't leave their slots, so their own records keep them here.
+    # A scan is needed for as long as it is in a slot. That covers analyses too: while one runs, and
+    # for good once one has a result, the case can't be a draft, so its scans can't leave their
+    # slots. An attempt that failed or was cancelled doesn't need its scans or outline any more.
     scans = select(ScanRecord.id).where(ScanRecord.id.in_(file_ids))
     outlines = select(AnalysisRecord.outline_id).where(AnalysisRecord.outline_id.in_(file_ids))
     return {needed for needed in session.scalars(union_all(scans, outlines)) if needed}
