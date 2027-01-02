@@ -111,7 +111,7 @@ Content-Type: application/octet-stream
 }
 ```
 
-`scan_problems` can hold `same_scan_twice` and `scans_do_not_line_up`. They aren't errors, because each scan was saved. Both are worked out as soon as two scans are in, and each names the scans involved. When one scan doesn't line up and all the others do, only that one is named. Otherwise all of them are. Start analysis needs `missing_scans` and `scan_problems` to be empty, and the server checks again when it is pressed.
+`scan_problems` can hold `same_scan_twice` and `scans_do_not_line_up`. They aren't errors, because each scan was saved. Both are worked out as soon as two scans are in, and each names the scans involved. Two scans line up when none of their corners are half a millimetre or more apart. That forgives only rounding: in both of our datasets, all four scans of every patient sit in exactly the same place. When one scan doesn't line up and all the others do, only that one is named. Otherwise all of them are. Start analysis needs `missing_scans` and `scan_problems` to be empty, and the server checks again when it is pressed.
 
 ### Errors
 
