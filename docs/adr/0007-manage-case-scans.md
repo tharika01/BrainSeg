@@ -141,7 +141,7 @@ flowchart LR
 3. **Make a clean copy.** We write a new file with the same stored numbers, scaling and position. A file can hold two positions, and only the one that programs read is kept. Free-text fields, extra blocks and the old compressed name are left out. We also make the preview and a fingerprint.
 4. **Save** the copy in a folder named by the full case and scan IDs. Two cases with the same short name can't mix.
 5. **Point the slot at it**, in one database step that first locks the case and confirms it is still a draft. The same step clears `is_blank`.
-6. **Delete the replaced file**, unless an earlier analysis used it. The same rule applies when a scan is removed, so a result can always be traced to its scans.
+6. **Delete the replaced file.** A removed scan's file is deleted too. No result can depend on either, because a case with a result [can't change its scans](0008-analyze-a-case.md#change-scans). So a result always keeps the four scans it came from.
 
 If anything fails before step 5, the case hasn't changed. Leftover files with no record are cleaned up once they are a day old, so an upload in progress is never touched.
 
@@ -262,7 +262,7 @@ sequenceDiagram
     participant S as Storage
     U->>W: Remove
     W->>A: DELETE the scan
-    A->>S: Empty the slot, then delete the file unless an analysis used it
+    A->>S: Empty the slot, then delete the file
     A-->>W: 204
     W-->>U: "Not added yet"
 ```
@@ -369,7 +369,7 @@ API tests run against a real Postgres and a temporary file store, using small ma
 - A small compressed file that unpacks past the limit is stopped at the limit.
 - After saving, the numbers, scaling and position match the original exactly.
 - A made-up name placed in every free-text field, an extra block and the compressed header appears nowhere in the saved file, the database, the replies or the logs.
-- A bad replacement keeps the earlier scan. A good one removes the old file, and so does Remove, unless an analysis used it.
+- A bad replacement keeps the earlier scan. A good one removes the old file, and so does Remove.
 - An upload that ends early, or goes silent, leaves no record and no file.
 - If the server stops at any step, the slot is as it was or holds the complete new scan, and the cleanup removes leftovers.
 - Other requests stay quick while four scans upload and are checked.
