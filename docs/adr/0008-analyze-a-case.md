@@ -1,6 +1,6 @@
 # Analyze a case: start, watch, cancel, rerun and change scans
 
-> **Agreed, not built yet.** The requests in this design:
+> **Partly built.** Start works, and the page watches. No worker takes the job yet, so a started case stays at "Waiting to start". The requests in this design:
 
 | Operation | Request |
 |---|---|
@@ -31,6 +31,7 @@ Running the models takes far longer than a web request should. People will doubl
 - **The release is fixed at Start.** A release is the numbered set of models we use. If a newer one comes into use while a case waits, that case keeps the one it started with. Both workers then always use the same set.
 - **Postgres holds the "in use" mark, and is the only place that does.** MLflow keeps the releases and their final tests, and a release can't be put in use without its final test. Start can then read the mark and save the analysis in one database step.
 - **There is no limit on waiting cases.** They run in the order they were started.
+- **Made-up models have number 0.** They let us build and test the app without real ones, which count from 1. `make stand-in-release` puts them in use. They work only where `BRAINSEG_STAND_IN=1` is set, and everywhere else it is as if no release were in use. Their analyses say "Made-up values."
 
 ### What we will build
 
@@ -44,7 +45,7 @@ What Start saves, all together:
 
 | Record | What it holds |
 |---|---|
-| Analysis | Its ID, the case, the four scan IDs, the release, and when it started |
+| Analysis | Its ID, the case, the four scans' IDs and fingerprints, the release, its status, and when it started |
 | Four steps | `check_scans`, `find_tumor`, `identify_type` and `explain`, all `waiting` |
 | Job | One job in the outline queue, pointing at the analysis |
 | Case | Its status, now `analyzing` |
@@ -58,6 +59,10 @@ Errors use the [shape and the common codes every API shares](../architecture/bac
 | Start | `409` | `scans_missing` | "Add all four scans before you start." |
 | Start | `409` | `scans_do_not_match` | "These scans don't belong together. Check the notes beside them, then start again." |
 | Start | `503` | `analysis_not_available` | "Analysis isn't available yet, because no models are in use. Your scans are saved." |
+| Start | `409` | `already_analyzed` | "This case already has a result from the models in use." |
+| Start | `503` | `storage_unavailable` | "We couldn't start the analysis. Please try again." |
+
+They are checked in this order: a running analysis is returned, then no models in use, then a result from the same models, then the scans. With no models in use, adding scans wouldn't help, so that is said first.
 
 After a `409`, the website asks for the case again, so the page shows the scans as they are now.
 
@@ -247,6 +252,7 @@ sequenceDiagram
 - **The page asks for the case it is showing**, with the request that already opens a case. It reads one case, not the list.
 - **It asks every 2 seconds while a step runs, and every 5 while the case waits.** It stops when the case is done, failed or cancelled.
 - **One question at a time.** The next one goes out only after the last is answered, so a slow server isn't flooded and replies can't arrive out of order.
+- **After a lost connection it asks every 5 seconds**, and keeps the last progress on screen.
 - **A hidden tab stops asking**, and asks at once when someone returns to it.
 - **Each step is saved as soon as it ends**, so the outline appears before the type is known.
 - **The work never depends on the page.** Closing it changes nothing.
@@ -259,6 +265,7 @@ A case gains one field, `analysis`. It is null for a draft. Otherwise it holds t
 {
   "id": "c41d7a90-2f6e-4b8e-8a53-6d0f9b1e7c22",
   "release": 1,
+  "is_made_up": false,
   "started_at": "2027-01-02T09:30:00Z",
   "finished_at": "2027-01-02T09:32:00Z",
   "steps": [
@@ -280,7 +287,7 @@ A case gains one field, `analysis`. It is null for a draft. Otherwise it holds t
 }
 ```
 
-The numbers are made up. `confidence` is the lower of the two models' confidence in the type they agree on. `densenet` is DenseNet-121 and `radiomics` is Radiomics, and the page shows those names. ResNet-18 isn't part of a release, so it stays on the Overview page.
+The numbers are made up. `is_made_up` is true only for release 0. A field with nothing to show yet is null. `confidence` is the lower of the two models' confidence in the type they agree on. `densenet` is DenseNet-121 and `radiomics` is Radiomics, and the page shows those names. ResNet-18 isn't part of a release, so it stays on the Overview page.
 
 What is filled in at each point:
 
@@ -295,6 +302,7 @@ What is filled in at each point:
 | Failed at Find tumor | `done`, `failed`, `skipped`, `skipped` | |
 
 - **`skipped` means a step never ran**, after a failure as well as when there is no tumor region. In a failed case the page words it "Not run".
+- **`service_responding` is always true until workers exist.** They are what it listens for.
 - **The page doesn't say how many cases are ahead.** It says "Waiting to start. Your analysis is in line and will start by itself, so you can leave this page."
 - **A failed case doesn't send technical details.** The page names the step and offers Rerun analysis and Change scans. The details go in the server's log, with no patient data.
 

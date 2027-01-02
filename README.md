@@ -16,7 +16,7 @@ The answer is one of glioblastoma (IDH-wildtype), astrocytoma (IDH-mutant), olig
 
 ## Status
 
-**The models are trained and compared**, and the [Overview page](docs/architecture/frontend/overview-page.md) shows how they scored. The app doesn't use them yet. Cases can be created, renamed, deleted and filled with scans or a sample patient. The analysis is [being designed](docs/architecture/README.md) and isn't built.
+**The models are trained and compared**, and the [Overview page](docs/architecture/frontend/overview-page.md) shows how they scored. The app doesn't use them yet. Cases can be created, renamed, deleted and filled with scans or a sample patient. The analysis is [being built](docs/architecture/README.md): it can be started, but nothing runs the models yet.
 
 ## Run it
 
@@ -31,6 +31,24 @@ make dev
 ```
 
 This also starts Postgres and brings its tables up to date. Then open http://localhost:5710. The API's own documentation is at http://localhost:8710/docs.
+
+### Made-up models
+
+No models are in use yet, so Start analysis says so. To build or try the app without real ones, allow made-up models in the terminal you use:
+
+```bash
+export BRAINSEG_STAND_IN=1
+```
+
+```bash
+make stand-in-release
+```
+
+```bash
+make dev
+```
+
+Everything they produce is labelled "Made-up values."
 
 ### The database password
 

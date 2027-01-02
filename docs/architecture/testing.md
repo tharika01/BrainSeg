@@ -1,6 +1,6 @@
 # How we test Cases
 
-Three kinds of check, because each finds mistakes the others miss. **Cases and scans are tested this way as they are built.** The analysis has its design model, and its code comes next.
+Three kinds of check, because each finds mistakes the others miss. **Cases, scans and starting an analysis are tested this way.** The rest of the analysis has its design model, and its code comes next.
 
 | Check | The question it answers | Tool |
 |---|---|---|
