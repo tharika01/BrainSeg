@@ -1,6 +1,6 @@
 # How we test Cases
 
-Three kinds of check, because each finds mistakes the others miss. **Cases, scans and starting an analysis are tested this way.** The rest of the analysis has its design model, and its code comes next.
+Three kinds of check, because each finds mistakes the others miss. **Cases, scans, starting an analysis and finding the tumor are tested this way.** The rest of the analysis has its design model, and its code comes next.
 
 | Check | The question it answers | Tool |
 |---|---|---|
@@ -38,6 +38,7 @@ Scenario: A case can't be deleted while it is being analyzed
 
 - There is one set each for cases, scans and analysis. Every user flow in the ADRs has at least one scenario.
 - They call the real API, with a real Postgres and a temporary file store. Scans are made up, never a patient's.
+- Scenarios about a worker run the real worker code with a stand-in model that answers at once. "The outline worker does its next job" is one turn of its loop.
 - pytest-bdd runs them inside pytest, so `make check` and GitHub include them.
 
 ## Ordinary tests, for the details

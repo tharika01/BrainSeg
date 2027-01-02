@@ -1,6 +1,6 @@
 # Analyze a case: start, watch, cancel, rerun and change scans
 
-> **Partly built.** Start works, and the page watches. No worker takes the job yet, so a started case stays at "Waiting to start". The requests in this design:
+> **Partly built.** Start works, the page watches, and the outline worker checks the scans and finds the tumor. No worker identifies the type yet, so a case with an outline stays at Identify type. Workers don't report that they are alive yet either. The requests in this design:
 
 | Operation | Request |
 |---|---|
@@ -302,9 +302,11 @@ What is filled in at each point:
 | Failed at Find tumor | `done`, `failed`, `skipped`, `skipped` | |
 
 - **`skipped` means a step never ran**, after a failure as well as when there is no tumor region. In a failed case the page words it "Not run".
-- **`service_responding` is always true until workers exist.** They are what it listens for.
+- **`service_responding` is always true for now.** Workers don't report that they are alive yet.
 - **The page doesn't say how many cases are ahead.** It says "Waiting to start. Your analysis is in line and will start by itself, so you can leave this page."
 - **A failed case doesn't send technical details.** The page names the step and offers Rerun analysis and Change scans. The details go in the server's log, with no patient data.
+- **A failure at Check scans has its own words.** The saved files themselves may be damaged, so the page doesn't say they are safe. Until Change scans is built, it says to create a new case.
+- **An outline under 1 ml is shown as "less than 1 ml".** Rounding it to "0 ml" would say there was nothing.
 
 ### User flow: watch progress
 
@@ -676,6 +678,7 @@ An outline is a 3D file, just like a scan. It has the same 240 × 240 × 155 poi
 1. The worker writes it to `unfinished/`, then moves it into the case's folder under a new ID. Two workers can never write to the same file.
 2. In one database step, it confirms that its loan is still the newest and hasn't run out. Then it saves the outline's ID and size, marks Find tumor as done, and adds the type job.
 3. If that step is refused, the worker deletes the file. If the worker crashes first, the daily cleanup removes it.
+4. If Postgres goes away during that step, nobody can tell whether it was saved. The file stays, and the daily cleanup removes it if no record points to it.
 
 So the page is never given an address with no file behind it. The file goes in `saved/cases/<case ID>/<outline ID>/`, and deleting the case deletes it too.
 
@@ -781,10 +784,15 @@ sequenceDiagram
 ## Workers
 
 - **A worker borrows a job.** It renews the loan every few seconds while it works. If the renewals stop for a minute, the loan runs out and another worker may borrow the job.
+- **An unexpected error gives the job back at once**, and so does stopping the worker. The try still counts.
 - **Each loan has a number, and only the newest may save.** If a computer sleeps and the first worker wakes up later, its result is refused.
 - **A loan that ran out is over**, even if nobody else has borrowed the job since. It can't be renewed or used to save. Otherwise a computer that slept for over a day could record an outline that the daily cleanup had just deleted.
 - **Ending an analysis removes its job in the same database step.** That covers done, failed and cancelled. A late worker then has no loan left, so it can't change an analysis that has ended.
 - **A job gets three tries.** They cover crashes and unexpected errors. A missing or damaged scan file fails at once, because trying again can't help.
+- **Every try starts at the worker's first step.** The scans are checked again, because the files may have changed since.
+- **Each job has its own release.** The worker loads that release before it borrows the job, so loading never uses up a loan. It keeps one release loaded at a time.
+- **The type job is the outline job, moved to the other queue.** An analysis never has two jobs, and its tries start again from zero.
+- **Logs name the kind of error and the line of code**, never its message, because a message could hold patient data.
 - **The next worker to look for work fails a job with no tries left.** If the third try crashes, the worker that ran it can't report anything. Without this rule the case would say "Running" forever.
 - **A release that won't load fails no case.** The worker logs why, stops taking jobs, and people see that the service isn't responding.
 - **A tumor too small to name gives "Uncertain".** That means an outline smaller than any the type models learned from, which is 8.3 ml among our 774 development patients. The page still shows the outline and its size, and says why there is no type. The limit is saved with the release. "No tumor region detected" is only for an empty outline. The rule is in [ADR 0004](0004-say-uncertain-when-evidence-is-weak.md).

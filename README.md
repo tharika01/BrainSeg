@@ -16,7 +16,7 @@ The answer is one of glioblastoma (IDH-wildtype), astrocytoma (IDH-mutant), olig
 
 ## Status
 
-**The models are trained and compared**, and the [Overview page](docs/architecture/frontend/overview-page.md) shows how they scored. The app doesn't use them yet. Cases can be created, renamed, deleted and filled with scans or a sample patient. The analysis is [being built](docs/architecture/README.md): it can be started, but nothing runs the models yet.
+**The models are trained and compared**, and the [Overview page](docs/architecture/frontend/overview-page.md) shows how they scored. The app doesn't use them yet. Cases can be created, renamed, deleted and filled with scans or a sample patient. The analysis is [being built](docs/architecture/README.md): it can be started and finds the tumor, so far only with made-up models. It doesn't identify the type yet.
 
 ## Run it
 
@@ -30,7 +30,7 @@ make setup
 make dev
 ```
 
-This also starts Postgres and brings its tables up to date. Then open http://localhost:5710. The API's own documentation is at http://localhost:8710/docs.
+This runs the API, the website and the worker that finds the tumor. It also starts Postgres and brings its tables up to date. One Ctrl-C stops everything except Postgres. Then open http://localhost:5710. The API's own documentation is at http://localhost:8710/docs.
 
 ### Made-up models
 
