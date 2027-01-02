@@ -41,7 +41,17 @@ export function useReply<Reply>(load: Load<Reply>) {
     return () => latest.current?.abort()
   }, [reload])
 
+  /** Show what another request returned, such as the case after a rename. */
+  const replace = useCallback(
+    (reply: Reply) => {
+      // An answer still on its way is older than this one.
+      latest.current?.abort()
+      setLoaded({ load, reply })
+    },
+    [load],
+  )
+
   // A reply for the page just left must not show on the new one.
   const { reply, failure } = loaded.load === load ? loaded : {}
-  return { reply, failure, reload }
+  return { reply, failure, reload, replace }
 }

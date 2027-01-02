@@ -25,13 +25,17 @@ export function failureFrom(reply: unknown): RequestFailure {
 }
 
 interface Options {
-  method?: 'GET' | 'POST'
+  method?: 'GET' | 'POST' | 'PATCH'
+  /** Sent as JSON. */
+  body?: object
   signal?: AbortSignal
 }
 
 /** Ask the API for something. Every problem comes back as a RequestFailure. */
 export async function send<Reply>(path: string, options: Options = {}): Promise<Reply> {
-  const response = await fetch(path, options).catch((error: unknown) => {
+  const { body, ...rest } = options
+  const json = { body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }
+  const response = await fetch(path, body ? { ...rest, ...json } : rest).catch((error: unknown) => {
     // We stopped it ourselves, so there is nothing to tell the person.
     if (options.signal?.aborted) {
       throw error

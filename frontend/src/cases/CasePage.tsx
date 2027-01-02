@@ -3,10 +3,10 @@ import { send } from '../api/send.ts'
 import type { Case } from '../api/types.ts'
 import { useReply } from '../api/useReply.ts'
 import { useTitle } from '../useTitle.ts'
+import { CaseHeading } from './CaseHeading.tsx'
 import './cases.css'
 import { Problem } from './Problem.tsx'
 import { namesOf, SCAN_TYPES } from './scanTypes.ts'
-import { STATUS_NAMES } from './words.ts'
 
 function ScanRows() {
   return (
@@ -50,7 +50,7 @@ export function CasePage({ caseId }: { caseId: string }) {
     (signal: AbortSignal) => send<Case>(`/api/cases/${encodeURIComponent(caseId)}`, { signal }),
     [caseId],
   )
-  const { reply: shown, failure, reload } = useReply(load)
+  const { reply: shown, failure, reload, replace } = useReply(load)
   useTitle(`${shown?.name ?? 'Case'} · BrainSeg`)
 
   return (
@@ -62,10 +62,7 @@ export function CasePage({ caseId }: { caseId: string }) {
       {!shown && !failure && <output>Opening the case…</output>}
       {shown && (
         <>
-          <div className="title-row">
-            <h1>{shown.name}</h1>
-            <span className="status">{STATUS_NAMES[shown.status]}</span>
-          </div>
+          <CaseHeading shown={shown} onChange={replace} />
           {shown.status === 'draft' && <DraftCase shown={shown} />}
         </>
       )}

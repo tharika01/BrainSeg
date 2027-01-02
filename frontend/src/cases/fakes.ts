@@ -59,3 +59,17 @@ export function fakeApi() {
   vi.stubGlobal('fetch', api)
   return api
 }
+
+function show(this: HTMLDialogElement) {
+  this.open = true
+}
+
+function hide(this: HTMLDialogElement) {
+  this.open = false
+}
+
+/** jsdom draws no dialogs, so this does the one thing the tests need: show and hide them. */
+export function letDialogsOpen() {
+  HTMLDialogElement.prototype.showModal = show
+  HTMLDialogElement.prototype.close = hide
+}
