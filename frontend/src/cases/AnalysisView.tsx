@@ -73,27 +73,38 @@ function failure(analysis: Analysis): Headline | undefined {
   return name ? { heading: `${name} didn’t finish`, text: <p>{sentence}</p> } : undefined
 }
 
+function cancelled(analysis: Analysis): Headline {
+  const hasOutline = analysis.steps.some(
+    ({ step, status }) => step === 'find_tumor' && status === 'done',
+  )
+  const sentence = hasOutline
+    ? `The outline was finished. ${sizeSentence(analysis.volume_ml)}There is no tumor type.`
+    : 'The outline wasn’t finished, so there is no result. Your scans are saved.'
+  return { heading: 'You cancelled this analysis', text: <p>{sentence}</p> }
+}
+
 const HEADLINES: Partial<Record<Case['status'], (analysis: Analysis) => Headline | undefined>> = {
   analyzing: progress,
   done: result,
   failed: failure,
+  cancelled,
 }
 
 interface Props {
   analysis: Analysis
   status: Case['status']
-  /** Someone pressed Start just now, and that button has gone. */
-  takesFocus: boolean
+  /** What someone pressed last, when that button has gone. The heading then takes the focus. */
+  focusAfter: 'start' | 'cancel' | undefined
 }
 
 /** What is happening now or what came out, in words. It is read aloud when it changes. */
-function WhatIsHappening({ analysis, status, takesFocus }: Props) {
+function WhatIsHappening({ analysis, status, focusAfter }: Props) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
-    if (takesFocus) {
+    if (focusAfter) {
       heading.current?.focus()
     }
-  }, [takesFocus])
+  }, [focusAfter])
 
   const headline = HEADLINES[status]?.(analysis)
   if (!headline) {

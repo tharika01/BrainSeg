@@ -9,22 +9,26 @@ import './cases.css'
 import { DraftCase } from './DraftCase.tsx'
 import { Problem } from './Problem.tsx'
 import { SampleNotice } from './SampleNotice.tsx'
+import { useCancel } from './useCancel.ts'
 import { useCase } from './useCase.ts'
 
 interface ContentsProps {
   shownCase: Case
+  /** Someone asked to cancel, and the analysis has ended since. */
+  hasJustEnded: boolean
   onChangeEnd: (reason?: RequestFailure) => Promise<void>
   onStarted: (started: Case) => void
 }
 
 /** What a case holds, which depends on its status. */
-function CaseContents({ shownCase, onChangeEnd, onStarted }: ContentsProps) {
+function CaseContents({ shownCase, hasJustEnded, onChangeEnd, onStarted }: ContentsProps) {
   const [hasJustAddedSample, setHasJustAddedSample] = useState(false)
   const [hasJustStarted, setHasJustStarted] = useState(false)
   const showStarted = (started: Case) => {
     setHasJustStarted(true)
     onStarted(started)
   }
+  const justPressed = hasJustStarted ? 'start' : undefined
   const onSampleAdded = () => {
     setHasJustAddedSample(true)
     return onChangeEnd()
@@ -47,7 +51,7 @@ function CaseContents({ shownCase, onChangeEnd, onStarted }: ContentsProps) {
         <AnalysisView
           analysis={shownCase.analysis}
           status={shownCase.status}
-          takesFocus={hasJustStarted}
+          focusAfter={hasJustEnded ? 'cancel' : justPressed}
         />
       )}
     </>
@@ -65,11 +69,19 @@ function CaseTitle({ name, isOpening }: { name: string | undefined; isOpening: b
   )
 }
 
+interface NotesProps {
+  isReconnecting: boolean
+  hasFinishedFirst: boolean
+}
+
 /** Always on the page, because screen readers only read out changes inside something they know. */
-function Connection({ isLost }: { isLost: boolean }) {
+function Notes({ isReconnecting, hasFinishedFirst }: NotesProps) {
   return (
     <output>
-      {isLost && (
+      {hasFinishedFirst && (
+        <span className="finished-first">The analysis finished before it could be cancelled.</span>
+      )}
+      {isReconnecting && (
         <span className="interrupted">
           We can’t reach BrainSeg right now. This is your last progress, and we’re reconnecting.
         </span>
@@ -82,6 +94,7 @@ function Connection({ isLost }: { isLost: boolean }) {
 export function CasePage({ caseId }: { caseId: string }) {
   const { shownCase, isReconnecting, problem, retry, replace, showStarted, reloadAfterChange } =
     useCase(caseId)
+  const cancelling = useCancel(shownCase)
   useTitle(`${shownCase?.name ?? 'Case'} · BrainSeg`)
 
   return (
@@ -89,14 +102,20 @@ export function CasePage({ caseId }: { caseId: string }) {
       <div className="title-row">
         <CaseTitle name={shownCase?.name} isOpening={!shownCase && !problem} />
         {shownCase && (
-          <CaseActions shownCase={shownCase} onRenamed={replace} onRefused={reloadAfterChange} />
+          <CaseActions
+            shownCase={shownCase}
+            cancelling={cancelling}
+            onChanged={replace}
+            onRefused={reloadAfterChange}
+          />
         )}
       </div>
       {problem && <Problem failure={problem} onRetry={retry} />}
-      <Connection isLost={isReconnecting} />
+      <Notes isReconnecting={isReconnecting} hasFinishedFirst={cancelling.hasFinishedFirst} />
       {shownCase && (
         <CaseContents
           shownCase={shownCase}
+          hasJustEnded={cancelling.hasEnded}
           onChangeEnd={reloadAfterChange}
           onStarted={showStarted}
         />
