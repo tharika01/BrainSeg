@@ -1,5 +1,6 @@
 """The rules for the scans inside a case."""
 
+from collections.abc import Collection
 from datetime import UTC, datetime
 from http import HTTPStatus
 from uuid import UUID
@@ -44,15 +45,27 @@ def find_draft(session: Session, owner: UUID, case_id: UUID) -> CaseRecord:
     return case
 
 
-def fill_slot(
-    case: CaseRecord, scan_type: ScanType, scan_id: UUID, clean: CleanScan, session: Session
-) -> tuple[ScanRecord, UUID | None]:
-    """Point a slot at a new scan. Return its record, and the ID of the scan it replaced."""
-    replaced = session.scalar(
+def still_needed(session: Session, scan_ids: Collection[UUID]) -> set[UUID]:
+    """Return the scans whose files must stay. Every deletion of files asks here first."""
+    # Once analyses exist, the scans they used belong here too, even after a slot moved on.
+    return set(session.scalars(select(ScanRecord.id).where(ScanRecord.id.in_(scan_ids))))
+
+
+def empty_slot(session: Session, case: CaseRecord, scan_type: ScanType) -> list[str]:
+    """Forget the scan in a slot, if any. Return the folders that can go once this is saved."""
+    removed = session.scalars(
         delete(ScanRecord)
         .where(ScanRecord.case_id == case.id, ScanRecord.scan_type == scan_type)
         .returning(ScanRecord.id)
-    )
+    ).all()
+    needed = still_needed(session, removed)
+    return [scan_folder(case.id, scan_id) for scan_id in removed if scan_id not in needed]
+
+
+def fill_slot(
+    session: Session, case: CaseRecord, scan_type: ScanType, scan_id: UUID, clean: CleanScan
+) -> ScanRecord:
+    """Put a new scan in an empty slot."""
     scan = ScanRecord(
         id=scan_id,
         case_id=case.id,
@@ -64,7 +77,7 @@ def fill_slot(
     )
     session.add(scan)
     case.is_blank = False
-    return scan, replaced
+    return scan
 
 
 def find_scan(session: Session, case: CaseRecord, scan_type: ScanType) -> ScanRecord | None:
