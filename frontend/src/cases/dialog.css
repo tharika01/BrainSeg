@@ -1,0 +1,60 @@
+.dialog {
+  width: min(460px, calc(100vw - 40px));
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.dialog h2 {
+  margin: 0 0 16px;
+  font-size: 24px;
+}
+
+.dialog .danger-button:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--on-danger);
+}
+
+.dialog label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.dialog input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--mute);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+
+.dialog input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.dialog p {
+  margin: 8px 0 0;
+}
+
+.dialog .help {
+  color: var(--mute);
+  font-size: 15px;
+}
+
+.dialog-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}

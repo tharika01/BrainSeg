@@ -1,0 +1,108 @@
+.case-rows {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.case-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.case-row:hover .case-name {
+  text-decoration: underline;
+}
+
+.case-picture {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--film);
+}
+
+.case-picture.empty {
+  background: var(--soft);
+}
+
+.case-words {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.case-name {
+  font-size: 17px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.case-progress {
+  color: var(--mute);
+  font-size: 15px;
+}
+
+.case-status {
+  font-weight: 500;
+}
+
+.case-status.failed {
+  color: var(--danger);
+}
+
+.no-cases {
+  padding-block: 40px;
+  border-block: 1px solid var(--line);
+}
+
+.no-cases h2 {
+  font-size: 22px;
+}
+
+.no-cases p {
+  margin: 8px 0 0;
+  color: var(--mute);
+}
+
+.paging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 18px;
+  margin-top: 18px;
+}
+
+.paging p {
+  margin: 0;
+  color: var(--mute);
+}
+
+.page-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.page-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 6px;
+}
+
+.page-link[aria-current] {
+  background: var(--accent);
+  color: var(--on-accent);
+  text-decoration: none;
+}
