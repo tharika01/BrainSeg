@@ -1,6 +1,12 @@
-import { MODEL_NAMES, RESULTS } from './results.ts'
+import {
+  MODEL_NAMES,
+  type ModelName,
+  NEW_HOSPITAL,
+  type Score,
+  SCORE_GROUPS,
+} from './modelScores.ts'
 
-const MODELS = [
+const MODELS: { name: ModelName; text: string }[] = [
   {
     name: 'Measurements',
     text: 'Measures the tumor’s size, shape, brightness and texture, then weighs those numbers with logistic regression, a simple and well-understood method.',
@@ -15,6 +21,9 @@ const MODELS = [
   },
 ]
 
+const inWords = ({ percent, low, high }: Score) => `${percent}% (${low} to ${high})`
+const { patients, learnedFromBoth, learnedFromOther } = NEW_HOSPITAL
+
 const FINDINGS = [
   {
     title: 'Two models stay',
@@ -25,19 +34,16 @@ const FINDINGS = [
     text: 'Even the best model finds only half of the oligodendrogliomas. Most of the ones it misses are named astrocytoma.',
   },
   {
-    title: 'A new hospital is harder',
-    text: 'On UTSW patients, DenseNet-121 averages 66% when it has learned from both hospitals, and 53% when it has learned only from UCSF.',
+    title: 'A new hospital can be harder',
+    text: `On ${patients} UTSW patients, DenseNet-121 averages ${inWords(learnedFromBoth)} when it has learned from both hospitals, and ${inWords(learnedFromOther)} when it has learned only from UCSF. The other models, and the same check the other way round, showed no clear change.`,
   },
 ]
 
-interface ScoreProps {
-  model: string
-  percent: number
-  low: number
-  high: number
+interface ScoreProps extends Score {
+  model: ModelName
 }
 
-function Score({ model, percent, low, high }: ScoreProps) {
+function ScoreBar({ model, percent, low, high }: ScoreProps) {
   return (
     <div className="score">
       <div>
@@ -85,12 +91,12 @@ export function TheModels() {
         away.
       </p>
       <div className="results">
-        {RESULTS.map(({ title, about, scores }) => (
+        {SCORE_GROUPS.map(({ title, about, scores }) => (
           <div key={title}>
             <h4>{title}</h4>
             <p className="note">{about}</p>
-            {scores.map((score, i) => (
-              <Score key={MODEL_NAMES[i]} model={MODEL_NAMES[i] ?? ''} {...score} />
+            {MODEL_NAMES.map((model) => (
+              <ScoreBar key={model} model={model} {...scores[model]} />
             ))}
           </div>
         ))}

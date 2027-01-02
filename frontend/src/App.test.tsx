@@ -106,3 +106,12 @@ test('final test counts are 20% per type and hospital', async () => {
   const cells = screen.getAllByRole('cell').map((cell) => cell.textContent)
   expect(cells).toEqual(['74', '73', '147', '17', '15', '32', '3', '13', '16'])
 })
+
+test('the page number in the address reaches the list', async () => {
+  const api = vi.fn<(path: string) => Promise<Response>>(() => Promise.reject(new Error('offline')))
+  vi.stubGlobal('fetch', api)
+  window.location.hash = '#cases?page=2'
+  render(<App />)
+  expect(await screen.findByText(/couldn’t reach BrainSeg/)).toBeTruthy()
+  expect(api.mock.lastCall?.[0]).toBe('/api/cases?page=2')
+})

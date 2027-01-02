@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { type SampleScan, tumorVolumeMl } from '../scan/sampleScan.ts'
 import { SliceCanvas } from '../scan/SliceCanvas.tsx'
 import type { ScanState } from '../scan/useSampleScan.ts'
-import { GLIOBLASTOMA } from './tumorTypes.ts'
+import { GLIOBLASTOMA } from '../tumorTypes.ts'
 
 const SCANS = [
   { modality: 't1', name: 'T1' },
@@ -59,7 +59,7 @@ const STEPS: Step[] = [
       />
     ),
     title: 'Outline the tumor',
-    text: 'A model marks the whole tumor, swelling included. The colored parts inside it here come from the dataset.',
+    text: 'A model marks the whole tumor, swelling included. The outline in this picture is the dataset’s, not the model’s.',
     by: 'MONAI’s ready-trained outline model',
   },
   {
@@ -88,8 +88,8 @@ export function HowItWorks({ scan }: { scan: ScanState }) {
     <section className="wrap band" id="how" aria-labelledby="how-title">
       <h2 id="how-title">How a scan becomes an answer</h2>
       <p className="lead">
-        Four steps, shown here on the same patient. The models are trained, and running them from
-        this website comes next.
+        Four steps, shown here on the same patient. The models are trained, but this website can’t
+        run them or explain their answers yet.
       </p>
       <ol className="process">
         {STEPS.map(({ picture, title, text, by }) => (

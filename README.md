@@ -7,8 +7,8 @@ BrainSeg reads a brain MRI, outlines the tumor, suggests which of three glioma t
 ```mermaid
 flowchart LR
     A["Four MRI scans<br/>T1, T1 contrast, T2, FLAIR"] --> B["Check<br/>all four line up"]
-    B --> C["Find tumor<br/>U-Net outlines it"]
-    C --> D["Identify type<br/>ResNet and DenseNet"]
+    B --> C["Find tumor<br/>MONAI's model outlines it"]
+    C --> D["Identify type<br/>measurements and DenseNet"]
     D --> E["Explain<br/>plain sentences"]
 ```
 
@@ -16,7 +16,7 @@ The answer is one of glioblastoma (IDH-wildtype), astrocytoma (IDH-mutant), olig
 
 ## Status
 
-Early setup. The website has its [Overview page](docs/architecture/frontend/overview-page.md) and the API starts. The type labels, the final test split and every patient's tumor outline are built. The first classifier, from tumor measurements, is trained but the app doesn't use it yet. Cases can be created, renamed, deleted and filled with scans or a sample patient. The analysis is [being designed](docs/architecture/README.md) and isn't built.
+**The models are trained and compared**, and the [Overview page](docs/architecture/frontend/overview-page.md) shows how they scored. The app doesn't use them yet. Cases can be created, renamed, deleted and filled with scans or a sample patient. The analysis is [being designed](docs/architecture/README.md) and isn't built.
 
 ## Run it
 
