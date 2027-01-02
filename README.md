@@ -20,7 +20,7 @@ Early setup. The website has its [Overview page](docs/architecture/frontend/over
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) 24 and [pnpm](https://pnpm.io/).
+You need [uv](https://docs.astral.sh/uv/), [Node.js](https://nodejs.org/) 24, [pnpm](https://pnpm.io/) and [Docker](https://docs.docker.com/get-started/get-docker/), which runs the Postgres database. Start Docker first.
 
 ```bash
 make setup
@@ -30,7 +30,7 @@ make setup
 make dev
 ```
 
-Then open http://localhost:5710. The API's own documentation is at http://localhost:8710/docs.
+This also starts Postgres and brings its tables up to date. Then open http://localhost:5710. The API's own documentation is at http://localhost:8710/docs.
 
 Before committing, run every check:
 
