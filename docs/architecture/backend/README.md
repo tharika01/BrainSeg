@@ -29,6 +29,30 @@ The database, API and website share these lists. Any other value is rejected.
 | Step status | `waiting`, `running`, `done`, `failed`, `skipped`, `cancelled` |
 | Result | `glioblastoma`, `astrocytoma`, `oligodendroglioma`, `uncertain`, `no_tumor_detected` |
 
+## Errors
+
+Every error from every API has the same two fields:
+
+```json
+{
+  "code": "case_not_found",
+  "message": "We couldn't find this case. It may have been deleted."
+}
+```
+
+The website uses `code` to decide what to do and shows `message` to the person. Messages say what is wrong and what to do next.
+
+Any API can return these. Each ADR lists the errors of its own.
+
+| Status | Code | Message |
+|---|---|---|
+| 404 | `case_not_found` | "We couldn't find this case. It may have been deleted." |
+| 422 | `invalid_request` | "This link doesn't look right. Go back to Cases and open it from there." |
+| 500 | `unexpected_error` | "Something went wrong on our side. Please try again." |
+| 503 | `storage_unavailable` | Names the action, such as "We couldn't save this scan. Please try again." |
+
+If no reply arrives, the website shows its own message: "We couldn't reach BrainSeg. Check your connection, then try again."
+
 ## How a case's status changes
 
 ```mermaid
