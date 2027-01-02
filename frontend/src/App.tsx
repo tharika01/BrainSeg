@@ -22,7 +22,7 @@ export function App() {
   const address = useAddress()
   const route = readAddress(address)
   const main = useRef<HTMLElement>(null)
-  const shown = useRef(address)
+  const previousAddress = useRef(address)
 
   // The browser looks for #data before React has drawn it, so go there once it exists.
   useEffect(() => {
@@ -32,11 +32,11 @@ export function App() {
     } else {
       window.scrollTo({ top: 0, behavior: 'instant' })
       // The link just followed is gone, so a keyboard or screen reader starts at the new page.
-      if (shown.current !== address) {
+      if (previousAddress.current !== address) {
         main.current?.focus({ preventScroll: true })
       }
     }
-    shown.current = address
+    previousAddress.current = address
   }, [address])
 
   return (

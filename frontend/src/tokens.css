@@ -11,6 +11,10 @@
   --on-accent: light-dark(#ffffff, #101a3a);
   --danger: light-dark(#b3261e, #ff9d92);
   --on-danger: light-dark(#ffffff, #3b0d08);
+  --danger-soft: light-dark(#fdf1f0, #2e1c1c);
+
+  /* Dims the page behind a dialog. */
+  --backdrop: rgb(0 0 0 / 50%);
 
   /* Scans always sit on black, in both themes. */
   --film: #000000;

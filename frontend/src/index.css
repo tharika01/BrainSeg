@@ -47,7 +47,6 @@ main {
 }
 
 .wrap {
-  width: 100%;
   max-width: 1240px;
   margin: auto;
   padding-inline: 20px;
@@ -141,7 +140,8 @@ main {
   color: var(--on-accent);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   border-color: var(--soft);
   background: var(--soft);
   color: var(--mute);

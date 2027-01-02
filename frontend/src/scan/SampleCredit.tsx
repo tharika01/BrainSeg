@@ -1,4 +1,7 @@
-/** Names where the sample patient comes from. Its license asks for this wherever the scans show. */
+/**
+ * Names where the sample patient comes from, as its license asks. Once on each page that shows the
+ * scans is enough.
+ */
 export function SampleCredit() {
   return (
     <>
