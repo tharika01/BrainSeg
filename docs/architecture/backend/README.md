@@ -145,6 +145,18 @@ Scans, previews and outlines go in a file store that works like a cloud bucket. 
 | Scans inside Postgres | It works, but the database and its backups become bulky and slower to restore. |
 | MongoDB | One record holds at most 16 MB, so larger files are split into pieces. It would also be a second database to run. |
 
+## Changing the tables
+
+Each change to the tables is a small file in `backend/src/brainseg/migrations/versions/`, called a migration. `make migrate` runs the ones a database hasn't had yet, and `make dev` does that for you.
+
+To add one, change the table in the code, then let Alembic draft the file and read what it wrote:
+
+```bash
+cd backend && uv run alembic revision --autogenerate --rev-id 0002 -m "Add the scans table"
+```
+
+A test fails when the tables and the migrations don't match.
+
 ## Who owns a case
 
 Version one has no login. The server gives every case to one built-in local user and ignores any owner a request tries to set. When login arrives, only the way the server identifies the person changes.

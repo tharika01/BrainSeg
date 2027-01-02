@@ -42,7 +42,8 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 ## Gotchas
 
 - `ModuleNotFoundError: No module named 'brainseg'` on macOS: `backend/.venv` picked up the hidden file flag, and Python skips hidden `.pth` files. `make` targets and pytest already work around it. For any other `uv run python` command, set `PYTHONPATH=src` from `backend/`.
-- The website uses port 5710 and the API 8710, both fixed, because the usual defaults collide with other local projects.
+- `make dev` and `make check` need Docker running, for Postgres. Tests make their own temporary database and never touch your cases.
+- The website uses port 5710, the API 8710 and Postgres 5712, all fixed, because the usual defaults collide with other local projects.
 
 ## Agent skills
 

@@ -34,7 +34,13 @@ If something is listening, it is the owner's copy or another session's. Ask befo
 make dev
 ```
 
-It needs `make setup` once. There is no database or login yet.
+It needs `make setup` once, and Docker running. It starts Postgres and brings the tables up to date. There is no login yet.
+
+Your cases are in that database, and `make dev` in another checkout uses the same one. To look inside:
+
+```bash
+docker compose exec postgres psql -U brainseg
+```
 
 ## Doctor
 
@@ -60,7 +66,7 @@ Never put scans or patient identifiers in a pull request. Its "How it was verifi
 
 ## Clean up
 
-Stop only the `make dev` you started, by its task or process number. Run the port check again and expect nothing. Keep the evidence.
+Stop only the `make dev` you started, by its task or process number. Run the port check again and expect nothing. Postgres can keep running: it is shared with the tests and other checkouts. Keep the evidence.
 
 ## Keep this current
 
