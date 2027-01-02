@@ -1,8 +1,8 @@
 name: Checks
 
 on:
+  # Every pull request, including one that builds on another that isn't merged yet.
   pull_request:
-    branches: [main]
   push:
     branches: [main]
 
