@@ -27,16 +27,16 @@ The API and the workers never talk directly. The API leaves a job in storage, an
 
 ## Case operations
 
-Each operation is designed in its own session. Its decision record (ADR) then holds the user flows, sequence diagrams and error messages. Until then, its row here is only the outline.
+There are three things to manage: the **case**, its **scans**, and its **analysis**. Each has one decision record (ADR) with the user flows, sequence diagrams, requests and error messages. Until it is written, the rows here are only the outline.
 
-| Operation | Allowed when the case is | What it does | Design |
-|---|---|---|---|
-| Create | – | Starts a blank case | [ADR 0006](../adr/0006-create-a-case.md) |
-| Manage scans: add, replace or remove | Draft | Changes one of the four scan slots, or fills them all with the sample patient | [ADR 0007](../adr/0007-manage-case-scans.md) |
-| Open | Any status | Shows the scans, progress and result, whichever exist | To do |
-| List | Any status | Shows your cases with their status | To do |
-| Rename | Any status | Changes the name | To do |
-| Start analysis | Draft, with four good scans | Fixes the scans, queues the work and returns immediately | To do |
-| Cancel | Analyzing | Stops the analysis | To do |
-| Rerun analysis | Failed or Cancelled, or Done when a newer release is in use | Starts another analysis of the same case | To do |
-| Delete | Any status | Erases the case and its files | To do |
+| About | Operation | Allowed when the case is | What it does | Design |
+|---|---|---|---|---|
+| Case | Create | – | Starts a blank case | [ADR 0006](../adr/0006-manage-cases.md) |
+| Case | Open | Any status | Shows the scans, progress and result, whichever exist | [ADR 0006](../adr/0006-manage-cases.md) |
+| Case | List | Any status | Shows your cases with their status | [ADR 0006](../adr/0006-manage-cases.md) |
+| Case | Rename | Any status | Changes the name | [ADR 0006](../adr/0006-manage-cases.md) |
+| Case | Delete | Any status | Erases the case and its files | [ADR 0006](../adr/0006-manage-cases.md) |
+| Scan | Manage scans: add, replace or remove | Draft | Changes one of the four scan slots, or fills them all with the sample patient | [ADR 0007](../adr/0007-manage-case-scans.md) |
+| Analysis | Start analysis | Draft, with four good scans | Fixes the scans, queues the work and returns immediately | To do |
+| Analysis | Cancel | Analyzing | Stops the analysis | To do |
+| Analysis | Rerun analysis | Failed or Cancelled, or Done when a newer release is in use | Starts another analysis of the same case | To do |

@@ -28,6 +28,10 @@ _Avoid_: Mask, segmentation
 One patient's four scans from a single visit, with everything BrainSeg found in them. A later visit is a new case.
 _Avoid_: Patient, study, record
 
+**Scan**:
+One of a case's four MRI images: T1, T1 with contrast, T2 or FLAIR. It is managed separately from the case, and only while the case is a draft.
+_Avoid_: Image, file, sequence
+
 **Draft**:
 A case whose scans can still be changed. Starting an analysis ends this.
 _Avoid_: Pending, open

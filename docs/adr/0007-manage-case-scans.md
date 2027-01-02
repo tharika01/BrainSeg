@@ -1,4 +1,6 @@
-# Manage a case's scans: check each on arrival and keep nothing that names the patient
+# Manage a case's scans: add, preview, replace and remove
+
+This record covers the scans inside a case. [ADR 0006](0006-manage-cases.md) covers the case itself.
 
 ## Problem
 
@@ -40,7 +42,6 @@ The file's contents decide its type, not its name.
 
 | Request | What it does | Request body | Success |
 |---|---|---|---|
-| `GET /api/cases/{case_id}` | Returns the case, its scans and what stops it from starting | None | `200`, a case |
 | `PUT /api/cases/{case_id}/scans/{scan_type}` | Adds or replaces one scan | The file's raw bytes | `200`, a scan |
 | `DELETE /api/cases/{case_id}/scans/{scan_type}` | Empties the slot, even if it already was | None | `204`, no body |
 | `GET /api/cases/{case_id}/scans/{scan_type}/preview` | Returns the small picture | None | `200`, a PNG |
@@ -72,7 +73,7 @@ Content-Type: application/octet-stream
 
 `preview_url` ends with the scan's ID, which is new for every upload. After a replacement the address changes, so the browser can't keep showing the old picture. The server ignores `v`.
 
-**A case** holds its scans and what stands in the way of starting. Here the same scan was added twice:
+**The case** these scans belong to comes from `GET /api/cases/{case_id}` in [ADR 0006](0006-manage-cases.md). It holds the scans and what stands in the way of starting. Here the same scan was added twice:
 
 ```json
 {
@@ -111,8 +112,6 @@ Content-Type: application/octet-stream
 ```
 
 `scan_problems` can hold `same_scan_twice` and `scans_do_not_line_up`. They aren't errors, because each scan was saved. Both are worked out as soon as two scans are in, and each names the scans involved. When one scan doesn't line up and all the others do, only that one is named. Otherwise all of them are. Start analysis needs `missing_scans` and `scan_problems` to be empty, and the server checks again when it is pressed.
-
-What `GET /api/cases/{case_id}` returns after a draft is decided with Open.
 
 ### Errors
 
@@ -305,7 +304,7 @@ The person then presses Start analysis, as with any case. The button shows only 
 | `same_scan_twice` | "T1 and T2 are the same scan. Replace one of them." It names the two rows |
 | A failed replacement | The reason, then "Your earlier scan is still here." |
 | The connection drops | "The upload didn't finish. Check your connection, then try again." |
-| `storage_unavailable` | The case: "We couldn't open this case. Please try again." Add: "We couldn't save this scan. Please try again." Remove: "We couldn't remove this scan. Please try again." Sample: "We couldn't add the sample patient. Please try again." |
+| `storage_unavailable` | Add: "We couldn't save this scan. Please try again." Remove: "We couldn't remove this scan. Please try again." Sample: "We couldn't add the sample patient. Please try again." |
 | `case_not_blank` | "This case has already been used. Create a new case to try the sample patient." |
 | `sample_unavailable` | "The sample patient isn't available on this computer." |
 | `preview_not_found` | None. The row appears without a picture |
