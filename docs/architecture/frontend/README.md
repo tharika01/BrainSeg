@@ -21,7 +21,7 @@ People can leave at any point. The case is stored on the server, so it is in the
 
 | Address | Page |
 |---|---|
-| `#cases` | The list of cases, with the New case button |
+| `#cases` | The list of cases, 10 to a page, with the New case button. Later pages add `?page=2` |
 | `#cases/<case ID>` | One case. What it shows depends on the case's status |
 
 One case page serves every status, so a link or a refresh always shows where the case is now.
@@ -31,7 +31,7 @@ One case page serves every status, so a link or a refresh always shows where the
 | Status | On the page | Buttons |
 |---|---|---|
 | Draft | Four scan slots with previews | Start analysis, Rename, Delete. On a blank case, Use the sample patient |
-| Analyzing | The four steps. The outline appears as soon as it is ready | Cancel, Rename, Delete |
+| Analyzing | The four steps. The outline appears as soon as it is ready | Cancel, Rename. Delete needs a cancel first |
 | Done | The result. Every finished step can be opened | Rename, Delete, and Rerun analysis when a newer release is in use |
 | Failed | Which step failed, in plain words | Rerun analysis, Change scans, Rename, Delete |
 | Cancelled | That you cancelled it, and any steps that finished | Rerun analysis, Change scans, Rename, Delete |

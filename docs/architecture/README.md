@@ -33,9 +33,9 @@ There are three things to manage: the **case**, its **scans**, and its **analysi
 |---|---|---|---|---|
 | Case | Create | – | Starts a blank case | [ADR 0006](../adr/0006-manage-cases.md) |
 | Case | Open | Any status | Shows the scans, progress and result, whichever exist | [ADR 0006](../adr/0006-manage-cases.md) |
-| Case | List | Any status | Shows your cases with their status | [ADR 0006](../adr/0006-manage-cases.md) |
+| Case | List | Any status | Shows your cases with their status, 10 to a page, newest first | [ADR 0006](../adr/0006-manage-cases.md) |
 | Case | Rename | Any status | Changes the name | [ADR 0006](../adr/0006-manage-cases.md) |
-| Case | Delete | Any status | Erases the case and its files | [ADR 0006](../adr/0006-manage-cases.md) |
+| Case | Delete | Any status except Analyzing | Erases the case and its files | [ADR 0006](../adr/0006-manage-cases.md) |
 | Scan | Manage scans: add, replace or remove | Draft | Changes one of the four scan slots, or fills them all with the sample patient | [ADR 0007](../adr/0007-manage-case-scans.md) |
 | Analysis | Start analysis | Draft, with four good scans | Fixes the scans, queues the work and returns immediately | To do |
 | Analysis | Cancel | Analyzing | Stops the analysis | To do |
