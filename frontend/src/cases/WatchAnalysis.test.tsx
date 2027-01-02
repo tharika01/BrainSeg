@@ -11,6 +11,7 @@ import {
   WAITING_CASE,
 } from './testing/fakeApi.ts'
 import { showCasePage } from './testing/renderCase.ts'
+import { pass } from './testing/time.ts'
 
 const RECONNECTING =
   'We can’t reach BrainSeg right now. This is your last progress, and we’re reconnecting.'
@@ -19,9 +20,6 @@ const RUNNING: Case = {
   analysis: analysisWith('done', 'running', 'waiting', 'waiting'),
 }
 const tab = { isHidden: false }
-
-/** Let this much time pass, and let every reply that arrives meanwhile reach the page. */
-const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
 async function open(shown: Case) {
   const api = fakeApi().mockImplementation(() => reply(200, shown))
@@ -105,21 +103,81 @@ test.each([
   expect(screen.getByText(label)).toBeTruthy()
 })
 
-test('it asks every 5 seconds while the case waits, and every 2 while a step runs', async () => {
+test('it asks every second while the case waits, and twice a second while a step runs', async () => {
   const api = await open(WAITING_CASE)
-  await pass(4999)
+  await pass(999)
   expect(api).toHaveBeenCalledTimes(1)
   api.mockImplementation(() => reply(200, RUNNING))
   await pass(1)
   expect(api).toHaveBeenCalledTimes(2)
-  expect(screen.getByRole('heading', { name: 'Looking for a tumor' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Checking your scans' })).toBeTruthy()
 
-  await pass(1999)
+  await pass(499)
   expect(api).toHaveBeenCalledTimes(2)
   await pass(1)
   expect(api).toHaveBeenCalledTimes(3)
-  await pass(2000)
+  await pass(500)
   expect(api).toHaveBeenCalledTimes(4)
+})
+
+const heading = () => screen.getByRole('heading', { level: 2 }).textContent
+const DONE: Case = {
+  ...WAITING_CASE,
+  status: 'done',
+  analysis: {
+    ...analysisWith('done', 'done', 'done', 'done'),
+    result: 'astrocytoma',
+    volume_ml: 42,
+    outline_url: '/outline',
+  },
+}
+
+test('every step is shown in turn, even when all of them end between two answers', async () => {
+  const api = await open(WAITING_CASE)
+  api.mockImplementation(() => reply(200, DONE))
+  await pass(1000)
+  const headings = []
+  for (let step = 0; step < 5; step++) {
+    headings.push(heading())
+    // Nothing is said before the step that found it.
+    expect(screen.queryAllByText(/42 ml/).length > 0).toBe(step >= 2)
+    // oxlint-disable-next-line no-await-in-loop -- time passes one step after another
+    await pass(700)
+  }
+
+  expect(headings).toEqual([
+    'Checking your scans',
+    'Looking for a tumor',
+    'We found an area that looks like a tumor',
+    'Almost done',
+    'Astrocytoma, IDH-mutant',
+  ])
+  expect(screen.getByText('Done', { selector: '.status' })).toBeTruthy()
+})
+
+test('a skipped step is never shown running', async () => {
+  const api = await open(RUNNING)
+  await pass(300)
+  const analysis = analysisWith('done', 'done', 'skipped', 'done')
+  const nothing = { ...analysis, result: 'no_tumor_detected' }
+  api.mockImplementation(() => reply(200, { ...DONE, analysis: nothing }))
+  await pass(200)
+  expect(heading()).toBe('Looking for a tumor')
+
+  await pass(200)
+  expect(heading()).toBe('No tumor region detected')
+})
+
+test('a finished case opens at its result, and a failure shows at once', async () => {
+  await open(DONE)
+  expect(heading()).toBe('Astrocytoma, IDH-mutant')
+  cleanup()
+
+  const api = await open(WAITING_CASE)
+  const analysis = analysisWith('done', 'failed', 'skipped', 'skipped')
+  api.mockImplementation(() => reply(200, { ...WAITING_CASE, status: 'failed', analysis }))
+  await pass(1000)
+  expect(heading()).toBe('Find tumor didn’t finish')
 })
 
 test('it asks one question at a time, however slow the answer', async () => {
@@ -130,7 +188,7 @@ test('it asks one question at a time, however slow the answer', async () => {
   expect(api).toHaveBeenCalledTimes(2)
 
   await act(async () => slow.answer(await reply(200, RUNNING)))
-  await pass(2000)
+  await pass(500)
   expect(api).toHaveBeenCalledTimes(3)
 })
 
@@ -142,7 +200,7 @@ test('a hidden tab stops asking, and asks at once when someone returns', async (
 
   await showTab(true)
   expect(api).toHaveBeenCalledTimes(2)
-  await pass(2000)
+  await pass(500)
   expect(api).toHaveBeenCalledTimes(3)
 })
 

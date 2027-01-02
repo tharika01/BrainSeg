@@ -12,6 +12,7 @@ import { isAboutTheCase } from './refusals.ts'
 import { SampleNotice } from './SampleNotice.tsx'
 import { useCancel } from './useCancel.ts'
 import { useCase } from './useCase.ts'
+import { usePaced } from './usePaced.ts'
 
 interface ContentsProps {
   shownCase: Case
@@ -119,9 +120,18 @@ interface Props {
 
 /** One case, with its name, its status and the way back to the others. */
 export function CasePage({ caseId, analysisId }: Props) {
-  const { shownCase, isReconnecting, problem, retry, replace, showMoved, reloadAfterChange } =
-    useCase(caseId, analysisId)
-  const cancelling = useCancel(shownCase)
+  const {
+    shownCase: latest,
+    isReconnecting,
+    problem,
+    retry,
+    replace,
+    showMoved,
+    reloadAfterChange,
+  } = useCase(caseId, analysisId)
+  const cancelling = useCancel(latest)
+  // Someone who pressed Cancel is told at once how it ended.
+  const shownCase = usePaced(latest, cancelling.hasEnded)
   useTitle(`${shownCase?.name ?? 'Case'} · BrainSeg`)
 
   return (

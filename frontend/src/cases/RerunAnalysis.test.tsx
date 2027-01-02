@@ -10,6 +10,7 @@ import {
   replyLater,
 } from './testing/fakeApi.ts'
 import { showCasePage } from './testing/renderCase.ts'
+import { pass } from './testing/time.ts'
 import {
   CANCELLED,
   FAILED,
@@ -29,7 +30,6 @@ const startRerun = (id = 'rerun') => {
   now.shown = { ...RERUNNING, analysis: RERUNNING.analysis && { ...RERUNNING.analysis, id } }
   return reply(202, now.shown)
 }
-const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const rerunButton = () => screen.queryByRole('button', { name: 'Rerun analysis' })
 const heading = () => screen.getByRole('heading', { level: 2 })
 
