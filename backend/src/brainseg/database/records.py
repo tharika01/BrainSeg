@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from enum import StrEnum
+from typing import Any
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
@@ -16,6 +17,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from brainseg.database.connection import Record
@@ -42,6 +44,52 @@ class ScanType(StrEnum):
     T1_CONTRAST = "t1_contrast"
     T2 = "t2"
     FLAIR = "flair"
+
+
+class AnalysisStatus(StrEnum):
+    """Where one analysis has got to. A case shows the status of its newest one."""
+
+    ANALYZING = "analyzing"
+    DONE = "done"
+    FAILED = "failed"
+    CANCELLED = "cancelled"
+
+
+class Step(StrEnum):
+    """The steps of an analysis, in order."""
+
+    CHECK_SCANS = "check_scans"
+    FIND_TUMOR = "find_tumor"
+    IDENTIFY_TYPE = "identify_type"
+    EXPLAIN = "explain"
+
+
+class StepStatus(StrEnum):
+    """Where one step has got to. A skipped step never ran."""
+
+    WAITING = "waiting"
+    RUNNING = "running"
+    DONE = "done"
+    FAILED = "failed"
+    SKIPPED = "skipped"
+    CANCELLED = "cancelled"
+
+
+class Result(StrEnum):
+    """What an analysis can conclude."""
+
+    GLIOBLASTOMA = "glioblastoma"
+    ASTROCYTOMA = "astrocytoma"
+    OLIGODENDROGLIOMA = "oligodendroglioma"
+    UNCERTAIN = "uncertain"
+    NO_TUMOR_DETECTED = "no_tumor_detected"
+
+
+class Queue(StrEnum):
+    """Which kind of worker a job waits for."""
+
+    OUTLINE = "outline"
+    TYPE = "type"
 
 
 def _one_of(column: str, values: type[StrEnum]) -> str:
@@ -109,3 +157,106 @@ class ScanRecord(Record):
     position: Mapped[list[float]] = mapped_column(ARRAY(Float(53)))
     is_sample: Mapped[bool]
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class AnalysisRecord(Record):
+    """One run of the models on a case's four scans. A rerun is a new record."""
+
+    __tablename__ = "analyses"
+    __table_args__ = (
+        CheckConstraint(_one_of("status", AnalysisStatus), name="known_analysis_status"),
+        CheckConstraint(_one_of("result", Result), name="known_result"),
+        # Two requests can't both leave one running, even at the same moment.
+        Index(
+            "one_running_analysis_per_case",
+            "case_id",
+            unique=True,
+            postgresql_where=text("status = 'analyzing'"),
+        ),
+        Index("analyses_of_a_case_by_age", "case_id", "started_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    case_id: Mapped[UUID] = mapped_column(ForeignKey("cases.id", ondelete="CASCADE"))
+    # Chosen once, at Start, so every worker uses the same set of models.
+    release: Mapped[int]
+    status: Mapped[str] = mapped_column(Text)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # The workers fill in the rest as they go.
+    outline_id: Mapped[UUID | None]
+    volume_ml: Mapped[float | None] = mapped_column(Float(53))
+    model_answers: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB(none_as_null=True))
+    result: Mapped[str | None] = mapped_column(Text)
+    confidence: Mapped[float | None] = mapped_column(Float(53))
+    explanation: Mapped[str | None] = mapped_column(Text)
+    steps: Mapped[list["StepRecord"]] = relationship(passive_deletes="all")
+    scans: Mapped[list["AnalysisScanRecord"]] = relationship(passive_deletes="all")
+
+
+class StepRecord(Record):
+    """One of an analysis's four steps."""
+
+    __tablename__ = "analysis_steps"
+    __table_args__ = (
+        CheckConstraint(_one_of("step", Step), name="known_step"),
+        CheckConstraint(_one_of("status", StepStatus), name="known_step_status"),
+    )
+
+    analysis_id: Mapped[UUID] = mapped_column(
+        ForeignKey("analyses.id", ondelete="CASCADE"), primary_key=True
+    )
+    step: Mapped[str] = mapped_column(Text, primary_key=True)
+    status: Mapped[str] = mapped_column(Text)
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AnalysisScanRecord(Record):
+    """Which scan an analysis used. It stays true after the case's own scan is replaced."""
+
+    __tablename__ = "analysis_scans"
+    __table_args__ = (
+        CheckConstraint(_one_of("scan_type", ScanType), name="known_analysis_scan_type"),
+    )
+
+    analysis_id: Mapped[UUID] = mapped_column(
+        ForeignKey("analyses.id", ondelete="CASCADE"), primary_key=True
+    )
+    scan_type: Mapped[str] = mapped_column(Text, primary_key=True)
+    # Not a foreign key, because the scan itself may be deleted later.
+    scan_id: Mapped[UUID]
+    fingerprint: Mapped[str] = mapped_column(Text)
+
+
+class JobRecord(Record):
+    """Work waiting for a worker. An analysis has at most one job, and none once it ends."""
+
+    __tablename__ = "jobs"
+    __table_args__ = (
+        CheckConstraint(_one_of("queue", Queue), name="known_queue"),
+        Index("oldest_jobs_first", "queue", "added_at"),
+    )
+
+    analysis_id: Mapped[UUID] = mapped_column(
+        ForeignKey("analyses.id", ondelete="CASCADE"), primary_key=True
+    )
+    queue: Mapped[str] = mapped_column(Text)
+    # A worker borrows a job. Each loan has the next number, and only the newest may save.
+    loan_number: Mapped[int]
+    loan_ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ReleaseInUseRecord(Record):
+    """The release new analyses use. The table has one row, or none before the first choice."""
+
+    __tablename__ = "release_in_use"
+    __table_args__ = (
+        CheckConstraint("is_only_row", name="one_release_in_use"),
+        CheckConstraint("release >= 0", name="release_is_not_negative"),
+    )
+
+    is_only_row: Mapped[bool] = mapped_column(primary_key=True, default=True)
+    release: Mapped[int]
+    chosen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

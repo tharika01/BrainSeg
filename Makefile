@@ -1,4 +1,4 @@
-.PHONY: setup database migrate api-types dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
+.PHONY: setup database migrate stand-in-release api-types dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -21,6 +21,9 @@ database: .env ## Start Postgres, in Docker. It keeps its records when stopped
 
 migrate: database ## Bring the database's tables up to date
 	cd backend && uv run python -m brainseg.database.migrate
+
+stand-in-release: migrate ## Use made-up models: export BRAINSEG_STAND_IN=1 first, for make dev too
+	cd backend && uv run python -m brainseg.releases.stand_in
 
 dev: migrate ## Run the API and the website together
 	$(MAKE) -j2 api web
