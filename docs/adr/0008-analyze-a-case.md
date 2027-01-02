@@ -1,6 +1,6 @@
 # Analyze a case: start, watch, cancel, rerun and change scans
 
-> **Partly built.** Start works, the page watches, and the scan shows in 3D with its outline. The outline worker finds the tumor, the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. An analysis can be rerun, and a previous one opened. Only the made-up models can do this so far. Workers don't report that they are alive yet either. The requests in this design:
+> **Partly built.** Start works, the page watches, and the scan shows in 3D with its outline. The outline worker finds the tumor, the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. An analysis can be rerun, and a previous one opened. The page also says when no worker is there. Only the made-up models can do this so far. The requests in this design:
 
 | Operation | Request |
 |---|---|
@@ -306,7 +306,7 @@ What is filled in at each point:
 | Failed at Find tumor | `done`, `failed`, `skipped`, `skipped` | |
 
 - **`skipped` means a step never ran**, after a failure as well as when there is no tumor region. In a failed case the page words it "Not run".
-- **`service_responding` is always true for now.** Workers don't report that they are alive yet.
+- **`service_responding` is false when the worker this case needs now has been silent for a minute.** An analysis that has ended needs no worker, so it is true.
 - **The page doesn't say how many cases are ahead.** It says "Waiting to start. Your analysis is in line and will start by itself, so you can leave this page."
 - **A finished case opens its steps in place**, several at once. Each says what the step did. Identify type shows how sure each model is, except when the tumor is too small, because those answers can't be trusted.
 - **A confidence is never shown as 100% or 0%.** It says "over 99%" or "under 1%", because no model is certain.
@@ -823,7 +823,7 @@ sequenceDiagram
 - **The type job is the outline job, moved to the other queue.** An analysis never has two jobs, and its tries start again from zero.
 - **Logs name the kind of error and the line of code**, never its message, because a message could hold patient data.
 - **The next worker to look for work fails a job with no tries left.** If the third try crashes, the worker that ran it can't report anything. Without this rule the case would say "Running" forever.
-- **A release that won't load fails no case.** The worker logs why, stops taking jobs, and people see that the service isn't responding.
+- **A release that won't load fails no case.** The worker logs why, stops taking jobs, and people see that the service isn't responding. The cases behind it in the queue wait too, until the release loads or that case is cancelled.
 - **A tumor too small to name gives "Uncertain".** That means an outline smaller than any the type models learned from, which is 8.3 ml among our 774 development patients. The page still shows the outline and its size, and says why there is no type. The limit is saved with the release. "No tumor region detected" is only for an empty outline. The rule is in [ADR 0004](0004-say-uncertain-when-evidence-is-weak.md).
 - **One outline, not three regions.** The page shows the whole tumor only, as [ADR 0002](0002-classifiers-use-monai-whole-tumor-outline.md) explains. Regions can come with a later release that has our own outline model.
 
@@ -846,6 +846,12 @@ The page says:
 > Your scans are saved. Your analysis will continue when the service is back.
 
 The case stays `analyzing` and `service_responding` is false, so Cancel still works. The reason goes in the server's log.
+
+- **Each kind of worker has one report, and every worker of that kind renews it.** A case can use any of them, so one is enough. Postgres's clock gives the time.
+- **Nobody removes a stopped worker's report.** It grows old, and after a minute it no longer counts. So restarting a worker doesn't make the message flash.
+- **If no worker has ever reported, the message shows at once.**
+- **A worker that can't take jobs stops reporting**, even though its program runs. That happens when a release won't load, or when it can't ask Postgres for jobs. Loading a release for the first time can be slow, so it reports meanwhile.
+- **A lost connection is a different message**, in a note at the top. If the connection drops while the service isn't responding, both show. The note says that what is below it is the last progress we know of.
 
 **P1. The worker stops, then comes back**
 
@@ -904,7 +910,9 @@ For the workers:
 - A worker that saves with an old loan, or with one that ran out, changes nothing.
 - A cancel and a result saved at the same moment leave one of them, never a mix.
 - A third try that crashes ends as a failed case.
-- After a crash at any point, the case ends or carries on, and no outline file is left behind.
+- After a crash at any point, the case ends or carries on, and no outline file is left behind. Real workers are killed at each point.
+- Two real outline workers clear a queue together, and no model runs twice for one case.
+- The page says the service isn't responding after a minute without the worker the case needs, and never because of a long queue or a slow step.
 
 For the 3D view:
 

@@ -11,6 +11,7 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 - `cancel`: stop an analysis, and keep the steps that finished.
 - `rerun`: analyze the same scans again, when that can give something new.
 - `previous`: open an earlier result, with its own steps and outline.
+- `recover`: another worker carries on after a crash, and the page says when none is there.
 - `see`: the scan in 3D beside the steps, with the outline over it.
 
 ## How to get to it
@@ -48,6 +49,9 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 - **No 3D.** Start Chrome with `--disable-3d-apis`. The page says this browser can't show the scan, and the steps still work.
 - **The real outline model.** Until a real release exists, give the worker's code `brainseg/outlines/model.py` by hand. Compare the outline of one development patient with the saved one: they should be the same.
 - **Lost connection.** Stop the API. The steps stay, under a note that says we're reconnecting. Start the API: the note goes within 5 seconds.
+- **No worker.** Start a case, then run `kill -9` on the worker it needs: `pgrep -fl outline_worker` or `type_worker` gives its number. After a minute the page says "The analysis service isn't responding", and the steps stay. Start that worker again with `make outline-worker` or `make type-worker`: within seconds the message goes, and the analysis carries on. To catch a model while it runs, make it slow as described below.
+- **A slow step, and a long queue.** Make the model take over a minute, and start two cases. The first says "Looking for a tumor" and the second "Waiting to start" throughout. Neither shows the message.
+- **A release that won't load.** Start a case with made-up models, and the worker without `BRAINSEG_STAND_IN`. Its log says why, once. After a minute the page shows the message.
 - **Cancel while it waits.** With the worker stopped, start a case and press Cancel analysis. The focus is on Keep going, and that button and Escape change nothing. Cancel it: all four steps say "Cancelled", the focus is on the heading, and `jobs` is empty.
 - **Cancel while the model runs.** Make the model slow, with a `time.sleep` around it in a script of your own. Cancel during Find tumor. The page changes at once. When the model ends, the worker's log says "A result came too late and was not saved", and no `outline.nii.gz` is left.
 - **Cancel after the outline.** Stop the type worker, start a case and wait for the outline. Then cancel it. The page says you can still see the outline, and that there is no tumor type.

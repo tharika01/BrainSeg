@@ -62,7 +62,9 @@ Inside a folder of `api/`, each file has one job:
 | `explanation.py` | The fixed sentences that explain a result |
 | `saved_outline.py` | Reads an analysis's outline and makes sure nothing happened to it |
 | `saved_scans.py` | Reads an analysis's four scans and makes sure nothing happened to them |
-| `loop.py` | Takes one job after another, and renews its loan while a model runs |
+| `loop.py` | Takes one job after another, and says it is alive for as long as it can |
+| `reports.py` | Says that a worker is alive, and tells the API when none is |
+| `repeating.py` | Renews loans and sends reports in the background while a model runs |
 | `queue.py` | The queue and its loans: borrow, renew, give back, and save only while the loan lasts |
 | `running.py` | Changes an analysis that is running. It is the only place that ends one |
 | `stopping.py` | Starts a worker as a program, and stops it cleanly |
@@ -145,6 +147,7 @@ flowchart LR
 | `analysis_steps` | Step of an analysis |
 | `analysis_scans` | Scan an analysis used. It stays after the scan itself is deleted |
 | `jobs` | Analysis that waits for a worker or has one |
+| `worker_reports` | Kind of worker, with when one last said it was alive |
 | `release_in_use` | Never more than one row |
 
 Deleting a case deletes all its rows. [ADR 0008](../../adr/0008-analyze-a-case.md) covers an analysis, its steps, its jobs and the workers that do them.
@@ -199,6 +202,7 @@ What keeps this reliable:
 - **Waking a worker:** Postgres tells the workers as soon as a job is saved (`LISTEN/NOTIFY`). They also check every few seconds, in case they missed it.
 - **One job, one worker:** claiming a job locks it, and other workers skip it (`FOR UPDATE SKIP LOCKED`).
 - **Crashes:** a worker borrows a job for a minute and keeps renewing the loan. If it stops, the loan runs out and another worker takes the job. A job gets three tries. After that the case is `failed`.
+- **No worker there:** workers say they are alive every few seconds. After a minute of silence from the kind a case needs, its page says the analysis service isn't responding.
 - **Cancelling:** the status changes at once. If a model is already running, its late result is refused, because its job is gone.
 - **More users:** waiting jobs take no API time. Adding workers clears the queue faster, and no code changes.
 
@@ -233,7 +237,7 @@ Each change to the tables is a small file in `backend/src/brainseg/database/migr
 To add one, change the table in the code, then let Alembic draft the file, with the next number, and read what it wrote:
 
 ```bash
-cd backend && uv run alembic revision --autogenerate --rev-id 0005 -m "Add the worker reports table"
+cd backend && uv run alembic revision --autogenerate --rev-id 0006 -m "Add a notes column"
 ```
 
 A test fails when the tables and the migrations don't match.
