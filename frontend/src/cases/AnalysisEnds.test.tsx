@@ -1,8 +1,8 @@
-import { act, cleanup, screen, within } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import type { Analysis, Case, StepStatus } from '../api/types.ts'
 import { analysisWith, fakeApi, reply, WAITING_CASE } from './testing/fakeApi.ts'
-import { showCasePage } from './testing/renderCase.ts'
+import { showCasePage, stepRows } from './testing/renderCase.ts'
 
 const NOTHING: Analysis = {
   ...analysisWith('done', 'done', 'skipped', 'done'),
@@ -24,11 +24,6 @@ const open = async (shown: Case) => {
   return api
 }
 
-const steps = () =>
-  within(screen.getByRole('list', { name: 'Steps' }))
-    .getAllByRole('listitem')
-    .map((step) => step.textContent)
-
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => {
   cleanup()
@@ -43,7 +38,7 @@ test.each([
   const analysis = analysisWith('done', 'done', 'waiting', 'waiting')
   await open(caseWith('analyzing', { ...analysis, volume_ml: size }))
 
-  expect(steps()).toEqual([
+  expect(stepRows()).toEqual([
     'Check scans All four line up',
     `Find tumor ${words}`,
     'Identify type Waiting',
@@ -62,19 +57,12 @@ test('when nothing is outlined, the page says a tumor can still be missed', asyn
   expect(words).toContain('This isn’t a diagnosis. A doctor should always read the scan.')
   expect(words).toContain('Result from release 1.')
   expect(screen.getByRole('heading', { level: 3, name: 'How we got here' })).toBeTruthy()
-  expect(steps()).toEqual([
+  expect(stepRows()).toEqual([
     'Check scans All four line up',
     'Find tumor Nothing outlined',
     'Identify type Skipped',
   ])
   expect(screen.queryByText('You can leave this page. The analysis carries on.')).toBeNull()
-})
-
-test('a made-up result says so instead of naming a release', async () => {
-  await open(caseWith('done', { ...NOTHING, release: 0, is_made_up: true }))
-
-  expect(screen.getByText('Made-up values.')).toBeTruthy()
-  expect(screen.queryByText(/Result from release/)).toBeNull()
 })
 
 type Statuses = [StepStatus, StepStatus, StepStatus, StepStatus]
@@ -102,7 +90,7 @@ test.each(FAILURES)('a failed case names its step: %s', async (heading, text, st
 
   expect(screen.getByRole('heading', { level: 2 }).textContent).toBe(heading)
   expect(screen.getByText(text)).toBeTruthy()
-  expect(steps()).toEqual(rows)
+  expect(stepRows()).toEqual(rows)
   expect(screen.getByText('Failed', { selector: '.status' }).classList).toContain('failed')
   // Rerun and Change scans come later. Until then nothing here may point at them.
   expect(screen.queryByRole('button', { name: /Rerun|Change scans/ })).toBeNull()

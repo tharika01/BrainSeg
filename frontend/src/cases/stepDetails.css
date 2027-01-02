@@ -1,0 +1,103 @@
+/* A step that opens is as tall as a finger needs, so its circle and line start lower. */
+.steps > li.opens {
+  display: block;
+  padding-bottom: 0;
+}
+
+.steps > li.opens::before {
+  top: 17px;
+}
+
+.steps > li.opens:not(:last-child)::after {
+  top: 22px;
+  bottom: -18px;
+}
+
+.steps > li.opens + li:not(.opens) {
+  padding-top: 10px;
+}
+
+.steps > li.opens + li:not(.opens)::before {
+  top: 15px;
+}
+
+.opens summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  margin-left: -8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  list-style: none;
+  cursor: pointer;
+}
+
+/* Safari draws its own triangle. */
+.opens summary::-webkit-details-marker {
+  display: none;
+}
+
+.opens summary:hover {
+  background: var(--soft);
+}
+
+/* On a phone, what a step found wraps before its name does. */
+.opens .step-name {
+  flex: none;
+}
+
+.opens .step-status {
+  margin-left: auto;
+  text-align: right;
+}
+
+.opens svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.opens [open] svg {
+  transform: rotate(180deg);
+}
+
+.step-details {
+  margin: 4px 0 20px;
+}
+
+.step-details p {
+  margin: 0 0 12px;
+}
+
+.step-details h4,
+.step-details h5 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.step-details .quiet,
+.facts span {
+  color: var(--mute);
+}
+
+.facts {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.facts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  min-height: 44px;
+}

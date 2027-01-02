@@ -45,6 +45,8 @@ export const analysisWith = (
   model_answers: null,
   result: null,
   confidence: null,
+  uncertain_because: null,
+  size_limit_ml: null,
   explanation: null,
 })
 

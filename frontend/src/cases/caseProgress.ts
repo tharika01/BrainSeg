@@ -17,7 +17,7 @@ export const STEPS: { step: Step; name: string }[] = [
   { step: 'explain', name: 'Explain' },
 ]
 
-const RESULT_NAMES: Record<Result, string> = {
+export const RESULT_NAMES: Record<Result, string> = {
   glioblastoma: GLIOBLASTOMA,
   astrocytoma: ASTROCYTOMA,
   oligodendroglioma: OLIGODENDROGLIOMA,
