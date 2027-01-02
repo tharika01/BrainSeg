@@ -1,5 +1,6 @@
 import gzip
 import io
+import tracemalloc
 from collections.abc import Callable
 from pathlib import Path
 
@@ -38,6 +39,8 @@ REASONS = {
     ),
     "blank": "This scan is blank. Choose another file.",
 }
+# The same position as AFFINE, written the other way: a half turn and an offset.
+QFORM = {"sform_code": 0, "qform_code": 1, "quatern_d": 1, "qoffset_y": 239}
 SECRET = "Jane Q Patient"  # noqa: S105 (a made-up name to look for, not a password)
 
 
@@ -112,14 +115,50 @@ def test_the_fingerprint_ignores_packing_but_not_content(tmp_path: Path) -> None
     assert prints(scan_bytes(affine=moved)) != same
 
 
+@pytest.mark.parametrize("nudge", [0.0, 0.0001])
+def test_the_fingerprint_ignores_how_a_position_was_rounded(tmp_path: Path, nudge: float) -> None:
+    nudged = AFFINE.copy()
+    nudged[0, 1], nudged[0, 3] = -0.0, nudge
+
+    original, _ = check(tmp_path, scan_bytes())
+    copy, _ = check(tmp_path, scan_bytes(affine=nudged))
+
+    assert copy.fingerprint == original.fingerprint
+
+
+def test_a_name_in_a_position_nobody_reads_is_left_out(tmp_path: Path) -> None:
+    only_qform = bytearray(set_fields(**QFORM))
+    sform_bytes = slice(280, 328)
+    only_qform[sform_bytes] = SECRET.encode().ljust(48, b"\0")
+
+    _, clean = check(tmp_path, bytes(only_qform))
+
+    assert b"Jane" not in gzip.decompress(clean.read_bytes())
+    assert np.array_equal(load_image(clean).affine, AFFINE)
+
+
+def test_an_unstated_flip_counts_as_none(tmp_path: Path) -> None:
+    """The format says to read 0 as 1, and some programs never fill it in."""
+    scan, clean = check(tmp_path, set_fields(**QFORM, pixdim=[0, *[1] * 7]))
+
+    assert np.array_equal(np.reshape(scan.position, (3, 4)), AFFINE[:3])
+    assert np.array_equal(load_image(clean).affine, AFFINE)
+
+
 def test_the_preview_shows_the_middle_slice_the_right_way_round(tmp_path: Path) -> None:
-    scan, _ = check(tmp_path, scan_bytes())
+    values = ball()
+    values[115:125, 20:30, 77] = 200  # Near the front, in the middle slice only
+    values[120, 200, 77] = 30_000  # One point of noise, which must not darken the rest
+    scan, _ = check(tmp_path, scan_bytes(values))
 
     picture = np.asarray(Image.open(io.BytesIO(scan.preview)))
     assert picture.shape == (240, 240)
     assert picture[0, 0] == 0
     # The patient's left is brighter in the made-up scan, and belongs on the right of the picture.
     assert picture[120, 180] > picture[120, 60] > 0
+    # The front is at the top.
+    assert picture[25, 120] > picture[215, 120] == 0
+    assert picture[120, 180] > 200
 
 
 @pytest.mark.parametrize(
@@ -157,6 +196,13 @@ SPACING_FACT = "are 0.5 × 0.5 × 5 mm apart, but BrainSeg needs 1 mm in every d
             f"{SIZE_FACT} It is also stored in a direction BrainSeg can't use yet. "
             "Choose a version prepared like your other scans.",
         ),
+        (
+            FULL_SIZE,
+            np.diag([0.5, 0.5, 5, 1]),
+            "wrong_spacing",
+            f"The points in this scan {SPACING_FACT} It is also stored in a direction BrainSeg "
+            "can't use yet. Choose a version prepared like your other scans.",
+        ),
     ],
 )
 def test_everything_that_differs_is_named_at_once(
@@ -184,10 +230,27 @@ def test_a_small_file_that_unpacks_to_a_huge_one_is_stopped(tmp_path: Path) -> N
     bomb = packed(scan_bytes() + bytes(600_000_000))
     assert len(bomb) < 5_000_000
 
-    assert refusal(tmp_path, bomb) == (
+    tracemalloc.start()
+    refused = refusal(tmp_path, bomb)
+    _, most_memory = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+
+    assert refused == (
         "too_large",
         "This file is too large. The limit is 50 MB, or 500 MB unpacked.",
     )
+    assert most_memory < 50_000_000
+
+
+@pytest.mark.parametrize("too_many", [0, 1])
+def test_the_unpacked_limit_is_exact(tmp_path: Path, too_many: int) -> None:
+    scan = scan_bytes()
+    chosen = packed(scan + bytes(500_000_000 - len(scan) + too_many))
+
+    if too_many:
+        assert refusal(tmp_path, chosen)[0] == "too_large"
+    else:
+        check(tmp_path, chosen)
 
 
 def test_a_huge_block_of_notes_is_stopped(tmp_path: Path) -> None:

@@ -19,12 +19,12 @@ ROUNDING = 0.001
 DIRECTION = ("L", "P", "S")
 MAX_DIMENSIONS = 7
 
-# The header fields that say what the numbers mean and where they sit. Everything else is dropped,
-# because a name can hide in any field nobody reads.
-KEPT_FIELDS = (
-    "datatype", "bitpix", "scl_slope", "scl_inter",
-    "qform_code", "sform_code", "quatern_b", "quatern_c", "quatern_d",
-    "qoffset_x", "qoffset_y", "qoffset_z", "srow_x", "srow_y", "srow_z",
+# The header fields we copy. Everything else is dropped, because a name can hide in any field
+# nobody reads. A file can give its position in two ways, and only the one we read is copied.
+NUMBER_FIELDS = ("datatype", "bitpix", "scl_slope", "scl_inter")
+SFORM_FIELDS = ("sform_code", "srow_x", "srow_y", "srow_z")
+QFORM_FIELDS = (
+    "qform_code", "quatern_b", "quatern_c", "quatern_d", "qoffset_x", "qoffset_y", "qoffset_z",
 )  # fmt: skip
 
 Affine = npt.NDArray[np.float64]
@@ -48,13 +48,13 @@ def read_header(start: bytes) -> Header:
     _check_one_3d_scan(fields)
     affine = _position(fields)
     _check_like_our_scans(fields, affine)
-    dtype, slope, intercept = _numbers(fields)
+    dtype, slope, intercept = _number_format(fields)
     return Header(
         dtype=dtype,
         slope=slope,
         intercept=intercept,
         affine=affine,
-        image_starts=int(fields["vox_offset"]),
+        image_starts=_image_start(fields),
         clean=_clean_header(fields),
     )
 
@@ -66,6 +66,8 @@ def _parse(start: bytes) -> Any:  # noqa: ANN401 (nibabel does not say what it r
     # "n+1" means the image follows in the same file.
     if int(fields["sizeof_hdr"]) != HEADER_BYTES or bytes(fields["magic"]).strip(b"\0") != b"n+1":
         raise RefusedScanError(Refusal.NOT_A_SCAN)
+    # Says whether the third direction is flipped. The format reads anything but a minus as 1.
+    fields["pixdim"][0] = -1 if fields["pixdim"][0] < 0 else 1
     return fields
 
 
@@ -105,15 +107,17 @@ def _check_like_our_scans(fields: Any, affine: Affine) -> None:  # noqa: ANN401
         )
 
 
-def _wrong_spacing(affine: Affine, stated: Affine) -> list[float] | None:
+def _wrong_spacing(affine: Affine, stated_spacing: npt.NDArray[np.float64]) -> list[float] | None:
     """Return the spacing if it isn't 1 mm. The file gives it twice, and both must agree."""
-    for spacing in (nib.affines.voxel_sizes(affine), stated):
+    if not np.isfinite(stated_spacing).all():
+        raise RefusedScanError(Refusal.DAMAGED)
+    for spacing in (nib.affines.voxel_sizes(affine), stated_spacing):
         if not np.allclose(spacing, 1, rtol=0, atol=ROUNDING):
             return [float(number) for number in spacing]
     return None
 
 
-def _numbers(fields: Any) -> tuple[np.dtype[Any], float, float]:  # noqa: ANN401
+def _number_format(fields: Any) -> tuple[np.dtype[Any], float, float]:  # noqa: ANN401
     """Return how each number is stored, and the scale that turns it into brightness."""
     try:
         dtype = fields.get_data_dtype()
@@ -126,19 +130,25 @@ def _numbers(fields: Any) -> tuple[np.dtype[Any], float, float]:  # noqa: ANN401
         slope, intercept = fields.get_slope_inter()
     except HeaderDataError as error:
         raise RefusedScanError(Refusal.DAMAGED) from error
-    if not fields["vox_offset"] >= IMAGE_STARTS:  # Written this way, "not a number" fails too
-        raise RefusedScanError(Refusal.DAMAGED)
     return dtype, 1.0 if slope is None else slope, 0.0 if intercept is None else intercept
+
+
+def _image_start(fields: Any) -> int:  # noqa: ANN401
+    """Return how many bytes come before the image."""
+    start = float(fields["vox_offset"])
+    if not np.isfinite(start) or start < IMAGE_STARTS:
+        raise RefusedScanError(Refusal.DAMAGED)
+    return int(start)
 
 
 def _clean_header(fields: Any) -> bytes:  # noqa: ANN401
     """Write a new header holding only the numbers we need, in the file's own byte order."""
     clean = nib.Nifti1Header(endianness=fields.endianness)
     clean.set_data_shape(SIZE)
-    for name in KEPT_FIELDS:
+    position_fields = SFORM_FIELDS if fields["sform_code"] > 0 else QFORM_FIELDS
+    for name in (*NUMBER_FIELDS, *position_fields):
         clean[name] = fields[name]
-    handedness = fields["pixdim"][0]  # Says whether the third direction is flipped: 1 or -1
-    clean["pixdim"] = [-1 if handedness < 0 else 1, *fields["pixdim"][1:4], 1, 1, 1, 1]
+    clean["pixdim"] = [*fields["pixdim"][:4], 1, 1, 1, 1]
     clean.set_xyzt_units("mm")
     clean["vox_offset"] = IMAGE_STARTS
     clean["magic"] = b"n+1"
