@@ -70,8 +70,7 @@ def describe_analysis(record: AnalysisRecord) -> Analysis:
         ],
         # Workers don't report to us yet, so there is no silence to notice.
         service_responding=True,
-        # There is no address to download an outline from yet.
-        outline_url=None,
+        outline_url=_outline_url_of(record) if record.outline_id else None,
         volume_ml=record.volume_ml,
         model_answers=answers or None,
         result=Result(record.result) if record.result else None,
@@ -82,6 +81,11 @@ def describe_analysis(record: AnalysisRecord) -> Analysis:
         size_limit_ml=record.size_limit_ml,
         explanation=record.explanation,
     )
+
+
+def _outline_url_of(record: AnalysisRecord) -> str:
+    # An analysis never gets a second outline, so the same address always gives the same file.
+    return f"/api/cases/{record.case_id}/analyses/{record.id}/outline"
 
 
 def step_to_name(record: AnalysisRecord) -> Step | None:

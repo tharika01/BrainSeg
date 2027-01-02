@@ -1,15 +1,17 @@
-"""The addresses that start and cancel an analysis. ADR 0008 describes them."""
+"""The addresses for a case's analyses. ADR 0008 describes each one."""
 
 from http import HTTPStatus
 from uuid import UUID
 
 from fastapi import APIRouter, Response
 
+from brainseg.api.analyses.outline import read_outline
 from brainseg.api.analyses.service import cancel_analysis, start_analysis
 from brainseg.api.cases.contract import Case, describe_case
-from brainseg.api.dependencies import Db
+from brainseg.api.dependencies import NII_GZ, Db, Files, send_file
 from brainseg.api.errors import ErrorReply
 from brainseg.api.owner import Owner
+from brainseg.database.records import outline_file_name
 
 router = APIRouter(
     prefix="/api/cases/{case_id}",
@@ -35,3 +37,14 @@ def cancel(db: Db, owner: Owner, case_id: UUID) -> Case:
     with db.transaction("We couldn't cancel the analysis. Please try again.") as session:
         case, analysis = cancel_analysis(session, owner, case_id)
         return describe_case(case, analysis, sample_is_here=False)
+
+
+@router.get(
+    "/analyses/{analysis_id}/outline",
+    response_class=Response,
+    responses={200: {"content": {NII_GZ: {}}}},
+)
+def outline(db: Db, files: Files, owner: Owner, case_id: UUID, analysis_id: UUID) -> Response:
+    """Return the tumor outline of one analysis, for the 3D view."""
+    content = read_outline(db, files, owner, case_id, analysis_id)
+    return send_file(content, NII_GZ, outline_file_name(case_id))

@@ -6,7 +6,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request, Response
 from fastapi.concurrency import contextmanager_in_threadpool, run_in_threadpool
 
-from brainseg.api.dependencies import report_file_failure_as
+from brainseg.api.dependencies import NII_GZ, report_file_failure_as, send_file
 from brainseg.api.errors import ErrorReply
 from brainseg.api.scans import uploads
 from brainseg.api.scans.contract import Scan, describe_scan
@@ -43,10 +43,13 @@ def remove_scan(slot: OneSlot) -> None:
     slot.empty()
 
 
+@router.get("", response_class=Response, responses={200: {"content": {NII_GZ: {}}}})
+def full_scan(slot: OneSlot) -> Response:
+    """Return the full scan, for the 3D view."""
+    return send_file(slot.read_scan(), NII_GZ, slot.file_name)
+
+
 @router.get("/preview", response_class=Response, responses={200: {"content": {"image/png": {}}}})
 def preview(slot: OneSlot) -> Response:
     """Return a scan's small picture."""
-    # Not kept by the browser, so erasing a scan leaves no picture of it behind.
-    return Response(
-        slot.read_preview(), media_type="image/png", headers={"Cache-Control": "no-store"}
-    )
+    return send_file(slot.read_preview(), "image/png")

@@ -27,6 +27,12 @@ def small_tumor(volumes: Volume) -> Outline:
     return outline
 
 
+def brightest_points(volumes: Volume) -> Outline:
+    """Outline exactly the mark of a made-up head that has one."""
+    first = volumes[0]
+    return np.asarray(first == first.max(), dtype=np.bool_)
+
+
 def no_tumor(volumes: Volume) -> Outline:
     return np.zeros(volumes.shape[1:], dtype=np.bool_)
 

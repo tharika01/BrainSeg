@@ -17,6 +17,7 @@ class Scan(BaseModel):
     is_sample: bool
     added_at: datetime
     preview_url: str
+    file_url: str
 
 
 def describe_scan(scan: ScanRecord) -> Scan:
@@ -29,6 +30,8 @@ def describe_scan(scan: ScanRecord) -> Scan:
         is_sample=scan.is_sample,
         added_at=scan.added_at,
         preview_url=preview_url_of(scan),
+        # As with the picture, a new upload has a new address.
+        file_url=f"/api/cases/{scan.case_id}/scans/{scan.scan_type}?v={scan.id}",
     )
 
 
