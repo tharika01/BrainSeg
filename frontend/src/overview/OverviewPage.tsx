@@ -1,4 +1,5 @@
 import { useSampleScan } from '../scan/useSampleScan.ts'
+import { useTitle } from '../useTitle.ts'
 import { Hero } from './Hero.tsx'
 import { HowItWorks } from './HowItWorks.tsx'
 import { JumpNav } from './JumpNav.tsx'
@@ -9,6 +10,7 @@ import { TheModels } from './TheModels.tsx'
 
 export function OverviewPage() {
   const scan = useSampleScan()
+  useTitle('BrainSeg')
 
   return (
     <div id="overview">

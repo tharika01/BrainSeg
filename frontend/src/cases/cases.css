@@ -1,0 +1,124 @@
+.cases {
+  max-width: 1120px;
+  padding-block: 28px 64px;
+}
+
+.cases h1 {
+  margin: 0;
+  font-size: 34px;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.cases .lead {
+  max-width: none;
+  margin: 8px 0 24px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.title-row > .main-button {
+  margin-left: auto;
+}
+
+.status {
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: var(--soft);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-block: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--danger);
+  border-radius: 6px;
+}
+
+.problem p {
+  flex: 1 1 320px;
+  margin: 0;
+}
+
+.scan-rows {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+
+.scan-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 18px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.scan-row p {
+  margin: 0;
+}
+
+.scan-picture {
+  flex: none;
+  width: 76px;
+  height: 76px;
+  border-radius: 4px;
+  background: var(--film);
+}
+
+.scan-picture.empty {
+  border: 2px dashed var(--mute);
+  background: none;
+}
+
+.scan-name {
+  flex: 2 1 200px;
+}
+
+.scan-name h2 {
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.scan-name p {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.scan-state {
+  flex: 3 1 240px;
+  color: var(--mute);
+  font-size: 15px;
+}
+
+.start-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 24px;
+}
+
+.start-row p {
+  margin: 0;
+  color: var(--mute);
+}

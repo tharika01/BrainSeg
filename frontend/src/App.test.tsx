@@ -17,11 +17,13 @@ const tab = (name: string) =>
 const heading = (name: string) => screen.queryByRole('heading', { level: 1, name })
 const HERO = 'From an MRI scan to an answer you can follow'
 const scrollIntoView = vi.fn<() => void>()
+const CASE_ID = '7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4'
 
 beforeEach(() => {
   vi.clearAllMocks()
   window.location.hash = ''
   Element.prototype.scrollIntoView = scrollIntoView
+  vi.stubGlobal('scrollTo', vi.fn<() => void>())
   vi.stubGlobal('matchMedia', () => ({ matches: false }))
   vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')))
   vi.stubGlobal(
@@ -46,12 +48,22 @@ test('opens on Overview, and the tabs switch pages', async () => {
   goTo(tab('Cases').getAttribute('href') ?? '')
   expect(heading('Cases')).toBeTruthy()
   expect(heading(HERO)).toBeNull()
-  expect(screen.getByText(/isn’t built yet/)).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'New case' })).toBeTruthy()
   expect(tab('Cases').getAttribute('aria-current')).toBe('page')
   expect(document.title).toBe('Cases · BrainSeg')
 
   goTo(tab('Overview').getAttribute('href') ?? '')
   expect(heading(HERO)).toBeTruthy()
+})
+
+test('a link to a case opens it, under the Cases tab', async () => {
+  window.location.hash = `#cases/${CASE_ID}`
+  render(<App />)
+  expect(await screen.findByText(/couldn’t reach BrainSeg/)).toBeTruthy()
+  expect(tab('Cases').getAttribute('aria-current')).toBe('page')
+
+  goTo('#cases')
+  expect(heading('Cases')).toBeTruthy()
 })
 
 test('a link to a section opens Overview at that section', async () => {
