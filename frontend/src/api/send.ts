@@ -26,7 +26,7 @@ export function failureFrom(reply: unknown): RequestFailure {
 }
 
 interface Options {
-  method?: 'GET' | 'POST' | 'PATCH'
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
   /** Sent as JSON. */
   body?: object
   signal?: AbortSignal
@@ -43,7 +43,9 @@ export async function send<Reply>(path: string, options: Options = {}): Promise<
     }
     throw failureFrom(null)
   })
-  const reply: unknown = await response.json().catch(() => null)
+  // 204 means it worked and there is nothing to send back.
+  const reply: unknown =
+    response.status === 204 ? undefined : await response.json().catch(() => null)
   if (!response.ok || reply === null) {
     throw failureFrom(reply)
   }

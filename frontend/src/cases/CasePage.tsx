@@ -7,7 +7,7 @@ import { useCase } from './useCase.ts'
 
 /** One case. What it shows depends on the case's status. */
 export function CasePage({ caseId }: { caseId: string }) {
-  const { shown, problem, retry, replace, endUpload } = useCase(caseId)
+  const { shown, problem, retry, replace, endChange } = useCase(caseId)
   useTitle(`${shown?.name ?? 'Case'} · BrainSeg`)
 
   return (
@@ -20,7 +20,7 @@ export function CasePage({ caseId }: { caseId: string }) {
       {shown && (
         <>
           <CaseHeading shown={shown} onChange={replace} />
-          {shown.status === 'draft' && <DraftCase shown={shown} onUploadEnd={endUpload} />}
+          {shown.status === 'draft' && <DraftCase shown={shown} onChangeEnd={endChange} />}
         </>
       )}
     </div>
