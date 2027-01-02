@@ -1,7 +1,8 @@
 """The words every scenario about cases can use."""
 
 from dataclasses import dataclass, field
-from uuid import uuid4
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
 import httpx2
 import pytest
@@ -12,6 +13,7 @@ from sqlalchemy import func, select, update
 from brainseg.cases.records import CaseRecord
 from brainseg.database import Database, database
 from brainseg.main import app
+from brainseg.owner import LOCAL_USER
 
 NOBODY_LISTENS_HERE = "postgresql+psycopg://brainseg:brainseg@127.0.0.1:1/brainseg"
 
@@ -33,6 +35,17 @@ def change_case(db: Database, case_id: str, **values: object) -> None:
     """Change a saved case directly, for states the API can't reach yet."""
     with db.transaction("The test database can't be used") as session:
         session.execute(update(CaseRecord).where(CaseRecord.id == case_id).values(values))
+
+
+def save_cases(db: Database, number: int, owner: UUID = LOCAL_USER) -> list[str]:
+    """Save used cases, each a minute newer than the last, and return their IDs."""
+    cases = [CaseRecord.blank(owner) for _ in range(number)]
+    for minute, case in enumerate(cases):
+        case.is_blank = False
+        case.created_at = datetime(2027, 1, 1, tzinfo=UTC) + timedelta(minutes=minute)
+    with db.transaction("The test database can't be used") as session:
+        session.add_all(cases)
+    return [str(case.id) for case in cases]
 
 
 def count_cases(db: Database) -> int:

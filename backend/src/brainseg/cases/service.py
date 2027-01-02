@@ -1,9 +1,10 @@
 """The rules for cases."""
 
+from collections.abc import Sequence
 from http import HTTPStatus
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -11,6 +12,7 @@ from brainseg.cases.records import ONLY_BLANK, CaseRecord
 from brainseg.errors import ApiError
 
 CREATE_TRIES = 10
+PAGE_SIZE = 10
 
 
 class CaseNotFoundError(ApiError):
@@ -45,6 +47,23 @@ def _insert_blank_case(session: Session, owner: UUID) -> CaseRecord | None:
         .on_conflict_do_nothing(index_elements=[CaseRecord.owner_id], index_where=ONLY_BLANK)
         .returning(CaseRecord)
     )
+
+
+def list_cases(session: Session, owner: UUID, page: int) -> tuple[Sequence[CaseRecord], int]:
+    """Return one page of the owner's cases, newest first, and how many they have in all."""
+    total = session.scalar(
+        select(func.count()).select_from(CaseRecord).where(CaseRecord.owner_id == owner)
+    )
+    skipped = (page - 1) * PAGE_SIZE
+    if not total or skipped >= total:
+        return [], total or 0
+    newest_first = (
+        select(CaseRecord)
+        .where(CaseRecord.owner_id == owner)
+        # The ID settles ties, so no case can appear on two pages.
+        .order_by(CaseRecord.created_at.desc(), CaseRecord.id.desc())
+    )
+    return session.scalars(newest_first.offset(skipped).limit(PAGE_SIZE)).all(), total
 
 
 def find_case(session: Session, owner: UUID, case_id: UUID) -> CaseRecord:

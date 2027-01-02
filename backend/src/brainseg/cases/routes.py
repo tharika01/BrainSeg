@@ -1,13 +1,14 @@
 """The addresses of the Cases API. ADR 0006 describes each one."""
 
+import math
 from http import HTTPStatus
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 
 from brainseg.cases import service
-from brainseg.cases.contract import Case, describe_case
+from brainseg.cases.contract import Case, CaseList, describe_case, describe_row
 from brainseg.database import Database, database
 from brainseg.errors import ErrorReply
 from brainseg.owner import Owner
@@ -30,6 +31,20 @@ def create_case(db: Db, owner: Owner, response: Response) -> Case:
         if not is_new:
             response.status_code = HTTPStatus.OK
         return describe_case(case)
+
+
+@router.get("")
+def list_cases(db: Db, owner: Owner, page: Annotated[int, Query(ge=1)] = 1) -> CaseList:
+    """List one page of the owner's cases. A page past the end has no cases and the real totals."""
+    with db.transaction("We couldn't load your cases. Please try again.") as session:
+        cases, total = service.list_cases(session, owner, page)
+        return CaseList(
+            cases=[describe_row(case) for case in cases],
+            page=page,
+            page_size=service.PAGE_SIZE,
+            total_cases=total,
+            total_pages=math.ceil(total / service.PAGE_SIZE),
+        )
 
 
 @router.get("/{case_id}")
