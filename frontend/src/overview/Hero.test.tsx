@@ -58,9 +58,10 @@ test('arrow keys turn the brain', async () => {
   ])
 })
 
-test('says the outline is not the work of a model', () => {
+test('credits the scan and says the outline is not the work of a model', () => {
   render(<Hero scan={scan} />)
-  expect(screen.getByText(/No BrainSeg model has been trained yet/)).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'UCSF-PDGM' })).toBeTruthy()
+  expect(screen.getByText(/isn’t the work of a BrainSeg model/)).toBeTruthy()
 })
 
 test('without the scan the steps still explain, but nothing is measured', async () => {
@@ -77,6 +78,8 @@ test('says so when the browser can’t draw in 3D', () => {
   render(<Hero scan={scan} />)
   expect(screen.getByText(/can’t show the 3D brain/)).toBeTruthy()
   expect(screen.queryByRole('slider')).toBeNull()
+  // The pictures below still show the scan, so its credit stays.
+  expect(screen.getByRole('link', { name: 'UCSF-PDGM' })).toBeTruthy()
 })
 
 test('says so when the 3D graphics stop later', () => {

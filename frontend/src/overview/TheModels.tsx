@@ -53,7 +53,7 @@ export function TheModels() {
         ))}
       </div>
       <h3 className="scores-title">How often each model gets a type right</h3>
-      <p className="made-up">Made-up numbers to show the layout. Nothing has been trained yet.</p>
+      <p className="made-up">Made-up numbers to show the layout. They aren’t our results.</p>
       <div className="trio">
         {MADE_UP_SCORES.map(({ type, scores }) => (
           <div key={type}>

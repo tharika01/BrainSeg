@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { SampleCredit } from '../scan/SampleCredit.tsx'
 
 /** Says what the sample can and can't show. It stays while any of the sample's scans do. */
 export function SampleNotice({ takesFocus }: { takesFocus: boolean }) {
@@ -15,7 +16,7 @@ export function SampleNotice({ takesFocus }: { takesFocus: boolean }) {
   return (
     <p ref={notice} className="sample-notice" tabIndex={-1}>
       <strong>Sample patient.</strong> Our models learned from this patient, so this shows how
-      BrainSeg works, not how accurate it is.
+      BrainSeg works, not how accurate it is. Scans from <SampleCredit />.
     </p>
   )
 }

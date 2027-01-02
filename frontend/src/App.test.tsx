@@ -14,6 +14,7 @@ function goTo(hash: string) {
 
 const tab = (name: string) =>
   within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name })
+const footer = () => screen.getByRole('contentinfo').textContent
 const heading = (name: string) => screen.queryByRole('heading', { level: 1, name })
 const HERO = 'From an MRI scan to an answer you can follow'
 const scrollIntoView = vi.fn<() => void>()
@@ -54,6 +55,14 @@ test('opens on Overview, and the tabs switch pages', async () => {
 
   goTo(tab('Overview').getAttribute('href') ?? '')
   expect(heading(HERO)).toBeTruthy()
+})
+
+test('every page says it is not for medical use, and nothing else in the footer', async () => {
+  render(<App />)
+  await screen.findByText(/sample scan couldn’t be loaded/)
+  expect(footer()).toBe('For learning and demonstration only. Not for medical use.')
+  goTo('#cases')
+  expect(footer()).toBe('For learning and demonstration only. Not for medical use.')
 })
 
 test('a link to a case opens it, under the Cases tab', async () => {
