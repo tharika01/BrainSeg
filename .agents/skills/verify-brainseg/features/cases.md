@@ -9,6 +9,7 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 - `open`: one address for each case, at any status.
 - `rename`: a new name, at any status.
 - `add-scan`: one file for each of four rows, checked and shown with a picture.
+- `change-scan`: replace or remove a scan, or stop an upload.
 
 ## How to get to it
 
@@ -29,6 +30,9 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 - **Add a scan.** Each row has a hidden file input named after it, such as "T1 file". Give it a `.nii` or `.nii.gz`. The row ends with a picture and our file name, `case-7f3a9c_t1.nii.gz`. The tumor in the sample patient is on the left of the picture.
 - **Progress.** On one computer an upload is too quick to see. Slow the connection, in Chrome's network tools or with a small relay, and each row shows its own percentage, then "Checking your scan".
 - **Refused files.** Text renamed to `.nii`, a cut-off `.nii.gz`, and a scan with the wrong size and spacing each get their own reason in red, and the row still offers Choose file. Files over 50 MB are refused at once.
+- **Replace.** A good file changes the picture at once. A refused one leaves the earlier scan, and its reason ends "Your earlier scan is still here."
+- **Remove.** The row empties without asking, and the keyboard focus moves to Choose file.
+- **Stop.** Press it during a slowed upload, for an empty row and for a filled one. The row goes back to how it was. `find data/files -type f` shows only the files still in use, and `data/files/unfinished` is empty.
 - **All four in.** Start analysis stays off and says "Analysis isn't available yet". The Cases list shows "4 of 4 scans added" and the T1 picture.
 - **Database down.** Run `docker compose stop postgres`, then click New case. It says the case couldn't be created. Run `make database`, then click Try again: the case opens.
 
