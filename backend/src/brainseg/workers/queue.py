@@ -83,9 +83,10 @@ def _channel(queue: Queue) -> str:
 class JobQueue:
     """One of the two queues, as its workers see it."""
 
-    def __init__(self, db: Database, queue: Queue) -> None:
+    def __init__(self, db: Database, queue: Queue, loan: timedelta = LOAN) -> None:
         self.db = db
         self.queue = queue
+        self.loan = loan
 
     def next_release(self) -> int | None:
         """Return the release the oldest waiting job needs, or none if no job waits."""
@@ -110,12 +111,12 @@ class JobQueue:
                 running.wait_for(step)
             job = running.job
             job.loan_number += 1
-            job.loan_ends_at = _time(session) + LOAN
+            job.loan_ends_at = _time(session) + self.loan
             return Loan(running.case.id, job.analysis_id, self.queue, job.loan_number, release)
 
     def renew(self, loan: Loan) -> bool:
-        """Keep a job for another minute, and say whether that was still possible."""
-        return self._change_loan(loan, CLOCK + LOAN)
+        """Start the minute of a loan again, and say whether that was still possible."""
+        return self._change_loan(loan, CLOCK + self.loan)
 
     def hand_back(self, loan: Loan) -> bool:
         """Let another worker try at once. The try still counts."""

@@ -15,6 +15,7 @@ from brainseg.api.dependencies import NII_GZ, Db, Files, send_file
 from brainseg.api.errors import ErrorReply
 from brainseg.api.owner import Owner
 from brainseg.database.records import outline_file_name
+from brainseg.workers.reports import is_service_responding
 
 router = APIRouter(
     prefix="/api/cases/{case_id}",
@@ -49,7 +50,10 @@ def open_analysis(db: Db, owner: Owner, case_id: UUID, analysis_id: UUID) -> Ana
         # It may be the one that is running, and its steps must match the rest of it.
         use_one_view(session)
         case = find_case(session, owner, case_id)
-        return describe_analysis(find_analysis(session, case, analysis_id))
+        analysis = find_analysis(session, case, analysis_id)
+        return describe_analysis(
+            analysis, service_responding=is_service_responding(session, analysis)
+        )
 
 
 @router.get(

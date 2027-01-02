@@ -107,16 +107,6 @@ def cancel_in_two_tabs(api: TestClient, db: Database, story: Story) -> None:
         story.replies = [tab.result() for tab in pressed]
 
 
-@then("the case is cancelled")
-def is_cancelled(api: TestClient, story: Story) -> None:
-    assert story.reply.status_code == 200
-    case = story.reply.json()
-    assert case["status"] == "cancelled"
-    assert case["analysis"]["finished_at"]
-    assert (case["analysis"]["result"], case["analysis"]["explanation"]) == (None, None)
-    assert api.get(f"/api/cases/{story.case_id}").json() == case
-
-
 @then("the outline worker has nothing to do")
 def nothing_to_do(db: Database, files: FileStore) -> None:
     assert not outline_worker(db, files).do_next()

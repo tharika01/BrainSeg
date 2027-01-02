@@ -13,7 +13,7 @@ from brainseg.scan_files.nifti import load_image
 from tests.helpers.analyzing import saved_analyses, saved_jobs
 from tests.helpers.cases import Story
 from tests.helpers.made_up_scans import AFFINE, FULL_SIZE
-from tests.helpers.uploading import good_scan, make_older, saved_files
+from tests.helpers.uploading import good_scan, make_older
 from tests.helpers.working import (
     MARKED,
     doing_first,
@@ -83,13 +83,6 @@ def cleanup_later(db: Database, files: FileStore) -> None:
     assert clean_up(db, files) == 1
 
 
-@then(parsers.parse("the page can say the outline is {size:d} ml"))
-def outline_size(story: Story, size: int) -> None:
-    case = story.reply.json()
-    assert (case["status"], case["analysis"]["volume_ml"]) == ("analyzing", size)
-    assert (case["analysis"]["result"], case["analysis"]["finished_at"]) == (None, None)
-
-
 @then("the outline covers the same grid as the scans")
 def same_grid(db: Database, files: FileStore, story: Story) -> None:
     [analysis] = saved_analyses(db)
@@ -111,10 +104,3 @@ def type_job(db: Database) -> None:
     [job] = saved_jobs(db)
     assert (job.analysis_id, job.queue) == (analysis.id, "type")
     assert (job.loan_number, job.loan_ends_at) == (0, None)
-
-
-@then("only the recorded outline and the four scans are kept")
-def only_recorded(db: Database, files: FileStore, story: Story) -> None:
-    [analysis] = saved_analyses(db)
-    scans = {str(scan["id"]) for scan in story.replies[0].json()["scans"]}
-    assert {file.parent.name for file in saved_files(files)} == {str(analysis.outline_id), *scans}

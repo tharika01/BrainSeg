@@ -90,6 +90,7 @@ def describe_row(record: CaseRecord, analysis: AnalysisRecord | None) -> CaseRow
 
 def describe_case(record: CaseRecord, analyses: CaseAnalyses, *, sample_is_here: bool) -> Case:
     """Turn a saved case into what the website receives."""
+    newest = analyses.newest
     scans = _in_order(record)
     filled = {scan.scan_type for scan in scans}
     return Case(
@@ -101,7 +102,11 @@ def describe_case(record: CaseRecord, analyses: CaseAnalyses, *, sample_is_here:
         missing_scans=[kind for kind in ScanType if kind not in filled],
         scan_problems=find_problems(scans),
         can_add_sample=sample_is_here and record.is_blank and record.status == CaseStatus.DRAFT,
-        analysis=describe_analysis(analyses.newest) if analyses.newest else None,
+        analysis=(
+            describe_analysis(newest, service_responding=analyses.service_responding)
+            if newest
+            else None
+        ),
         previous_analyses=[describe_previous(earlier) for earlier in analyses.earlier],
         can_rerun=analyses.can_rerun,
     )
