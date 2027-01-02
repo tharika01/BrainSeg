@@ -32,23 +32,23 @@ make dev
 
 This runs the API, the website and the two workers that find the tumor and identify its type. It also starts Postgres and brings its tables up to date. One Ctrl-C stops everything except Postgres. Then open http://localhost:5710. The API's own documentation is at http://localhost:8710/docs.
 
-### Made-up models
+### Trying it before the first release
 
-No models are in use yet, so Start analysis says so. To build or try the app without real ones, allow made-up models in the terminal you use:
+No release is in use yet, so Start analysis says so. Until then, the trial models find the tumor with the real outline model, MONAI's, and make up its type. Allow made-up values in the terminal you use:
 
 ```bash
 export BRAINSEG_STAND_IN=1
 ```
 
 ```bash
-make stand-in-release
+make trial-release
 ```
 
 ```bash
 make dev
 ```
 
-Everything they produce is labelled "Made-up values."
+The page says that the outline is real and the type is made up. This needs the outline model's file, `data/models/monai-brats-0.5.5/model.pt`. Without it, `make stand-in-release` makes up everything, and labels it all "Made-up values."
 
 ### The database password
 

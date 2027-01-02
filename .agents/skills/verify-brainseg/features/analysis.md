@@ -18,7 +18,7 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 ## How to get to it
 
 - A case with four good scans. The quickest is New case, then Use the sample patient.
-- Models in use. With none, Start is refused. For made-up ones, run `export BRAINSEG_STAND_IN=1`, then `make stand-in-release` and `make dev` in the same terminal.
+- Models in use. With none, Start is refused. Run `export BRAINSEG_STAND_IN=1`, then `make trial-release` (real outline, made-up type) or `make stand-in-release` (everything made up), and `make dev` in the same terminal. What follows uses the made-up ones unless it says otherwise.
 
 ## Driving it
 
@@ -48,7 +48,7 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 - **Left and right.** Upload the heads from `marked_on_the_left` in `backend/tests/helpers/made_up_scans.py`, stop the type worker, and run the outline worker with `brightest_points` from `working.py`. From above, the outline covers the mark on your right. Set `isRadiologicalConvention` to false in `headView.ts`: it moves to your left. Put it back.
 - **The outline won't load.** Move `outline.nii.gz` out of the case's folder and reload. The scan and steps stay, with "We couldn't load the outline." Put the file back and press Try again.
 - **No 3D.** Start Chrome with `--disable-3d-apis`. The page says this browser can't show the scan, and the steps still work.
-- **The real outline model.** Until a real release exists, give the worker's code `brainseg/outlines/model.py` by hand. Compare the outline of one development patient with the saved one: they should be the same.
+- **The real outline model.** Run `make trial-release` and analyze the sample patient. Find tumor says "116 ml outlined", and the outline covers the bright area on FLAIR. The saved `outline.nii.gz` is the same as the sample's file in `data/derived/outlines/`. The page says that the outline is real and the type made up. Move `model.pt` away and restart the worker: its log says the file is missing, and it takes no jobs.
 - **Lost connection.** Stop the API. The steps stay, under a note that says we're reconnecting. Start the API: the note goes within 5 seconds.
 - **No worker.** Start a case, then run `kill -9` on the worker it needs: `pgrep -fl outline_worker` or `type_worker` gives its number. After a minute the page says "The analysis service isn't responding", and the steps stay. Start that worker again with `make outline-worker` or `make type-worker`: within seconds the message goes, and the analysis carries on. To catch a model while it runs, make it slow as described below.
 - **A slow step, and a long queue.** Make the model take over a minute, and start two cases. The first says "Looking for a tumor" and the second "Waiting to start" throughout. Neither shows the message.
@@ -68,4 +68,4 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 
 ## Gotchas
 
-- The API and the workers read `BRAINSEG_STAND_IN` when they start. Without it, release 0 counts as no release at all.
+- The API and the workers read `BRAINSEG_STAND_IN` when they start. Without it, the trial and made-up models count as no release at all.
