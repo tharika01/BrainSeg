@@ -1,6 +1,6 @@
 # Analyze a case: start, watch, cancel, rerun and change scans
 
-> **Partly built.** Start works, the page watches, the outline worker finds the tumor, and the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. Only the made-up models can do this so far. Workers don't report that they are alive yet either. The requests in this design:
+> **Partly built.** Start works, the page watches, and the scan shows in 3D with its outline. The outline worker finds the tumor, the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. Only the made-up models can do this so far. Workers don't report that they are alive yet either. The requests in this design:
 
 | Operation | Request |
 |---|---|
@@ -458,7 +458,7 @@ sequenceDiagram
 - **A draft has nothing to cancel**, so it gets `409 not_analyzing`: "There is no analysis to cancel."
 - **If nothing could be saved**, the reply is `503 storage_unavailable`: "We couldn't cancel the analysis. Please try again." The question stays open, and trying again is safe.
 - **The question closes by itself when the analysis ends.** If it finished, the page shows the same note as above. If it failed or was cancelled in another tab, the page's own heading says so.
-- **The Cancelled page says what is left.** With a finished outline, it gives the size and says there is no tumor type. Without one, it says there is no result and that the scans are saved.
+- **The Cancelled page says what is left.** With a finished outline, it says you can still see it and that there is no tumor type. Without one, it says there is no result and that the scans are saved.
 
 ### User flow: cancel
 
@@ -681,6 +681,11 @@ An outline is a 3D file, just like a scan. It has the same 240 × 240 × 155 poi
 - **The page downloads the outline once and holds it while it is open.** The browser is told not to keep a copy (`Cache-Control: no-store`), as with previews, so deleting a case leaves no scan behind.
 - **One scan loads first**, T1 with contrast. The others load when someone chooses them. A scan is usually about 4.5 MB, and an outline about 60 KB.
 - **An outline outlives a later problem.** If Identify type fails or the analysis is cancelled, a finished outline can still be seen.
+- **The patient's left is on our right**, from above and from the front, as in the previews and as doctors see scans. A line under the pictures says so, because most people would expect the opposite.
+- **The page opens at the slice with the most tumor**, until someone moves the slider. Otherwise the outline could appear where nobody is looking.
+- **The scan shows through the outline**, even at full strength.
+- **NiiVue loads only when a case shows its scan**, because it is large. The Overview page keeps its own small brain, which draws one prepared sample and can't open a scan.
+- **A browser without WebGL2 can't draw in 3D.** The page says so, downloads no scan, and keeps everything else.
 
 ### How an outline is saved
 
@@ -695,8 +700,11 @@ So the page is never given an address with no file behind it. The file goes in `
 
 | Request | Status | Code | When |
 |---|---|---|---|
-| Scan | `404` | `scan_not_found` | The slot is empty |
-| Outline | `404` | `outline_not_found` | There is no outline yet, or no tumor region was detected |
+| Scan | `404` | `scan_not_found` | The slot is empty, or its file is gone |
+| Outline | `404` | `analysis_not_found` | This case has no such analysis, even if another case does |
+| Outline | `404` | `outline_not_found` | There is no outline yet, no tumor region was detected, or its file is gone |
+
+The page doesn't show these messages. It says "We couldn't load the scan." or "We couldn't load the outline.", with Try again, and everything else stays.
 
 ### User flow: see the outline
 
@@ -885,6 +893,12 @@ For the workers:
 - A cancel and a result saved at the same moment leave one of them, never a mix.
 - A third try that crashes ends as a failed case.
 - After a crash at any point, the case ends or carries on, and no outline file is left behind.
+
+For the 3D view:
+
+- A made-up head with a mark on the patient's left is uploaded, outlined and downloaded. The outline lies exactly on the mark, on the left.
+- The same head is looked at in a real browser. The outline covers the mark, on our right. With NiiVue's left and right swapped on purpose, it moves to our left.
+- Watching for a minute downloads and draws nothing again.
 
 For Rerun and Change scans:
 

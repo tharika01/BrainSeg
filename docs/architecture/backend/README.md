@@ -51,7 +51,7 @@ Inside a folder of `api/`, each file has one job:
 | `sample.py` | Fills a blank case with the sample patient |
 | `cleanup.py` | Deletes files that nothing uses, once a day |
 
-`analyses/` has one more: `newest.py` finds the analysis each case shows, with the same two questions to Postgres for one case or a whole page of them.
+`analyses/` has two more. `outline.py` finds and reads an outline to download. `newest.py` finds the analysis each case shows, with the same two questions to Postgres for one case or a whole page of them.
 
 `workers/` has one file for each worker, and the parts they share:
 

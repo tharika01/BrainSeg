@@ -9,6 +9,7 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 - `find`: the outline worker checks the scans, finds the tumor and saves an outline, or says there was none.
 - `identify`: the type worker asks two models, then names a type or says "Uncertain" and why.
 - `cancel`: stop an analysis, and keep the steps that finished.
+- `see`: the scan in 3D beside the steps, with the outline over it.
 
 ## How to get to it
 
@@ -39,11 +40,15 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 - **A scan that can't be used.** Stop the worker, start a case, delete its T2 file, then start the worker. Check scans says "Failed" and the other steps "Not run". The log names T2, and no case or file.
 - **An outline that can't be used.** Stop the type worker, start a case, wait for the outline, delete its `outline.nii.gz`, then start the worker. Identify type says "Failed", and the log says the outline is missing.
 - **Stopping.** Press Ctrl-C once in the `make dev` terminal. The API, the website and both workers all stop.
+- **See it in 3D.** T1 with contrast shows while Find tumor runs, and the outline appears by itself. Move the slice, turn the 3D view by dragging and with the arrow keys, fade and hide the outline: the network tools show no new request. FLAIR asks for one file, and going back asks for none. Take a screenshot: text tools can't see a drawing.
+- **Left and right.** Upload the heads from `marked_on_the_left` in `backend/tests/helpers/made_up_scans.py`, stop the type worker, and run the outline worker with `brightest_points` from `working.py`. From above, the outline covers the mark on your right. Set `isRadiologicalConvention` to false in `headView.ts`: it moves to your left. Put it back.
+- **The outline won't load.** Move `outline.nii.gz` out of the case's folder and reload. The scan and steps stay, with "We couldn't load the outline." Put the file back and press Try again.
+- **No 3D.** Start Chrome with `--disable-3d-apis`. The page says this browser can't show the scan, and the steps still work.
 - **The real outline model.** Until a real release exists, give the worker's code `brainseg/outlines/model.py` by hand. Compare the outline of one development patient with the saved one: they should be the same.
 - **Lost connection.** Stop the API. The steps stay, under a note that says we're reconnecting. Start the API: the note goes within 5 seconds.
 - **Cancel while it waits.** With the worker stopped, start a case and press Cancel analysis. The focus is on Keep going, and that button and Escape change nothing. Cancel it: all four steps say "Cancelled", the focus is on the heading, and `jobs` is empty.
 - **Cancel while the model runs.** Make the model slow, with a `time.sleep` around it in a script of your own. Cancel during Find tumor. The page changes at once. When the model ends, the worker's log says "A result came too late and was not saved", and no `outline.nii.gz` is left.
-- **Cancel after the outline.** Stop the type worker, start a case and wait for the outline. Then cancel it. The page gives the size and says there is no tumor type.
+- **Cancel after the outline.** Stop the type worker, start a case and wait for the outline. Then cancel it. The page says you can still see the outline, and that there is no tumor type.
 - **Too late.** With the slow model that finds nothing, leave the question open until it ends. The question closes, and a note says the analysis finished before it could be cancelled.
 - **Cancel with the API stopped.** The question stays open and says BrainSeg can't be reached. Start the API and press again: it is cancelled.
 - **Deleted elsewhere.** Cancel the case in another tab, then delete it there. The page says it may have been deleted.
