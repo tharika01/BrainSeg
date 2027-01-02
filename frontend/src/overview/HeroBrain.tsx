@@ -1,5 +1,6 @@
 import { BrainCanvas } from '../brain3d/BrainCanvas.tsx'
 import type { BrainView } from '../brain3d/view.ts'
+import { SampleCredit } from '../scan/SampleCredit.tsx'
 import type { ScanState } from '../scan/useSampleScan.ts'
 
 interface HeroBrainProps {
@@ -15,9 +16,23 @@ const MESSAGE = {
   'no-3d': 'This browser can’t show the 3D brain. The pictures below show the same scan.',
 }
 
+function Source() {
+  return (
+    <p className="film-note">
+      Real scan and outline from <SampleCredit />, cropped, with brightness adjusted. The outline
+      isn’t the work of a BrainSeg model.
+    </p>
+  )
+}
+
 export function HeroBrain({ scan, view, onCut, onNo3D }: HeroBrainProps) {
   if (typeof scan === 'string') {
-    return <output className="no-brain">{MESSAGE[scan]}</output>
+    return (
+      <div>
+        <output className="no-brain">{MESSAGE[scan]}</output>
+        {scan === 'no-3d' && <Source />}
+      </div>
+    )
   }
   const percent = view.cut * 100
 
@@ -36,10 +51,7 @@ export function HeroBrain({ scan, view, onCut, onNo3D }: HeroBrainProps) {
           onChange={(event) => onCut(event.target.valueAsNumber / 100)}
         />
       </label>
-      <p className="film-note">
-        Real scan of a sample patient. The outline comes from the dataset. No BrainSeg model has
-        been trained yet.
-      </p>
+      <Source />
     </div>
   )
 }

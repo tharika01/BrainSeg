@@ -46,6 +46,7 @@ test('the notice stays while any sample scan does, without taking the focus', as
   await openCase(withSample((index) => index === 3))
   expect(notice()).not.toBeNull()
   expect(document.activeElement).toBe(document.body)
+  expect(screen.getByRole('link', { name: 'UCSF-PDGM' })).toBeTruthy()
 })
 
 test('the instructions come back when a sample scan is removed', async () => {

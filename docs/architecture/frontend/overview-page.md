@@ -12,11 +12,11 @@ No model is trained yet, so planned work is written as planned, and the scores i
 
 - `overview/TheModels.tsx`: replace `MADE_UP_SCORES` and its label.
 - `overview/HowItWorks.tsx`: the "Planned for" lines and the sample result.
-- `overview/stages.ts`, `overview/HeroBrain.tsx` and `SiteFooter.tsx`: wording about the outline, which is the dataset's own.
+- `overview/stages.ts` and `overview/HeroBrain.tsx`: wording about the outline, which is the dataset's own.
 
 ## The sample scan
 
-The page reads one patient from `frontend/public/sample-scan/`. Replacing the files shows another without code changes, but this repository is public, so ask the owner first and update the credit in `SiteFooter.tsx`. Without them the page still works and says the scan couldn't be loaded.
+The page reads one patient from `frontend/public/sample-scan/`. Replacing the files shows another without code changes, but this repository is public, so ask the owner first and update the credit in `scan/SampleCredit.tsx`. Without them the page still works and says the scan couldn't be loaded.
 
 | File | What it holds |
 |---|---|
@@ -26,7 +26,7 @@ The page reads one patient from `frontend/public/sample-scan/`. Replacing the fi
 
 The tumor size on screen is counted from the mask: 1,000 points of 1 mm³ make 1 ml.
 
-The current sample is patient 0103 from [UCSF-PDGM](https://doi.org/10.7937/tcia.bdgf-8v37), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, with brightness adjusted. The credit in the footer is a condition of that license.
+The current sample is patient 0103 from [UCSF-PDGM](https://doi.org/10.7937/tcia.bdgf-8v37), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, with brightness adjusted. The credit under the picture, and beside the sample patient in Cases, is a condition of that license.
 
 ## How the 3D brain works
 
