@@ -23,6 +23,13 @@ export async function renderCasePage(shown: Case = BLANK_CASE) {
   return { api, uploads }
 }
 
+/** What each step's row says, without what it shows once it is opened. */
+export const stepRows = () =>
+  Array.from(
+    screen.getByRole('list', { name: 'Steps' }).children,
+    (step) => (step.querySelector('summary') ?? step).textContent,
+  )
+
 /** Look inside one row. */
 export function rowOf(name: string) {
   const row = screen.getByRole('heading', { level: 2, name }).closest('li')

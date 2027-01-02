@@ -2,8 +2,9 @@ import { type ReactNode, useEffect, useRef } from 'react'
 import type { Analysis, Case, Step } from '../api/types.ts'
 import { AnalysisSteps } from './AnalysisSteps.tsx'
 import './analysis.css'
-import { STEPS } from './caseProgress.ts'
-import { sizeOf } from './sizeOf.ts'
+import { RESULT_NAMES, STEPS } from './caseProgress.ts'
+import { ResultText } from './ResultText.tsx'
+import { aboutSizeOf } from './sizeOf.ts'
 
 interface Headline {
   heading: string
@@ -17,13 +18,6 @@ const WAITING: Headline = {
 
 const CARRIES_ON = <p className="quiet">You can leave this page. The analysis carries on.</p>
 
-function sizeSentence(ml: number | null) {
-  if (ml === null) {
-    return ''
-  }
-  return `It’s ${ml < 1 ? '' : 'about '}${sizeOf(ml)} in size. `
-}
-
 const RUNNING: Record<Step, (analysis: Analysis) => { heading: string; sentence: string }> = {
   check_scans: () => ({
     heading: 'Checking your scans',
@@ -35,7 +29,7 @@ const RUNNING: Record<Step, (analysis: Analysis) => { heading: string; sentence:
   }),
   identify_type: ({ volume_ml: size }) => ({
     heading: 'We found an area that looks like a tumor',
-    sentence: `${sizeSentence(size)}Now we’re working out its type.`,
+    sentence: `${size === null ? '' : `It’s ${aboutSizeOf(size)} in size. `}Now we’re working out its type.`,
   }),
   explain: () => ({
     heading: 'Almost done',
@@ -63,24 +57,10 @@ function progress(analysis: Analysis): Headline | undefined {
   }
 }
 
-function result(analysis: Analysis): Headline | undefined {
-  if (analysis.result !== 'no_tumor_detected') {
-    return undefined
-  }
-  return {
-    heading: 'No tumor region detected',
-    text: (
-      <>
-        <p>
-          <strong>This doesn’t mean the scan is healthy.</strong> A tumor can still be missed.
-        </p>
-        <p>{analysis.explanation}</p>
-        <p>This isn’t a diagnosis. A doctor should always read the scan.</p>
-        {!analysis.is_made_up && <p className="quiet">Result from release {analysis.release}.</p>}
-      </>
-    ),
-  }
-}
+const result = (analysis: Analysis): Headline | undefined =>
+  analysis.result
+    ? { heading: RESULT_NAMES[analysis.result], text: <ResultText analysis={analysis} /> }
+    : undefined
 
 function failure(analysis: Analysis): Headline | undefined {
   const failed = analysis.steps.find(({ status }) => status === 'failed')
@@ -125,7 +105,8 @@ function WhatIsHappening({ analysis, status, takesFocus }: Props) {
         {headline.heading}
       </h2>
       {headline.text}
-      {analysis.is_made_up && <p className="quiet">Made-up values.</p>}
+      {/* A result says this beside its release. */}
+      {analysis.is_made_up && status !== 'done' && <p className="quiet">Made-up values.</p>}
     </div>
   )
 }

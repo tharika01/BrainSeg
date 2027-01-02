@@ -34,7 +34,7 @@
   list-style: none;
 }
 
-.steps li {
+.steps > li {
   position: relative;
   display: flex;
   justify-content: space-between;
@@ -43,7 +43,7 @@
 }
 
 /* The circle that shows how far a step has got. The word beside it says the same. */
-.steps li::before {
+.steps > li::before {
   content: '';
   position: absolute;
   z-index: 1;
@@ -57,7 +57,7 @@
 }
 
 /* The line down to the next step. */
-.steps li:not(:last-child)::after {
+.steps > li:not(:last-child)::after {
   content: '';
   position: absolute;
   top: 12px;
@@ -67,17 +67,17 @@
   background: var(--line);
 }
 
-.steps .done::before {
+.steps > .done::before {
   border-color: var(--ink);
   background: var(--ink);
 }
 
-.steps .running::before {
+.steps > .running::before {
   border-color: var(--accent);
   box-shadow: 0 0 0 4px var(--soft);
 }
 
-.steps .failed::before {
+.steps > .failed::before {
   border-color: var(--danger);
   background: var(--danger);
 }

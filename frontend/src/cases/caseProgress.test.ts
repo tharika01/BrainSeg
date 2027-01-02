@@ -14,3 +14,12 @@ test.each<[Partial<CaseRow>, string]>([
 ])('%o reads as "%s"', (changes, words) => {
   expect(progressOf({ ...ROW, ...changes })).toBe(words)
 })
+
+test.each<[Partial<CaseRow>, string]>([
+  [{ result: 'glioblastoma' }, 'Glioblastoma, IDH-wildtype'],
+  [{ result: 'astrocytoma' }, 'Astrocytoma, IDH-mutant'],
+  [{ result: 'oligodendroglioma' }, 'Oligodendroglioma'],
+  [{ result: 'uncertain' }, 'Uncertain'],
+])('a case that is done shows its result: %o', (changes, words) => {
+  expect(progressOf({ ...ROW, status: 'done', ...changes })).toBe(words)
+})
