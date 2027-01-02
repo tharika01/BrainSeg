@@ -219,9 +219,23 @@ thead th {
   margin-top: 40px;
 }
 
-.made-up {
-  margin: 6px 0 0;
-  font-weight: 500;
+.scores-title + .note {
+  max-width: 76ch;
+}
+
+.results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 32px 48px;
+  margin-top: 24px;
+}
+
+.results .note {
+  margin: 2px 0 0;
+}
+
+.range {
+  color: var(--mute);
 }
 
 .score {
