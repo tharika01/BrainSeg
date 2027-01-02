@@ -158,6 +158,16 @@ def test_a_renewed_loan_lasts_longer(db: Database, jobs: JobQueue, wait_in_line:
     assert after.loan_ends_at > before.loan_ends_at
 
 
+def test_a_loan_lasts_a_minute(db: Database, jobs: JobQueue, wait_in_line: Wait) -> None:
+    wait_in_line()
+    borrow(jobs)
+    with db.transaction("Not used") as session:
+        left = session.scalar(select(JobRecord.loan_ends_at - func.clock_timestamp()))
+
+    assert left
+    assert timedelta(seconds=50) < left <= timedelta(minutes=1)
+
+
 def test_passing_a_job_on_ends_the_loan_and_starts_a_new_count(
     db: Database, jobs: JobQueue, wait_in_line: Wait
 ) -> None:

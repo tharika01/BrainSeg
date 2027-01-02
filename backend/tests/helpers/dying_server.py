@@ -1,6 +1,5 @@
 """Run the real API, and kill it at one chosen moment, as a crash would."""
 
-import os
 import signal
 import socket
 import subprocess
@@ -16,6 +15,7 @@ from brainseg.api.main import app
 from brainseg.api.scans import uploads
 from brainseg.database.connection import Database, database
 from brainseg.file_store.store import FileStore, file_store
+from tests.helpers.dying import die_at
 
 MOMENTS: dict[str, tuple[object, str, bool]] = {
     "before the file is checked": (uploads, "check", False),
@@ -26,20 +26,6 @@ MOMENTS: dict[str, tuple[object, str, bool]] = {
     "before the start is saved": (PGDialect_psycopg, "do_commit", False),
     "after the start is saved": (PGDialect_psycopg, "do_commit", True),
 }
-
-
-def die_at(moment: str) -> None:
-    """Replace one step with a sudden end, before or after the step does its work."""
-    owner, name, afterwards = MOMENTS[moment]
-    step: Callable[..., object] = getattr(owner, name)
-
-    def die(*given: object) -> None:
-        if afterwards:
-            step(*given)
-        # Nothing can catch this, so no tidying up happens either.
-        os.kill(os.getpid(), signal.SIGKILL)
-
-    setattr(owner, name, die)
 
 
 def run_until_it_dies(
@@ -61,7 +47,8 @@ def run_until_it_dies(
 
 def main(moment: str, connection: str, url: str, root: str) -> None:
     """Answer on a connection the test has already opened."""
-    die_at(moment)
+    owner, name, afterwards = MOMENTS[moment]
+    die_at(owner, name, afterwards=afterwards)
     app.dependency_overrides[database] = lambda: Database(url)
     app.dependency_overrides[file_store] = lambda: FileStore(Path(root))
     config = uvicorn.Config(app, log_level="error", lifespan="off")
