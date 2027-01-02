@@ -1,4 +1,4 @@
-"""The rules for starting an analysis."""
+"""The rules for starting and cancelling an analysis."""
 
 from datetime import UTC, datetime
 from http import HTTPStatus
@@ -24,6 +24,7 @@ from brainseg.database.records import (
 )
 from brainseg.releases.in_use import find_in_use
 from brainseg.workers.queue import add_job
+from brainseg.workers.running import cancel_running
 
 
 class AnalysisNotAvailableError(ApiError):
@@ -68,6 +69,13 @@ class AlreadyAnalyzedError(ApiError):
         )
 
 
+class NotAnalyzingError(ApiError):
+    """A draft has never been started, so there is nothing to stop."""
+
+    def __init__(self) -> None:
+        super().__init__(HTTPStatus.CONFLICT, "not_analyzing", "There is no analysis to cancel.")
+
+
 def start_analysis(
     session: Session, owner: UUID, case_id: UUID
 ) -> tuple[CaseRecord, AnalysisRecord, bool]:
@@ -84,6 +92,19 @@ def start_analysis(
         raise AlreadyAnalyzedError
     _check_scans(case)
     return case, _save_start(session, case, release), True
+
+
+def cancel_analysis(
+    session: Session, owner: UUID, case_id: UUID
+) -> tuple[CaseRecord, AnalysisRecord]:
+    """Make sure a case's analysis isn't running. One that ended first stays as it ended."""
+    # A worker that is saving right now holds this lock, so its result counts before we look.
+    case = find_case(session, owner, case_id, to_change=True)
+    newest = newest_analysis(session, case)
+    if newest is None:
+        raise NotAnalyzingError
+    cancel_running(session, case.id, newest.id)
+    return case, newest
 
 
 def _check_scans(case: CaseRecord) -> None:

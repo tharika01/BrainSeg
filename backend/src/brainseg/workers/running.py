@@ -28,6 +28,10 @@ UNFINISHED_STEPS = {
         StepStatus.RUNNING: StepStatus.FAILED,
         StepStatus.WAITING: StepStatus.SKIPPED,
     },
+    AnalysisStatus.CANCELLED: {
+        StepStatus.RUNNING: StepStatus.CANCELLED,
+        StepStatus.WAITING: StepStatus.CANCELLED,
+    },
 }
 
 
@@ -98,3 +102,9 @@ def lock_running(session: Session, case_id: UUID, analysis_id: UUID) -> RunningA
     if case is None or analysis is None or job is None:
         return None
     return RunningAnalysis(session, case, analysis, job)
+
+
+def cancel_running(session: Session, case_id: UUID, analysis_id: UUID) -> None:
+    """Cancel an analysis, or leave it as it is if it has ended already."""
+    if running := lock_running(session, case_id, analysis_id):
+        running.end(AnalysisStatus.CANCELLED)
