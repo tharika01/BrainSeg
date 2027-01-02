@@ -8,6 +8,7 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 - `list`: every case, newest first, 10 to a page.
 - `open`: one address for each case, at any status.
 - `rename`: a new name, at any status.
+- `add-scan`: one file for each of four rows, checked and shown with a picture.
 
 ## How to get to it
 
@@ -25,9 +26,15 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 - **Pages.** With more than 10 cases, page numbers appear below the list. Go to page 2, open a case, then press Back: page 2 shows again. Open `#cases?page=99`: the last page shows. `#cases?page=zero` says the link doesn't look right.
 - **Rename.** On a case, click Rename. The box holds the current name, and a note asks not to use a patient's real name. Save an empty name, then one over 80 characters: each is refused with the reason, and what was typed stays. Save "Class demo": the heading and the browser tab change. Escape and Keep the old name both close the box and change nothing, and focus returns to Rename.
 - **A renamed case is used.** Rename a blank case, then click New case on the list: a different case opens.
+- **Add a scan.** Each row has a hidden file input named after it, such as "T1 file". Give it a `.nii` or `.nii.gz`. The row ends with a picture and our file name, `case-7f3a9c_t1.nii.gz`. The tumor in the sample patient is on the left of the picture.
+- **Progress.** On one computer an upload is too quick to see. Slow the connection, in Chrome's network tools or with a small relay, and each row shows its own percentage, then "Checking your scan".
+- **Refused files.** Text renamed to `.nii`, a cut-off `.nii.gz`, and a scan with the wrong size and spacing each get their own reason in red, and the row still offers Choose file. Files over 50 MB are refused at once.
+- **All four in.** Start analysis stays off and says "Analysis isn't available yet". The Cases list shows "4 of 4 scans added" and the T1 picture.
 - **Database down.** Run `docker compose stop postgres`, then click New case. It says the case couldn't be created. Run `make database`, then click Try again: the case opens.
 
 ## Gotchas
 
+- `backend/tests/scans/made_up.py` makes full-size good and bad scan files. Real ones are in `data/raw/`: use only the sample patient, 0103, in screenshots.
+- Uploads are kept in `data/files/`. Deleting it by hand leaves cases pointing at nothing.
 - Cases stay in the database between runs, so New case may open a blank one from earlier. That is the rule, not a fault.
 - Stopping Postgres also stops any tests or other checkout using it.
