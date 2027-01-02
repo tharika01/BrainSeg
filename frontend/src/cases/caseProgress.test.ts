@@ -20,6 +20,10 @@ test.each<[Partial<CaseRow>, string]>([
   [{ result: 'astrocytoma' }, 'Astrocytoma, IDH-mutant'],
   [{ result: 'oligodendroglioma' }, 'Oligodendroglioma'],
   [{ result: 'uncertain' }, 'Uncertain'],
+  [{ result: 'glioblastoma', made_up: 'everything' }, 'Glioblastoma, IDH-wildtype (made up)'],
+  [{ result: 'uncertain', made_up: 'type' }, 'Uncertain (made up)'],
+  [{ result: 'no_tumor_detected', made_up: 'everything' }, 'No tumor region detected (made up)'],
+  [{ result: 'no_tumor_detected', made_up: 'type' }, 'No tumor region detected'],
 ])('a case that is done shows its result: %o', (changes, words) => {
   expect(progressOf({ ...ROW, status: 'done', ...changes })).toBe(words)
 })

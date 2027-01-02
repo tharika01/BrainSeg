@@ -179,7 +179,7 @@ class ScanRecord(Record):
 
 
 class AnalysisRecord(Record):
-    """One run of the models on a case's four scans. A rerun is a new record."""
+    """What the models did with a case's four scans. A rerun is a new record."""
 
     __tablename__ = "analyses"
     __table_args__ = (

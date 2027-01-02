@@ -24,6 +24,7 @@ from brainseg.database.records import (
     ScanType,
     Step,
 )
+from brainseg.releases.in_use import MadeUp, made_up_in
 
 
 class Case(BaseModel):
@@ -62,6 +63,8 @@ class CaseRow(BaseModel):
     preview_url: str | None
     current_step: Step | None
     result: Result | None
+    # The list names the result too, so it must say when no real model gave it.
+    made_up: MadeUp | None
 
 
 class PageOfCases(BaseModel):
@@ -86,6 +89,7 @@ def describe_row(record: CaseRecord, analysis: AnalysisRecord | None) -> CaseRow
         preview_url=preview_url_of(scans[0]) if scans else None,
         current_step=step_to_name(analysis) if analysis else None,
         result=Result(analysis.result) if analysis and analysis.result else None,
+        made_up=made_up_in(analysis.release) if analysis else None,
     )
 
 

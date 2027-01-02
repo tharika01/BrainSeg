@@ -78,7 +78,8 @@ Once scans are added, they appear in `scans`. [ADR 0007](0007-manage-case-scans.
       "scan_count": 2,
       "preview_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t1/preview?v=b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11",
       "current_step": null,
-      "result": null
+      "result": null,
+      "made_up": null
     }
   ],
   "page": 1,
@@ -90,6 +91,7 @@ Once scans are added, they appear in `scans`. [ADR 0007](0007-manage-case-scans.
 
 - `preview_url` is the first scan the case has, in the order T1, T1 with contrast, T2, FLAIR. It is null when there are none.
 - `current_step` is the step that is running, or the one that failed or was cancelled. `result` is filled once the case is done. Both use our [fixed values](../architecture/backend/README.md#fixed-values), and both are null for a draft.
+- `made_up` says what no real model gave: `everything`, `type` or null. The list then adds "(made up)" to the result.
 - `page` is the only query parameter. It starts at 1, and leaving it out means 1. Anything that isn't a whole number from 1 up gets `invalid_request`.
 - The server sets the page size, so it can change without changing the website.
 - A page past the end returns no cases and the real totals, and the website goes to the last page. This happens when the only case on the last page was just deleted.
