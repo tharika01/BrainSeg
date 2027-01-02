@@ -2,10 +2,10 @@
 
 import pytest
 from fastapi.testclient import TestClient
-from pytest_bdd import given, parsers, when
+from pytest_bdd import given, parsers, then, when
 
 from brainseg.database.connection import Database
-from tests.helpers.analyzing import add_four, use_release
+from tests.helpers.analyzing import add_four, saved_jobs, use_release
 from tests.helpers.cases import Story
 from tests.integration.api.conftest import blank_case
 
@@ -25,6 +25,33 @@ def ready_case(api: TestClient, story: Story) -> None:
 @when("I press Start analysis")
 def press_start(api: TestClient, story: Story) -> None:
     story.replies.append(api.post(f"/api/cases/{story.case_id}/analyze"))
+
+
+@given("I pressed Start analysis")
+def pressed_start(api: TestClient, story: Story) -> None:
+    press_start(api, story)
+    assert story.reply.status_code == 202
+
+
+@then(parsers.re(r"the steps (?:are|were) (?P<statuses>.+)"))
+def steps_are(story: Story, statuses: str) -> None:
+    steps = story.reply.json()["analysis"]["steps"]
+    assert [step["status"] for step in steps] == statuses.replace(" and ", ", ").split(", ")
+
+
+@then("the case has failed")
+def has_failed(api: TestClient, story: Story) -> None:
+    case = story.reply.json()
+    assert case["status"] == "failed"
+    assert case["analysis"]["finished_at"]
+    failed = [step["step"] for step in case["analysis"]["steps"] if step["status"] == "failed"]
+    [row] = api.get("/api/cases").json()["cases"]
+    assert [row["current_step"]] == failed
+
+
+@then("no job is left")
+def no_job(db: Database) -> None:
+    assert saved_jobs(db) == []
 
 
 @pytest.fixture

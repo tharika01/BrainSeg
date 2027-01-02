@@ -22,13 +22,12 @@ from brainseg.scan_files.nifti import save_image
 from brainseg.workers.loop import Worker
 from brainseg.workers.queue import JobQueue, Loan, LoanOverError, pass_on
 from brainseg.workers.running import RunningAnalysis
+from brainseg.workers.saved_outline import size_of
 from brainseg.workers.saved_scans import UnusableScansError, read_saved_scans
 from brainseg.workers.stopping import run_until_stopped
 
 log = logging.getLogger(__name__)
 
-# Scans have 1 mm points, so 1,000 of them make a milliliter.
-POINTS_IN_ML = 1000
 WHY_NO_TYPE = "We skipped Identify type, because there was no outline to study."
 
 
@@ -77,7 +76,7 @@ class OutlineWork:
         try:
             with jobs.save_under(loan) as running:
                 running.analysis.outline_id = outline_id
-                running.analysis.volume_ml = int(outline.sum()) / POINTS_IN_ML
+                running.analysis.volume_ml = size_of(outline)
                 running.finish(Step.FIND_TUMOR)
                 pass_on(running, Queue.TYPE)
         except LoanOverError:

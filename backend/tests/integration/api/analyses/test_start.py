@@ -106,6 +106,8 @@ def has_started(story: Story, release: int) -> None:
         "model_answers": None,
         "result": None,
         "confidence": None,
+        "uncertain_because": None,
+        "size_limit_ml": None,
         "explanation": None,
     }
 

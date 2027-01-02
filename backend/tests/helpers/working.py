@@ -7,13 +7,15 @@ import numpy as np
 from sqlalchemy import func, update
 
 from brainseg.database.connection import Database
-from brainseg.database.records import JobRecord, Queue
+from brainseg.database.records import JobRecord, Queue, Result
 from brainseg.file_store.store import FileStore
-from brainseg.releases.models import FindTumor
+from brainseg.releases.decision import TUMOR_TYPES, Confidences, Rule
+from brainseg.releases.models import FindTumor, IdentifyType, TypeModels
 from brainseg.scan_files.hospital_scans import Outline, Volume
 from brainseg.workers.loop import Worker
 from brainseg.workers.outline_worker import OutlineWork
 from brainseg.workers.queue import JobQueue
+from brainseg.workers.type_worker import TypeWork
 
 # 30 × 20 × 10 points, so 6 ml.
 MARKED = np.s_[100:130, 110:130, 70:80]
@@ -34,6 +36,35 @@ def outline_worker(
 ) -> Worker[FindTumor]:
     """Return the real outline worker, with the same model for every release."""
     return Worker(JobQueue(db, Queue.OUTLINE), lambda _: find_tumor, OutlineWork(files))
+
+
+def sure(kind: str, confidence: float = 0.9) -> Confidences:
+    """Return an answer that points to one type and splits the rest evenly."""
+    rest = (1 - confidence) / 2
+    return {each: confidence if each == Result(kind) else rest for each in TUMOR_TYPES}
+
+
+def answering(answer: Confidences, first: Callable[[], object] = lambda: None) -> IdentifyType:
+    """Return a type model that always says the same, after something else happens."""
+
+    def identify(_: Volume, __: Outline) -> Confidences:
+        first()
+        return answer
+
+    return identify
+
+
+def type_models(
+    radiomics: Confidences, densenet: Confidences, size_limit_ml: float = 2
+) -> TypeModels:
+    """Return two models, with a rule that names every type from 0.7."""
+    rule = Rule(dict.fromkeys(TUMOR_TYPES, 0.7), size_limit_ml)
+    return TypeModels(answering(radiomics), answering(densenet), rule)
+
+
+def type_worker(db: Database, files: FileStore, models: TypeModels) -> Worker[TypeModels]:
+    """Return the real type worker, with the same models for every release."""
+    return Worker(JobQueue(db, Queue.TYPE), lambda _: models, TypeWork(files))
 
 
 def failing(times: int, secret: str = "") -> FindTumor:

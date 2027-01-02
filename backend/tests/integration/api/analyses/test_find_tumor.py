@@ -34,7 +34,6 @@ from tests.helpers.working import (
     outline_worker,
     small_tumor,
 )
-from tests.integration.api.analyses.conftest import press_start
 
 scenarios("find_tumor.feature")
 
@@ -49,12 +48,6 @@ class Model:
 @pytest.fixture
 def model() -> Model:
     return Model()
-
-
-@given("I pressed Start analysis")
-def pressed_start(api: TestClient, story: Story) -> None:
-    press_start(api, story)
-    assert story.reply.status_code == 202
 
 
 @given("the model outlines nothing")
@@ -132,12 +125,6 @@ def stop_and_delete(api: TestClient, db: Database, story: Story) -> None:
     assert api.delete(f"/api/cases/{story.case_id}").status_code == 204
 
 
-@then(parsers.re(r"the steps (?:are|were) (?P<statuses>.+)"))
-def steps_are(story: Story, statuses: str) -> None:
-    steps = story.reply.json()["analysis"]["steps"]
-    assert [step["status"] for step in steps] == statuses.replace(" and ", ", ").split(", ")
-
-
 @then(parsers.parse("the page can say the outline is {size:d} ml"))
 def outline_size(story: Story, size: int) -> None:
     case = story.reply.json()
@@ -180,21 +167,6 @@ def nothing_found(api: TestClient, story: Story) -> None:
     assert (analysis["volume_ml"], analysis["confidence"]) == (None, None)
     [row] = api.get("/api/cases").json()["cases"]
     assert (row["status"], row["result"]) == ("done", "no_tumor_detected")
-
-
-@then("the case has failed")
-def has_failed(api: TestClient, story: Story) -> None:
-    case = story.reply.json()
-    assert case["status"] == "failed"
-    assert case["analysis"]["finished_at"]
-    failed = [step["step"] for step in case["analysis"]["steps"] if step["status"] == "failed"]
-    [row] = api.get("/api/cases").json()["cases"]
-    assert [row["current_step"]] == failed
-
-
-@then("no job is left")
-def no_job(db: Database) -> None:
-    assert saved_jobs(db) == []
 
 
 @then("no outline is kept")
