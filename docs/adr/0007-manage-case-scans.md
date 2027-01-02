@@ -67,11 +67,12 @@ Content-Type: application/octet-stream
   "file_name": "case-7f3a9c_t1.nii.gz",
   "is_sample": false,
   "added_at": "2027-01-01T10:16:00Z",
-  "preview_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t1/preview?v=b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11"
+  "preview_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t1/preview?v=b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11",
+  "file_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t1?v=b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11"
 }
 ```
 
-`preview_url` ends with the scan's ID, which is new for every upload. After a replacement the address changes, so the browser can't keep showing the old picture. The server ignores `v`.
+`preview_url` is the small picture, and `file_url` the full scan for the [3D view](0008-analyze-a-case.md#see-the-scan-and-its-outline-in-3d). Both end with the scan's ID, which is new for every upload. After a replacement the addresses change, so the browser can't keep showing the old picture. The server ignores `v`.
 
 **The case** these scans belong to comes from `GET /api/cases/{case_id}` in [ADR 0006](0006-manage-cases.md). It holds the scans and what stands in the way of starting. Here the same scan was added twice:
 
@@ -88,7 +89,8 @@ Content-Type: application/octet-stream
       "file_name": "case-7f3a9c_t1.nii.gz",
       "is_sample": false,
       "added_at": "2027-01-01T10:16:00Z",
-      "preview_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t1/preview?v=b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11"
+      "preview_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t1/preview?v=b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11",
+      "file_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t1?v=b81c2f0e-6a57-4d0c-8f0e-2f4f0f6c9a11"
     },
     {
       "id": "e4907d3b-1c62-4f7e-a5d8-93b6c2708f15",
@@ -96,7 +98,8 @@ Content-Type: application/octet-stream
       "file_name": "case-7f3a9c_t2.nii.gz",
       "is_sample": false,
       "added_at": "2027-01-01T10:17:00Z",
-      "preview_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t2/preview?v=e4907d3b-1c62-4f7e-a5d8-93b6c2708f15"
+      "preview_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t2/preview?v=e4907d3b-1c62-4f7e-a5d8-93b6c2708f15",
+      "file_url": "/api/cases/7f3a9c52-4b1e-4c8a-9d27-51e0c6b8a3f4/scans/t2?v=e4907d3b-1c62-4f7e-a5d8-93b6c2708f15"
     }
   ],
   "missing_scans": ["t1_contrast", "flair"],

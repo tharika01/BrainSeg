@@ -82,7 +82,7 @@ function cancelled(analysis: Analysis): Headline {
     ({ step, status }) => step === 'find_tumor' && status === 'done',
   )
   const sentence = hasOutline
-    ? `The outline was finished. ${sizeSentence(analysis.volume_ml)}There is no tumor type.`
+    ? 'The outline was finished, so you can still see it. There is no tumor type.'
     : 'The outline wasn’t finished, so there is no result. Your scans are saved.'
   return { heading: 'You cancelled this analysis', text: <p>{sentence}</p> }
 }
