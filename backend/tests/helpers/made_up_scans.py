@@ -40,7 +40,7 @@ def scan_bytes(
     return nib.Nifti1Image(ball() if values is None else values, affine).to_bytes()
 
 
-def set_fields(scan: bytes | None = None, **values: object) -> bytes:
+def set_fields(scan: bytes | None = None, /, **values: object) -> bytes:
     """Return a scan with some header fields overwritten, even with values that make no sense."""
     changed = bytearray(scan or scan_bytes())
     header = nib.Nifti1Header(bytes(changed[:348]), check=False)
@@ -109,6 +109,8 @@ SPOILED: dict[str, dict[str, Callable[[], bytes]]] = {
         "no width": lambda: set_fields(dim=[3, 240, 0, 155, 1, 1, 1, 1]),
         "an image that starts too early": lambda: set_fields(vox_offset=0),
         "an image that starts nowhere": lambda: set_fields(vox_offset=float("nan")),
+        "an image that never starts": lambda: set_fields(vox_offset=float("inf")),
+        "a spacing that isn't a number": lambda: set_fields(pixdim=[1, float("nan"), *[1] * 6]),
         "a broken scale": lambda: set_fields(scl_slope=1, scl_inter=float("inf")),
         "values too large to use": lambda: set_fields(scl_slope=1e38),
         "a missing value": lambda: scan_with(np.nan),

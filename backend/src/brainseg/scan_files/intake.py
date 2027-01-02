@@ -26,6 +26,8 @@ from brainseg.scan_files.refusals import (
     RefusedScanError,
 )
 
+# Different programs round a position a little differently, or write 0 as -0.
+POSITION_DECIMALS = 3
 GZIP_MARK = b"\x1f\x8b"
 PIECE = BYTES_IN_MB
 MAX_UNPACKED_BYTES = MAX_UNPACKED_MB * BYTES_IN_MB
@@ -69,7 +71,8 @@ def take_in(chosen: Path, clean_copy: Path) -> CleanScan:
 
 def fingerprint_of(values: npt.NDArray[np.float32], affine: Affine) -> str:
     """Return the same text for the same scan, however its file was packed."""
-    digest = hashlib.sha256(np.asarray(affine, dtype="<f8").tobytes())
+    position = np.round(affine, POSITION_DECIMALS) + 0.0  # Adding zero turns -0 into 0
+    digest = hashlib.sha256(np.asarray(position, dtype="<f8").tobytes())
     digest.update(np.ascontiguousarray(values.T, dtype="<f4"))
     return digest.hexdigest()
 
