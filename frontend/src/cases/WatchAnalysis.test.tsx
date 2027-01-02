@@ -204,6 +204,33 @@ test.each([
   expect(screen.queryByText(RECONNECTING)).toBeNull()
 })
 
+const SILENT: [string, Case][] = [
+  ['the case waits', WAITING_CASE],
+  ['a step runs', RUNNING],
+]
+test.each(SILENT)('when no worker is there while %s, it says so until one is', async (_, shown) => {
+  const api = await open(shown)
+  const live = screen.getByRole('heading', { level: 2 }).closest('[aria-live="polite"]')
+  const stepsBefore = screen.getByRole('list', { name: 'Steps' }).textContent
+  const before = live?.textContent
+  const silent = shown.analysis && { ...shown.analysis, service_responding: false }
+  api.mockImplementation(() => reply(200, { ...shown, analysis: silent }))
+  await pass(5000)
+
+  // Said in the part a screen reader listens to, with the steps left as they were.
+  expect(live?.textContent).toBe(
+    'The analysis service isn’t responding' +
+      'Your scans are saved. Your analysis will continue when the service is back.',
+  )
+  expect(screen.getByRole('list', { name: 'Steps' }).textContent).toBe(stepsBefore)
+  expect(screen.getByRole('button', { name: 'Cancel analysis' })).toBeTruthy()
+  expect(screen.queryByText(RECONNECTING)).toBeNull()
+
+  api.mockImplementation(() => reply(200, shown))
+  await pass(5000)
+  expect(live?.textContent).toBe(before)
+})
+
 test('a case deleted in another tab says so, and the questions stop', async () => {
   const api = await open(RUNNING)
   const gone = 'We couldn’t find this case. It may have been deleted.'

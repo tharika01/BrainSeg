@@ -17,6 +17,12 @@ const WAITING: Headline = {
   text: <p>Your analysis is in line and will start by itself, so you can leave this page.</p>,
 }
 
+/** About the computer that runs our models, never the one this page is open on. */
+const NOT_RESPONDING: Headline = {
+  heading: 'The analysis service isn’t responding',
+  text: <p>Your scans are saved. Your analysis will continue when the service is back.</p>,
+}
+
 const CARRIES_ON = <p className="quiet">You can leave this page. The analysis carries on.</p>
 
 const sizeSentence = (ml: number | null) =>
@@ -43,6 +49,9 @@ const RUNNING: Record<Step, (analysis: Analysis) => { heading: string; sentence:
 }
 
 function progress(analysis: Analysis): Headline | undefined {
+  if (!analysis.service_responding) {
+    return NOT_RESPONDING
+  }
   const now = analysis.steps.find(({ status }) => status === 'running' || status === 'waiting')
   if (!now) {
     return undefined
