@@ -32,6 +32,16 @@ make dev
 
 This also starts Postgres and brings its tables up to date. Then open http://localhost:5710. The API's own documentation is at http://localhost:8710/docs.
 
+### The database password
+
+The first run writes a random password to `.env`, which stays out of Git. `compose.yaml` and the API both read it from there. Another worktree copies the main checkout's `.env`, because they share one Postgres.
+
+Postgres remembers the password it was first set up with. If `.env` is lost or changed, give Postgres the new one. Your cases stay as they are:
+
+```bash
+. ./.env && docker compose exec -T postgres psql -U brainseg -c "ALTER ROLE brainseg PASSWORD '$POSTGRES_PASSWORD'"
+```
+
 Before committing, run every check:
 
 ```bash

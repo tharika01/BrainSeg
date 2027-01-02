@@ -6,9 +6,9 @@ services:
     # Pinned to one exact image, so every computer and GitHub run the same Postgres.
     image: postgres:17-alpine@sha256:18cfe3ef5e6815560c98237d6216d1e5119702fb0f3894c8785dd58b8bbe5d73
     environment:
-      # Not a secret: the port below is open only to this computer.
       POSTGRES_USER: brainseg
-      POSTGRES_PASSWORD: brainseg
+      # From .env, which stays out of Git. Postgres reads it only when it first sets up.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run make database, which writes .env}
       POSTGRES_DB: brainseg
     ports:
       - 127.0.0.1:5712:5432
