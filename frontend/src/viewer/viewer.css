@@ -1,4 +1,5 @@
-/* The words on the left and the scan on the right. On a phone the scan comes below. */
+/* The words on the left, and the scan on the right with all the room that is left. On a narrow
+   screen the scan comes below, as wide as the page. */
 .beside-scan {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -6,9 +7,14 @@
   align-items: start;
 }
 
-@media (width > 760px) {
+/* A scan is worth more room than words. The header widens with it, so both still line up. */
+body:has(.beside-scan) .wrap {
+  max-width: 1720px;
+}
+
+@media (width > 1100px) {
   .beside-scan {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
   }
 
   .beside-scan > .scan-viewer {
@@ -50,7 +56,8 @@
   border: 0;
 }
 
-.choose-scan button {
+.choose-scan button,
+.full-screen {
   min-height: 44px;
   padding: 6px 13px;
   border: 0;
@@ -90,14 +97,33 @@
 /* One drawing holds all four views. headView.ts places them, and the names lie on top. */
 .four-views {
   position: relative;
-  height: 440px;
+  /* Tall enough to fill the large view's width, and never taller than the window leaves room for. */
+  height: min(62vw, 100dvh - 220px, 860px);
+  min-height: 330px;
   margin-top: 10px;
 }
 
-@media (width <= 760px) {
-  .four-views {
-    height: 330px;
-  }
+/* It covers the window by itself, because not every browser can give it the whole screen. */
+.beside-scan > .scan-viewer.full {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  border-radius: 0;
+  visibility: visible;
+}
+
+/* What is covered can't be scrolled, or reached with Tab. */
+body:has(.scan-viewer.full) {
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.scan-viewer.full .four-views {
+  flex: 1;
+  height: auto;
 }
 
 .scan-drawing {
@@ -114,26 +140,38 @@
   left: 66.5%;
   width: 33.5%;
   height: 33.333%;
+  padding: 0;
   border: 1px solid var(--film-line);
-  /* A finger on a picture still scrolls the page. */
-  pointer-events: none;
+  background: none;
+  cursor: zoom-in;
 }
 
-.one-view:nth-child(2) {
+.one-view.large {
   left: 0;
   width: 65.5%;
   height: 100%;
+  cursor: auto;
+  /* A finger on the picture still scrolls the page. */
+  pointer-events: none;
 }
 
-.one-view:nth-child(4) {
+button.one-view:hover {
+  border-color: var(--film-ink);
+}
+
+.one-view.small-1 {
+  top: 0;
+}
+
+.one-view.small-2 {
   top: 33.333%;
 }
 
-.one-view:nth-child(5) {
+.one-view.small-3 {
   top: 66.667%;
 }
 
-.one-view span {
+.one-view span:not(.only-heard) {
   position: absolute;
   top: 6px;
   left: 5px;
@@ -144,9 +182,10 @@
   color: var(--film-mute);
   font-size: 13px;
   line-height: 1.3;
+  white-space: nowrap;
 }
 
-.one-view.turn-pad {
+.one-view.large.turn-pad {
   cursor: grab;
   pointer-events: auto;
   touch-action: none;
@@ -201,4 +240,10 @@
   margin-top: 6px;
   color: var(--film-mute);
   font-size: 14px;
+}
+
+@media (width < 480px) {
+  .one-view span:not(.only-heard) {
+    font-size: 11px;
+  }
 }

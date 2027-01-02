@@ -1,15 +1,17 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 import type { Case } from '../api/types.ts'
 import type { HeadView } from '../viewer/headView.ts'
 import { analysisWith, fakeApi, refuse, reply, WAITING_CASE } from './testing/fakeApi.ts'
 import { showCasePage } from './testing/renderCase.ts'
+import { pass } from './testing/time.ts'
 
 // jsdom can't draw in 3D, so this stands in for the drawing. headView.test.ts checks the real one.
 const { view, startHeadView } = vi.hoisted(() => {
   const made = {
     show: vi.fn<HeadView['show']>(),
     goTo: vi.fn<HeadView['goTo']>(),
+    enlarge: vi.fn<HeadView['enlarge']>(),
     setStrength: vi.fn<HeadView['setStrength']>(),
     turn: vi.fn<HeadView['turn']>(),
     stop: vi.fn<HeadView['stop']>(),
@@ -39,7 +41,6 @@ const FOUND: Case = {
 const now: { shown: Case; broken: string[] } = { shown: LOOKING, broken: [] }
 const isFile = (path: string) => path === OUTLINE || path.includes('/scans/')
 
-const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const press = async (name: string) => {
   fireEvent.click(screen.getByRole('button', { name }))
   await pass(0)
@@ -111,7 +112,7 @@ test('the outline appears by itself, at the slice that shows most of it', async 
   expect(screen.getByRole('checkbox', { name: 'Outline' })).toBeTruthy()
   expect(screen.getByText('Tumor outline')).toBeTruthy()
   expect(slice().value).toBe('79')
-  expect(view.goTo).toHaveBeenLastCalledWith([0.3, 0.6, 78.5 / 155])
+  expect(view.goTo).toHaveBeenLastCalledWith([0.3, 0.6, 0.505])
 })
 
 test('a slice someone chose stays when the outline appears and the scan changes', async () => {
@@ -124,6 +125,77 @@ test('a slice someone chose stays when the outline appears and the scan changes'
 
   expect(slice().value).toBe('100')
   expect(view.goTo).toHaveBeenLastCalledWith([0.3, 0.6, 99.5 / 155])
+})
+
+test('any picture can be shown large, and the slider then cuts that way', async () => {
+  await open(FOUND)
+  await press('From the front, show larger')
+
+  expect(view.enlarge).toHaveBeenLastCalledWith('front')
+  expect(screen.queryByRole('button', { name: 'From the front, show larger' })).toBeNull()
+  expect(slice().max).toBe('240')
+  expect(slice().getAttribute('aria-valuetext')).toBe(
+    '145 of 240, counted from the back of the head',
+  )
+  fireEvent.change(slice(), { target: { value: '100' } })
+  expect(view.goTo).toHaveBeenLastCalledWith([0.3, 99.5 / 240, 0.505])
+
+  await press('From the side, show larger')
+  fireEvent.change(slice(), { target: { value: '60' } })
+  expect(view.goTo).toHaveBeenLastCalledWith([59.5 / 240, 99.5 / 240, 0.505])
+
+  await press('From above, show larger')
+  expect(view.enlarge).toHaveBeenLastCalledWith('above')
+  expect(slice().max).toBe('155')
+})
+
+const isFull = () => screen.getByRole('region', { name: 'Scan viewer' }).classList.contains('full')
+
+test('the viewer fills the window, even where the browser has no full screen', async () => {
+  await open(FOUND)
+  await press('Full screen')
+  expect(isFull()).toBe(true)
+
+  fireEvent.keyDown(document, { key: 'Escape' })
+  expect(isFull()).toBe(false)
+  expect(screen.getByRole('button', { name: 'Full screen' })).toBeTruthy()
+})
+
+test('the viewer takes the whole screen where it can, until the browser or the button ends it', async () => {
+  const full: { element: Element | null } = { element: null }
+  const change = (element: Element | null) => {
+    full.element = element
+    document.dispatchEvent(new Event('fullscreenchange'))
+    return Promise.resolve()
+  }
+  Object.defineProperties(document, {
+    fullscreenEnabled: { configurable: true, value: true },
+    fullscreenElement: { configurable: true, get: () => full.element },
+    exitFullscreen: { configurable: true, value: () => change(null) },
+  })
+  Object.defineProperty(HTMLElement.prototype, 'requestFullscreen', {
+    configurable: true,
+    value(this: Element) {
+      return change(this)
+    },
+  })
+  onTestFinished(() => {
+    for (const name of ['fullscreenEnabled', 'fullscreenElement', 'exitFullscreen']) {
+      Reflect.deleteProperty(document, name)
+    }
+    Reflect.deleteProperty(HTMLElement.prototype, 'requestFullscreen')
+  })
+  await open(FOUND)
+  await press('Full screen')
+  expect(full.element).toBe(screen.getByRole('region', { name: 'Scan viewer' }))
+
+  await press('Exit full screen')
+  expect(full.element).toBeNull()
+  expect(isFull()).toBe(false)
+
+  await press('Full screen')
+  act(() => void change(null))
+  expect(isFull()).toBe(false)
 })
 
 test('watching for a minute downloads, draws and restarts nothing', async () => {
@@ -150,6 +222,7 @@ test('moving, turning, fading and hiding ask the API for nothing', async () => {
   expect(view.setStrength).toHaveBeenLastCalledWith(0)
   fireEvent.click(screen.getByRole('checkbox', { name: 'Outline' }))
   expect(view.setStrength).toHaveBeenLastCalledWith(0.4)
+  await press('In 3D, show larger')
   fireEvent.keyDown(screen.getByRole('application'), { key: 'ArrowRight' })
   expect(view.turn).toHaveBeenLastCalledWith(10, 0)
   await pass(0)

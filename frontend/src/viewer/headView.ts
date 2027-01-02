@@ -1,5 +1,6 @@
 import { Niivue, NVImage, SLICE_TYPE } from '@niivue/niivue'
 import { tokenColor } from '../scan/regions.ts'
+import { arrange, type ViewName } from './views.ts'
 import { type Spot, widestSpot } from './widestSpot.ts'
 
 /** What a drawing shows. An outline that can't be opened is left out, and the scan stays. */
@@ -14,6 +15,8 @@ export interface HeadView {
   show: (scan: Blob, outline: Blob | undefined) => Promise<Shown>
   /** Cut the head here. Each number runs from 0 to 1: toward the patient's right, front and top. */
   goTo: (spot: Spot) => void
+  /** Show this view large, and the other three beside it. */
+  enlarge: (name: ViewName) => void
   /** From 0, hidden, to 1. */
   setStrength: (strength: number) => void
   /** Turn the 3D view, in degrees. */
@@ -31,20 +34,22 @@ const FIRST_ANGLE = { sideways: 205, upwards: 15 }
 const MOST_UPWARDS = 90
 
 // Left, top, width and height of each view, as a part of the whole. viewer.css puts the names here.
+type Place = [number, number, number, number]
 const BIG_WIDTH = 0.655
 const SMALL_LEFT = 0.665
-const small = (row: number): [number, number, number, number] => [
-  SMALL_LEFT,
-  row / 3,
-  1 - SMALL_LEFT,
-  1 / 3,
-]
-const LAYOUT: Parameters<Niivue['setCustomLayout']>[0] = [
-  { sliceType: SLICE_TYPE.AXIAL, position: [0, 0, BIG_WIDTH, 1] },
-  { sliceType: SLICE_TYPE.CORONAL, position: small(0) },
-  { sliceType: SLICE_TYPE.SAGITTAL, position: small(1) },
-  { sliceType: SLICE_TYPE.RENDER, position: small(2) },
-]
+const LARGE: Place = [0, 0, BIG_WIDTH, 1]
+const small = (row: number): Place => [SMALL_LEFT, row / 3, 1 - SMALL_LEFT, 1 / 3]
+const KINDS: Record<ViewName, SLICE_TYPE> = {
+  above: SLICE_TYPE.AXIAL,
+  front: SLICE_TYPE.CORONAL,
+  side: SLICE_TYPE.SAGITTAL,
+  '3d': SLICE_TYPE.RENDER,
+}
+const layoutWith = (large: ViewName) =>
+  arrange(large).map((name, place) => ({
+    sliceType: KINDS[name],
+    position: place === 0 ? LARGE : small(place - 1),
+  }))
 
 const toUnit = (name: string) => tokenColor(name).map((channel) => channel / 255)
 
@@ -102,7 +107,7 @@ export async function startHeadView(place: HTMLElement): Promise<HeadView> {
   place.append(canvas)
   const viewer = newViewer()
   await viewer.attachToCanvas(canvas)
-  viewer.setCustomLayout(LAYOUT)
+  viewer.setCustomLayout(layoutWith('above'))
   viewer.setScale(ZOOM_3D)
 
   const scanIn = remember(openScan)
@@ -133,6 +138,10 @@ export async function startHeadView(place: HTMLElement): Promise<HeadView> {
     },
     goTo(spot) {
       viewer.scene.crosshairPos = spot
+      viewer.drawScene()
+    },
+    enlarge(name) {
+      viewer.setCustomLayout(layoutWith(name))
       viewer.drawScene()
     },
     setStrength(next) {
