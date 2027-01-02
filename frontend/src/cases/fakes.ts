@@ -37,7 +37,7 @@ export function listOf(cases: CaseRow[], changes: Partial<CaseList> = {}): CaseL
 }
 
 export const reply = (status: number, body: unknown) =>
-  Promise.resolve(new Response(JSON.stringify(body), { status }))
+  Promise.resolve(new Response(status === 204 ? null : JSON.stringify(body), { status }))
 
 export const refuse = (status: number, code: string, message: string) => {
   const body: ErrorReply = { code, message }
@@ -123,6 +123,10 @@ export class FakeUpload extends EventTarget {
     this.status = status
     this.responseText = typeof body === 'string' ? body : JSON.stringify(body)
     this.dispatchEvent(new Event('load'))
+  }
+
+  abort() {
+    this.dispatchEvent(new Event('abort'))
   }
 
   loseConnection() {

@@ -1,55 +1,18 @@
-import { type ChangeEvent, useRef } from 'react'
 import type { RequestFailure } from '../api/send.ts'
 import type { Scan } from '../api/types.ts'
 import type { ScanKind } from './scanTypes.ts'
-import { useUpload } from './useUpload.ts'
-
-interface ButtonProps {
-  name: string
-  onChoose: (file: File) => void
-}
-
-function ChooseFile({ name, onChoose }: ButtonProps) {
-  const input = useRef<HTMLInputElement>(null)
-  const choose = ({ target }: ChangeEvent<HTMLInputElement>) => {
-    const file = target.files?.[0]
-    // Forget it, so choosing the same file again, perhaps after fixing it, still counts.
-    target.value = ''
-    if (file) {
-      onChoose(file)
-    }
-  }
-  return (
-    <>
-      <input
-        ref={input}
-        type="file"
-        accept=".nii,.gz"
-        hidden
-        aria-label={`${name} file`}
-        onChange={choose}
-      />
-      <button
-        type="button"
-        className="button main-button"
-        aria-label={`Choose file for ${name}`}
-        onClick={() => input.current?.click()}
-      >
-        Choose file
-      </button>
-    </>
-  )
-}
+import { SlotButtons } from './SlotButtons.tsx'
+import { useSlot } from './useSlot.ts'
 
 interface StateProps {
   name: string
   scan: Scan | undefined
   percent: number | undefined
-  failure: RequestFailure | undefined
+  refusal: string | undefined
 }
 
-function Picture({ name, scan, percent, failure }: StateProps) {
-  const refused = failure ? 'refused' : ''
+function Picture({ name, scan, percent, refusal }: StateProps) {
+  const refused = refusal ? 'refused' : ''
   if (percent !== undefined) {
     return (
       <div className="scan-picture" aria-hidden="true">
@@ -73,7 +36,7 @@ function Picture({ name, scan, percent, failure }: StateProps) {
   )
 }
 
-function State({ name, scan, percent, failure }: StateProps) {
+function State({ name, scan, percent, refusal }: StateProps) {
   if (percent !== undefined) {
     return (
       <div className="scan-state">
@@ -85,12 +48,12 @@ function State({ name, scan, percent, failure }: StateProps) {
   return (
     <div className="scan-state">
       {scan && <p>{scan.file_name}</p>}
-      {failure && (
+      {refusal && (
         <p className="refused" role="alert">
-          {failure.message}
+          {refusal}
         </p>
       )}
-      {!scan && !failure && <p className="not-added">Not added yet</p>}
+      {!scan && !refusal && <p className="not-added">Not added yet</p>}
     </div>
   )
 }
@@ -99,14 +62,14 @@ interface Props {
   kind: ScanKind
   path: string
   scan: Scan | undefined
-  /** Runs when an upload is over, with the reason if it failed. */
-  onUploadEnd: (failure?: RequestFailure) => Promise<void>
+  /** Runs when a change to the row is over, with the reason if it failed. */
+  onChangeEnd: (failure?: RequestFailure) => Promise<void>
 }
 
 /** One of a case's four scans: what is in it now, and what can be done. */
-export function ScanRow({ kind: { name, about }, path, scan, onUploadEnd }: Props) {
-  const { percent, failure, start } = useUpload(path, onUploadEnd)
-  const shown = { name, scan, percent, failure }
+export function ScanRow({ kind: { name, about }, path, scan, onChangeEnd }: Props) {
+  const { percent, isRemoving, refusal, choose, stop, remove } = useSlot(path, scan, onChangeEnd)
+  const shown = { name, scan, percent, refusal }
 
   return (
     <li className="scan-row">
@@ -116,9 +79,15 @@ export function ScanRow({ kind: { name, about }, path, scan, onUploadEnd }: Prop
         <p>{about}</p>
       </div>
       <State {...shown} />
-      <div className="scan-buttons">
-        {!scan && percent === undefined && <ChooseFile name={name} onChoose={start} />}
-      </div>
+      <SlotButtons
+        name={name}
+        isFilled={scan !== undefined}
+        isUploading={percent !== undefined}
+        isRemoving={isRemoving}
+        onChoose={choose}
+        onStop={stop}
+        onRemove={remove}
+      />
     </li>
   )
 }

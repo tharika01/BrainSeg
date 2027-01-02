@@ -13,7 +13,7 @@ export function useCase(caseId: string) {
   const [turnedAway, setTurnedAway] = useState<RequestFailure>()
 
   // Always ask for the case again, so replies out of order can't leave the page wrong.
-  const endUpload = (reason?: RequestFailure) => {
+  const endChange = (reason?: RequestFailure) => {
     // The rows are about to go, so the reason has to be said somewhere that stays.
     setTurnedAway(reason?.code === 'not_a_draft' ? reason : undefined)
     return reload()
@@ -25,6 +25,6 @@ export function useCase(caseId: string) {
     problem: failure ?? turnedAway,
     retry: failure && (() => void reload()),
     replace,
-    endUpload,
+    endChange,
   }
 }

@@ -5,7 +5,7 @@ import { namesOf, SCAN_TYPES } from './scanTypes.ts'
 
 interface Props {
   shown: Case
-  onUploadEnd: (failure?: RequestFailure) => Promise<void>
+  onChangeEnd: (failure?: RequestFailure) => Promise<void>
 }
 
 function whyOff({ missing_scans: missing }: Case) {
@@ -13,7 +13,7 @@ function whyOff({ missing_scans: missing }: Case) {
 }
 
 /** A case whose scans can still change. */
-export function DraftCase({ shown, onUploadEnd }: Props) {
+export function DraftCase({ shown, onChangeEnd }: Props) {
   return (
     <>
       <p className="lead">
@@ -28,7 +28,7 @@ export function DraftCase({ shown, onUploadEnd }: Props) {
             kind={kind}
             path={`/api/cases/${shown.id}/scans/${kind.type}`}
             scan={shown.scans.find((scan) => scan.scan_type === kind.type)}
-            onUploadEnd={onUploadEnd}
+            onChangeEnd={onChangeEnd}
           />
         ))}
       </ul>

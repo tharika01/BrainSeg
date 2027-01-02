@@ -166,6 +166,23 @@
   background: var(--accent);
 }
 
+/* An action that looks like a link, so Choose file stands out as the next thing to do. */
+.link-button {
+  min-height: 44px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 500;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:disabled {
+  color: var(--mute);
+  cursor: default;
+}
+
 /* Wide enough for every button it will hold, so the rows line up. */
 .scan-buttons {
   display: flex;

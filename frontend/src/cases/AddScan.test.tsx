@@ -1,51 +1,21 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
-import type { Case } from '../api/types.ts'
-import { CasePage } from './CasePage.tsx'
 import {
   BLANK_CASE,
   caseWith,
-  fakeApi,
-  fakeUploads,
   type FakeUpload,
   refuse,
   reply,
   replyLater,
   scanOf,
 } from './fakes.ts'
+import { choose, FILE, openCase, rowOf } from './scanRows.ts'
 
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
 })
-
-const FILE = new File(['made up'], 'Jane Q Patient.nii.gz')
-
-async function openCase(shown: Case = BLANK_CASE) {
-  const api = fakeApi().mockImplementation(() => reply(200, shown))
-  const uploads = fakeUploads()
-  render(<CasePage caseId={shown.id} />)
-  await screen.findByRole('list', { name: 'Scans' })
-  return { api, uploads }
-}
-
-function rowOf(name: string) {
-  const row = screen.getByRole('heading', { level: 2, name }).closest('li')
-  if (!row) {
-    throw new Error(`There is no ${name} row`)
-  }
-  return within(row)
-}
-
-async function choose(name: string, uploads: FakeUpload[], file = FILE) {
-  await userEvent.upload(screen.getByLabelText(`${name} file`), file)
-  const started = uploads.at(-1)
-  if (!started) {
-    throw new Error('No upload started')
-  }
-  return started
-}
 
 test('a row shows real progress, then the check, then the scan', async () => {
   const { api, uploads } = await openCase()

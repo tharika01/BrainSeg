@@ -21,6 +21,14 @@ function readJson(text: string): unknown {
   }
 }
 
+/** Resolves to `stopped` when `signal` ended it: the person's choice, so not a failure. */
+export type Outcome = 'sent' | 'stopped'
+
+interface Options {
+  onProgress: (percent: number) => void
+  signal: AbortSignal
+}
+
 /**
  * Send a file's contents, and report how much has gone, from 0 to 100.
  * The file's own name is never sent: it may be a patient's.
@@ -28,8 +36,8 @@ function readJson(text: string): unknown {
 export function sendFile(
   path: string,
   file: File,
-  onProgress: (percent: number) => void,
-): Promise<void> {
+  { onProgress, signal }: Options,
+): Promise<Outcome> {
   if (file.size > LARGEST_FILE) {
     return Promise.reject(TOO_LARGE)
   }
@@ -45,12 +53,14 @@ export function sendFile(
     request.addEventListener('error', () => reject(INTERRUPTED))
     request.addEventListener('load', () => {
       if (request.status === 200) {
-        resolve()
+        resolve('sent')
         return
       }
       const reply = readJson(request.responseText)
       reject(isErrorReply(reply) ? failureFrom(reply) : INTERRUPTED)
     })
+    request.addEventListener('abort', () => resolve('stopped'))
+    signal.addEventListener('abort', () => request.abort())
     request.send(file)
   })
 }
