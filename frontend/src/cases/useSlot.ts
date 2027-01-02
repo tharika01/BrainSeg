@@ -1,72 +1,81 @@
-import { useRef, useState } from 'react'
-import { RequestFailure, send } from '../api/send.ts'
-import { sendFile } from '../api/sendFile.ts'
+import { useEffect, useEffectEvent, useRef } from 'react'
+import { type RequestFailure, send } from '../api/send.ts'
 import type { Scan } from '../api/types.ts'
-
-interface Attempt {
-  /** How much of the file has gone. At 100 it is being checked. Empty when nothing is uploading. */
-  percent?: number
-  isRemoving?: boolean
-  refusal?: { message: string; whenIn: string | undefined }
-  /** What just happened, for people who listen to the page rather than look at it. */
-  outcome?: 'added' | 'removed' | 'upload stopped'
-}
+import { forgetUpload, type RunningUpload, startUpload, uploadTo } from './runningUploads.ts'
+import { useLatestChange } from './useLatestChange.ts'
 
 const STILL_HERE = ' Your earlier scan is still here.'
 
-/**
- * What one row is doing. `onEnd` runs when a change is over, however it went, and the row keeps
- * showing the change until then, so it never flashes back while the page catches up.
- */
-export function useSlot(
-  path: string,
-  scan: Scan | undefined,
-  onEnd: (failure?: RequestFailure) => Promise<void>,
-) {
-  const [attempt, setAttempt] = useState<Attempt>({})
-  const upload = useRef<AbortController>(undefined)
+// A file that had all gone may still be saved after Stop. A check takes about a second.
+const SAVED_ANYWAY_MS = 2000
 
-  const change = async (work: () => Promise<Attempt>, advice = '') => {
-    try {
-      const result = await work()
-      await onEnd()
-      setAttempt(result)
-    } catch (error) {
-      const failure = error instanceof RequestFailure ? error : undefined
-      await onEnd(failure)
-      setAttempt(
-        failure ? { refusal: { message: failure.message + advice, whenIn: scan?.id } } : {},
-      )
+type Change = ReturnType<typeof useLatestChange>
+
+/** Sending a file to the row, including one left running by an earlier visit to the page. */
+function useUpload(path: string, scan: Scan | undefined, change: Change, reload: () => void) {
+  const { follow, show, stopFollowing } = change
+  const lookAgain = useRef<number>(undefined)
+
+  const followUpload = async (upload: RunningUpload) => {
+    const showProgress = () => show({ percent: upload.percent })
+    showProgress()
+    upload.onProgress = showProgress
+    const wasSeen = await follow(
+      async () => ({
+        outcome: (await upload.finished) === 'sent' ? 'added' : 'upload stopped',
+      }),
+      scan && STILL_HERE,
+    )
+    if (wasSeen) {
+      forgetUpload(path, upload)
+    }
+  }
+  const stop = () => {
+    const upload = uploadTo(path)
+    upload?.stop()
+    if (upload?.percent === 100) {
+      lookAgain.current = window.setTimeout(reload, SAVED_ANYWAY_MS)
     }
   }
 
-  const choose = (file: File) => {
-    const stopping = new AbortController()
-    upload.current = stopping
-    setAttempt({ percent: 0 })
-    const onProgress = (percent: number) => setAttempt({ percent })
-    void change(async () => {
-      const sent = await sendFile(path, file, { onProgress, signal: stopping.signal })
-      return { outcome: sent === 'stopped' ? 'upload stopped' : 'added' }
-    }, scan && STILL_HERE)
-  }
+  const resume = useEffectEvent(() => {
+    const upload = uploadTo(path)
+    if (upload) {
+      void followUpload(upload)
+    }
+  })
+  useEffect(() => {
+    resume()
+    return () => {
+      stopFollowing()
+      window.clearTimeout(lookAgain.current)
+    }
+  }, [stopFollowing])
+
+  return { choose: (file: File) => void followUpload(startUpload(path, file)), stop }
+}
+
+/** What one row is doing, and what can be done with it. */
+export function useSlot(
+  path: string,
+  scan: Scan | undefined,
+  onChangeEnd: (reason?: RequestFailure) => Promise<void>,
+) {
+  const change = useLatestChange(scan, onChangeEnd, () => {
+    // From the first moment, so a row with an upload running never looks empty.
+    const upload = uploadTo(path)
+    return upload ? { percent: upload.percent } : {}
+  })
+  const { percent, isRemoving = false, refusal, outcome } = change
+  const { choose, stop } = useUpload(path, scan, change, () => void onChangeEnd())
+
   const remove = () => {
-    setAttempt({ isRemoving: true })
-    void change(async () => {
+    change.show({ isRemoving: true })
+    void change.follow(async () => {
       await send(path, { method: 'DELETE' })
       return { outcome: 'removed' }
     })
   }
 
-  const { percent, isRemoving = false, refusal, outcome } = attempt
-  return {
-    percent,
-    isRemoving,
-    outcome,
-    // If the slot changed after all, only the reply was lost, and the reason no longer holds.
-    refusal: refusal?.whenIn === scan?.id ? refusal?.message : undefined,
-    choose,
-    stop: () => upload.current?.abort(),
-    remove,
-  }
+  return { percent, isRemoving, refusal, outcome, choose, stop, remove }
 }

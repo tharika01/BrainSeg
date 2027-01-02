@@ -1,13 +1,19 @@
-import { cleanup, render, screen, within, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test } from 'vitest'
 import type { Case } from '../api/types.ts'
+import { addressOfLatestList, rememberListPage } from '../route.ts'
 import { CasePage } from './CasePage.tsx'
-import { BLANK_CASE, fakeApi, refuse, reply } from './fakes.ts'
+import { showCasePage } from './testing/renderCase.ts'
+import { BLANK_CASE, fakeApi, refuse, reply, replyLater } from './testing/fakeApi.ts'
 
-const open = () => render(<CasePage caseId={BLANK_CASE.id} />)
-const back = () => screen.getByRole('link', { name: 'All cases' }).getAttribute('href')
-afterEach(cleanup)
+const open = () => showCasePage()
+const arrow = () => screen.getByRole('link', { name: 'All cases' })
+
+afterEach(() => {
+  cleanup()
+  rememberListPage(1)
+})
 
 test('a blank case shows four empty rows and why Start analysis is off', async () => {
   const api = fakeApi().mockReturnValue(reply(200, BLANK_CASE))
@@ -30,13 +36,39 @@ test('a blank case shows four empty rows and why Start analysis is off', async (
   await waitFor(() => expect(document.title).toBe('case-7f3a9c · BrainSeg'))
 })
 
-test('one arrow leads back to every case, while the case opens and after', async () => {
+test('one arrow leads back to the page of the list someone came from', async () => {
+  rememberListPage(3)
   fakeApi().mockReturnValue(reply(200, BLANK_CASE))
   open()
 
-  expect(back()).toBe('#cases')
+  const whileOpening = arrow()
+  whileOpening.focus()
+  expect(whileOpening.getAttribute('href')).toBe('#cases?page=3')
   await screen.findByRole('heading', { level: 1 })
-  expect(back()).toBe('#cases')
+  // The very same arrow, so someone on a keyboard keeps their place.
+  expect(arrow()).toBe(whileOpening)
+  expect(document.activeElement).toBe(whileOpening)
+})
+
+test('the arrow is there for a case that can’t be opened too', async () => {
+  fakeApi().mockReturnValue(refuse(404, 'case_not_found', 'We couldn’t find this case.'))
+  open()
+  await screen.findByRole('alert')
+  expect(arrow().getAttribute('href')).toBe(addressOfLatestList())
+})
+
+test('going to another case leaves nothing of the first behind', async () => {
+  const other: Case = { ...BLANK_CASE, id: 'other', name: 'case-other', status: 'done' }
+  const waiting = replyLater()
+  fakeApi().mockReturnValueOnce(reply(200, BLANK_CASE)).mockReturnValueOnce(waiting.promise)
+  const { rerender } = open()
+  await screen.findByRole('heading', { level: 1, name: 'case-7f3a9c' })
+
+  rerender(<CasePage caseId="other" />)
+  expect(screen.queryByText('case-7f3a9c')).toBeNull()
+  expect(screen.getByText('Opening the case…')).toBeTruthy()
+  await act(async () => waiting.answer(await reply(200, other)))
+  expect(screen.getByRole('heading', { level: 1, name: 'case-other' })).toBeTruthy()
 })
 
 test('a case that isn’t a draft says so and offers no rows to fill', async () => {
@@ -48,8 +80,11 @@ test('a case that isn’t a draft says so and offers no rows to fill', async () 
   expect(screen.queryByText('Not added yet')).toBeNull()
 })
 
-test.each(['case_not_found', 'invalid_request'])('%s leads back to Cases', async (code) => {
-  fakeApi().mockReturnValue(refuse(404, code, 'We couldn’t find this case.'))
+test.each([
+  ['case_not_found', 404],
+  ['invalid_request', 422],
+])('%s leads back to Cases', async (code, status) => {
+  fakeApi().mockReturnValue(refuse(status, code, 'We couldn’t find this case.'))
   open()
 
   const alert = within(await screen.findByRole('alert'))

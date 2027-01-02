@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
-import type { Case, CaseRow, ErrorReply, PageOfCases, Scan, ScanType } from '../api/types.ts'
+import type { Case, CaseRow, ErrorReply, PageOfCases, Scan, ScanType } from '../../api/types.ts'
+import { forgetAllUploads } from '../runningUploads.ts'
 
 /** A case as the API sends it just after New case. */
 export const BLANK_CASE: Case = {
@@ -66,6 +67,11 @@ function show(this: HTMLDialogElement) {
 
 function hide(this: HTMLDialogElement) {
   this.open = false
+}
+
+/** Press Escape in an open dialog, as the browser reports it. Returns whether it was refused. */
+export function pressEscape(dialog: HTMLElement) {
+  return !dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
 }
 
 /** jsdom draws no dialogs, so this does the one thing the tests need: show and hide them. */
@@ -142,6 +148,7 @@ export class FakeUpload extends EventTarget {
 /** Collect every upload the page starts instead of sending it. */
 export function fakeUploads() {
   const uploads: FakeUpload[] = []
+  forgetAllUploads()
   class Collected extends FakeUpload {
     constructor() {
       super()

@@ -1,17 +1,26 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import type { Case, CaseStatus } from '../api/types.ts'
 import { rememberListPage } from '../route.ts'
-import { CasePage } from './CasePage.tsx'
-import { BLANK_CASE, caseWith, fakeApi, letDialogsOpen, refuse, reply } from './fakes.ts'
+import {
+  BLANK_CASE,
+  caseWith,
+  fakeApi,
+  letDialogsOpen,
+  pressEscape,
+  refuse,
+  reply,
+  replyLater,
+} from './testing/fakeApi.ts'
+import { showCasePage } from './testing/renderCase.ts'
 
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name })
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 
 async function openPage(shown: Case = BLANK_CASE) {
-  window.location.hash = `#cases/${shown.id}`
   const api = fakeApi().mockImplementation(() => reply(200, shown))
-  render(<CasePage caseId={shown.id} />)
+  showCasePage(shown.id)
   await screen.findByRole('button', { name: 'Delete' })
   return api
 }
@@ -76,6 +85,30 @@ test('a case that couldn’t be deleted says why, and can be tried again', async
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Delete case' }).disabled).toBe(
     false,
   )
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Keep it' }))
+})
+
+test('while it is being deleted, nothing suggests it can still be kept', async () => {
+  const api = await askToDelete()
+  const deleting = replyLater()
+  api.mockReturnValueOnce(deleting.promise)
+  await press('Delete case')
+
+  expect(button('Deleting…').disabled).toBe(true)
+  expect(button('Keep it').disabled).toBe(true)
+  expect(pressEscape(screen.getByRole('dialog'))).toBe(true)
+  expect(screen.getByRole('dialog')).toBeTruthy()
+})
+
+test('someone who has gone to another page stays there when the case is gone', async () => {
+  const api = await askToDelete()
+  const deleting = replyLater()
+  api.mockReturnValueOnce(deleting.promise)
+  await press('Delete case')
+
+  window.location.hash = '#cases/another'
+  await act(async () => deleting.answer(await reply(204, null)))
+  expect(window.location.hash).toBe('#cases/another')
 })
 
 test('an analysis started in another tab closes the question and says why', async () => {
@@ -96,8 +129,12 @@ test('an analysis started in another tab closes the question and says why', asyn
 test('while a case is being analyzed, Delete is off and the page says why', async () => {
   await openPage({ ...BLANK_CASE, status: 'analyzing' })
 
-  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Delete' }).disabled).toBe(true)
-  expect(screen.getByText('To delete this case, cancel the analysis first.')).toBeTruthy()
+  expect(
+    screen.getByRole<HTMLButtonElement>('button', {
+      name: 'Delete',
+      description: 'To delete this case, cancel the analysis first.',
+    }).disabled,
+  ).toBe(true)
 })
 
 test.each<CaseStatus>(['draft', 'done', 'failed', 'cancelled'])(

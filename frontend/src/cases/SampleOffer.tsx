@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { RequestFailure, send } from '../api/send.ts'
+import { isAboutTheCase } from './refusals.ts'
 
 interface Props {
   path: string
@@ -21,7 +22,8 @@ export function SampleOffer({ path, onAdded, onRefused }: Props) {
     } catch (error) {
       if (error instanceof RequestFailure) {
         await onRefused(error)
-        setRefusal(error.message)
+        // The page already says what is about the whole case.
+        setRefusal(isAboutTheCase(error) ? undefined : error.message)
       }
     }
     setIsAdding(false)

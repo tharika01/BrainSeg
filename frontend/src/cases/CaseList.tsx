@@ -1,7 +1,8 @@
 import type { CaseRow, PageOfCases } from '../api/types.ts'
 import { addressOfCase } from '../route.ts'
 import { PageLinks } from './PageLinks.tsx'
-import { progressOf, STATUS_NAMES } from './words.ts'
+import { progressOf, STATUS_NAMES } from './caseProgress.ts'
+import './caseList.css'
 
 function Row({ row }: { row: CaseRow }) {
   return (
@@ -27,8 +28,8 @@ function Row({ row }: { row: CaseRow }) {
 }
 
 /** One page of cases, or an invitation to start the first. */
-export function CaseList({ listed }: { listed: PageOfCases }) {
-  const { cases, page, page_size: size, total_cases: total, total_pages: pages } = listed
+export function CaseList({ pageOfCases }: { pageOfCases: PageOfCases }) {
+  const { cases, page, page_size: size, total_cases: total, total_pages: pages } = pageOfCases
   if (total === 0) {
     return (
       <div className="no-cases">

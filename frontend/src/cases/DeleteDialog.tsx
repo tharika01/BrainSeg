@@ -5,44 +5,50 @@ import { leaveDeletedCase } from '../route.ts'
 import { Dialog } from './Dialog.tsx'
 
 interface Props {
-  shown: Case
+  shownCase: Case
   onRefused: (reason: RequestFailure) => Promise<void>
   onClose: () => void
 }
 
 /** Ask once before erasing a case for good. */
-export function DeleteDialog({ shown, onRefused, onClose }: Props) {
-  const [deleting, setDeleting] = useState(false)
+export function DeleteDialog({ shownCase, onRefused, onClose }: Props) {
+  const [isDeleting, setIsDeleting] = useState(false)
   const [failure, setFailure] = useState<RequestFailure>()
   const keep = useRef<HTMLButtonElement>(null)
 
   // The browser would focus the first button, and a second press of Enter would erase the case.
-  useEffect(() => keep.current?.focus(), [])
+  // Deleting turns both buttons off, so after a refusal the focus has to be put back too.
+  useEffect(() => {
+    if (!isDeleting) {
+      keep.current?.focus()
+    }
+  }, [isDeleting])
 
   const explain = (reason: RequestFailure | undefined) => {
     if (reason?.code === 'case_not_found') {
       // Deleted in another tab, which is what this person wanted too.
-      leaveDeletedCase()
+      leaveDeletedCase(shownCase.id)
     } else if (reason?.code === 'case_is_analyzing') {
       onClose()
       void onRefused(reason)
     } else {
       setFailure(reason)
-      setDeleting(false)
+      setIsDeleting(false)
     }
   }
   const erase = async () => {
-    setDeleting(true)
+    setIsDeleting(true)
+    setFailure(undefined)
     try {
-      await send(`/api/cases/${shown.id}`, { method: 'DELETE' })
-      leaveDeletedCase()
+      await send(`/api/cases/${shownCase.id}`, { method: 'DELETE' })
+      leaveDeletedCase(shownCase.id)
     } catch (error) {
       explain(error instanceof RequestFailure ? error : undefined)
     }
   }
 
   return (
-    <Dialog title={`Delete ${shown.name}?`} onClose={onClose}>
+    <Dialog title={`Delete ${shownCase.name}?`} isBusy={isDeleting} onClose={onClose}>
       <p>This erases the case, its scans and its results. It can’t be undone.</p>
       <p className="refused" role="alert">
         {failure?.message}
@@ -51,12 +57,12 @@ export function DeleteDialog({ shown, onRefused, onClose }: Props) {
         <button
           type="button"
           className="button danger-button"
-          disabled={deleting}
+          disabled={isDeleting}
           onClick={() => void erase()}
         >
-          {deleting ? 'Deleting…' : 'Delete case'}
+          {isDeleting ? 'Deleting…' : 'Delete case'}
         </button>
-        <button ref={keep} type="button" className="button" onClick={onClose}>
+        <button ref={keep} type="button" className="button" disabled={isDeleting} onClick={onClose}>
           Keep it
         </button>
       </div>

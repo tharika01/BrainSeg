@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { RequestFailure, send } from '../api/send.ts'
 import type { Case, PageOfCases } from '../api/types.ts'
 import { useReply } from '../api/useReply.ts'
@@ -9,22 +9,31 @@ import './cases.css'
 import { Problem } from './Problem.tsx'
 
 function useNewCase() {
-  const [creating, setCreating] = useState(false)
+  const [isCreating, setIsCreating] = useState(false)
   const [failure, setFailure] = useState<RequestFailure>()
+  const leaving = useRef<AbortController>(undefined)
+
+  // Someone who has gone elsewhere must not be pulled into the new case.
+  useEffect(() => () => leaving.current?.abort(), [])
 
   const create = async () => {
-    setCreating(true)
+    const asking = new AbortController()
+    leaving.current = asking
+    setIsCreating(true)
     setFailure(undefined)
     try {
       // Safe to repeat: the API returns the blank case if there already is one.
-      const made = await send<Case>('/api/cases', { method: 'POST' })
-      openCase(made.id)
+      const { signal } = asking
+      const made = await send<Case>('/api/cases', { method: 'POST', signal })
+      if (!signal.aborted) {
+        openCase(made.id)
+      }
     } catch (error) {
       setFailure(error instanceof RequestFailure ? error : undefined)
-      setCreating(false)
+      setIsCreating(false)
     }
   }
-  return { create: () => void create(), creating, failure }
+  return { create, isCreating, failure }
 }
 
 function useCases(listPage: string) {
@@ -33,39 +42,43 @@ function useCases(listPage: string) {
       send<PageOfCases>(`/api/cases?page=${encodeURIComponent(listPage)}`, { signal }),
     [listPage],
   )
-  const cases = useReply(load)
-  const { page = 1, total_pages: pages = 0 } = cases.reply ?? {}
-  const isPastTheEnd = pages > 0 && page > pages
+  const { reply, failure, reload } = useReply(load)
+  const isPastTheEnd = reply && reply.total_pages > 0 && reply.page > reply.total_pages
 
   useEffect(() => {
     if (isPastTheEnd) {
       // Replacing keeps Back working: it would only lead to the missing page again.
-      window.location.replace(addressOfPage(pages))
-    } else {
-      rememberListPage(page)
+      window.location.replace(addressOfPage(reply.total_pages))
+    } else if (reply) {
+      rememberListPage(reply.page)
     }
-  }, [isPastTheEnd, page, pages])
-  return { ...cases, reply: isPastTheEnd ? undefined : cases.reply }
+  }, [isPastTheEnd, reply])
+  return { pageOfCases: isPastTheEnd ? undefined : reply, failure, reload }
 }
 
 /** Every case, newest first, and where a new one starts. */
 export function CasesPage({ listPage }: { listPage: string }) {
-  const { create, creating, failure } = useNewCase()
-  const cases = useCases(listPage)
+  const { create, isCreating, failure: createFailure } = useNewCase()
+  const { pageOfCases, failure, reload } = useCases(listPage)
   useTitle('Cases · BrainSeg')
 
   return (
     <div className="wrap cases">
       <div className="title-row">
         <h1>Cases</h1>
-        <button type="button" className="button main-button" disabled={creating} onClick={create}>
-          {creating ? 'Creating…' : 'New case'}
+        <button
+          type="button"
+          className="button main-button"
+          disabled={isCreating}
+          onClick={() => void create()}
+        >
+          {isCreating ? 'Creating…' : 'New case'}
         </button>
       </div>
-      {failure && <Problem failure={failure} onRetry={create} />}
-      {cases.failure && <Problem failure={cases.failure} onRetry={() => void cases.reload()} />}
-      {!cases.reply && !cases.failure && <output>Loading your cases…</output>}
-      {cases.reply && <CaseList listed={cases.reply} />}
+      {createFailure && <Problem failure={createFailure} onRetry={create} />}
+      {failure && <Problem failure={failure} onRetry={reload} />}
+      {!pageOfCases && !failure && <output>Loading your cases…</output>}
+      {pageOfCases && <CaseList pageOfCases={pageOfCases} />}
     </div>
   )
 }

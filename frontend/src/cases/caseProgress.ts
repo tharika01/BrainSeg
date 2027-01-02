@@ -1,4 +1,5 @@
 import type { CaseRow, CaseStatus, Result, Step } from '../api/types.ts'
+import { ASTROCYTOMA, GLIOBLASTOMA, OLIGODENDROGLIOMA } from '../tumorTypes.ts'
 
 export const STATUS_NAMES: Record<CaseStatus, string> = {
   draft: 'Draft',
@@ -16,9 +17,9 @@ const STEPS: { step: Step; name: string }[] = [
 ]
 
 const RESULT_NAMES: Record<Result, string> = {
-  glioblastoma: 'Glioblastoma, IDH-wildtype',
-  astrocytoma: 'Astrocytoma, IDH-mutant',
-  oligodendroglioma: 'Oligodendroglioma',
+  glioblastoma: GLIOBLASTOMA,
+  astrocytoma: ASTROCYTOMA,
+  oligodendroglioma: OLIGODENDROGLIOMA,
   uncertain: 'Uncertain',
   no_tumor_detected: 'No tumor region detected',
 }

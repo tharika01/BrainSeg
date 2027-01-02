@@ -1,8 +1,8 @@
 import { act, cleanup, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, expect, test, vi } from 'vitest'
-import { caseWith, type FakeUpload, reply, scanOf } from './fakes.ts'
-import { choose, openCase, rowOf } from './scanRows.ts'
+import { caseWith, type FakeUpload, reply, scanOf } from './testing/fakeApi.ts'
+import { choose, renderCasePage, rowOf, showCasePage } from './testing/renderCase.ts'
 
 afterEach(() => {
   cleanup()
@@ -24,7 +24,7 @@ test.each<[string, (upload: FakeUpload) => void]>([
   ['loses its connection', (upload) => upload.loseConnection()],
   ['is stopped', (upload) => upload.abort()],
 ])('the browser asks before leaving until the upload %s', async (_, end) => {
-  const { uploads } = await openCase()
+  const { uploads } = await renderCasePage()
   expect(asksBeforeLeaving()).toBe(false)
 
   const upload = await choose('T1', uploads)
@@ -37,7 +37,7 @@ test.each<[string, (upload: FakeUpload) => void]>([
 })
 
 test('it still asks while another file is uploading', async () => {
-  const { uploads } = await openCase()
+  const { uploads } = await renderCasePage()
   const first = await choose('T1', uploads)
   const second = await choose('T2', uploads)
 
@@ -48,7 +48,7 @@ test('it still asks while another file is uploading', async () => {
 })
 
 test('it still asks after going to another page inside BrainSeg', async () => {
-  const { uploads } = await openCase()
+  const { uploads } = await renderCasePage()
   const upload = await choose('T1', uploads)
   cleanup()
 
@@ -58,7 +58,7 @@ test('it still asks after going to another page inside BrainSeg', async () => {
 })
 
 test('a screen reader hears each change to a row', async () => {
-  const { api, uploads } = await openCase()
+  const { api, uploads } = await renderCasePage()
   expect(heard()).toBe('')
 
   const first = await choose('T1', uploads)
@@ -78,4 +78,49 @@ test('a screen reader hears each change to a row', async () => {
   )
   await userEvent.click(screen.getByRole('button', { name: 'Remove T1' }))
   await vi.waitFor(() => expect(heard()).toBe('T1 removed'))
+})
+
+/** Leave the case, then open it again with an upload still running. */
+async function comeBack() {
+  cleanup()
+  showCasePage()
+  await screen.findByRole('list', { name: 'Scans' })
+}
+
+test('someone who comes back finds the upload still running, and then the scan', async () => {
+  const { api, uploads } = await renderCasePage()
+  const upload = await choose('T1', uploads)
+  act(() => upload.sent(300))
+  await comeBack()
+
+  expect(rowOf('T1').getByText('Uploading, 30%')).toBeTruthy()
+  act(() => upload.sent(700))
+  expect(rowOf('T1').getByText('Uploading, 70%')).toBeTruthy()
+  api.mockImplementation(() => reply(200, caseWith('t1')))
+  await act(async () => upload.answer(200, scanOf('t1')))
+  expect(rowOf('T1').getByText('case-7f3a9c_t1.nii.gz')).toBeTruthy()
+
+  // It has been seen, so it isn't shown again next time.
+  await comeBack()
+  expect(rowOf('T1').queryByRole('progressbar')).toBeNull()
+})
+
+test('an upload left running can still be stopped', async () => {
+  const { uploads } = await renderCasePage()
+  await choose('T1', uploads)
+  await comeBack()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Stop the T1 upload' }))
+  expect(await screen.findByRole('button', { name: 'Choose file for T1' })).toBeTruthy()
+  expect(asksBeforeLeaving()).toBe(false)
+})
+
+test('a file refused while someone was away still says why', async () => {
+  const { uploads } = await renderCasePage()
+  const upload = await choose('T1', uploads)
+  cleanup()
+  await act(async () => upload.answer(422, { code: 'blank', message: 'This scan is blank.' }))
+
+  await comeBack()
+  expect((await rowOf('T1').findByRole('alert')).textContent).toBe('This scan is blank.')
 })

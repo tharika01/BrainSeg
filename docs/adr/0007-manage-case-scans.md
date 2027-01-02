@@ -138,7 +138,7 @@ flowchart LR
 
 1. **Receive** it into a temporary file, stopping at the size limit.
 2. **Check** it against the table above.
-3. **Make a clean copy.** We write a new file with the same stored numbers, scaling and position. Free-text fields, extra blocks and the old compressed name are left out. We also make the preview and a fingerprint.
+3. **Make a clean copy.** We write a new file with the same stored numbers, scaling and position. A file can hold two positions, and only the one that programs read is kept. Free-text fields, extra blocks and the old compressed name are left out. We also make the preview and a fingerprint.
 4. **Save** the copy in a folder named by the full case and scan IDs. Two cases with the same short name can't mix.
 5. **Point the slot at it**, in one database step that first locks the case and confirms it is still a draft. The same step clears `is_blank`.
 6. **Delete the replaced file**, unless an earlier analysis used it. The same rule applies when a scan is removed, so a result can always be traced to its scans.
@@ -166,7 +166,7 @@ What is saved for each scan:
 | `is_sample` | Keeps the sample label while any sample scan is in the case |
 | `added_at` | When it was saved, in UTC |
 
-The fingerprint covers the scan's values and position, so the same scan matches even when it was compressed differently.
+The fingerprint covers the scan's values and position, rounded to a thousandth of a millimetre, so the same scan matches even when it was compressed or rounded differently.
 
 ### User flows
 
@@ -238,7 +238,9 @@ sequenceDiagram
     W-->>U: Empty, or the earlier scan
 ```
 
-If Stop comes just after the scan was saved, the row shows the new scan. The person can remove it.
+If Stop comes just after the scan was saved, the row shows the new scan. The person can remove it. Once the whole file has gone, the check may still be running, so the page asks again two seconds later.
+
+Opening another BrainSeg page doesn't stop an upload. On returning to the case, the row shows its progress and Stop, or why the file was refused. Closing or reloading the browser tab does stop it, which is why the browser asks first.
 
 Other interruptions end the same way. The slot is either as it was or holds the complete new scan, never half a file:
 
@@ -327,7 +329,7 @@ The person then presses Start analysis, as with any case. The button shows only 
 | `case_not_blank` | "This case has already been used. Create a new case to try the sample patient." |
 | `sample_unavailable` | "The sample patient isn't available on this computer." |
 | `preview_not_found` | None. The row appears without a picture |
-| Any sample scan in the case | "Sample patient. Our models learned from this patient, so this shows how BrainSeg works, not how accurate it is." |
+| Any sample scan in the case | "Sample patient. Our models learned from this patient, so this shows how BrainSeg works, not how accurate it is." It ends with the dataset's credit, which its license asks for |
 
 ### What comes later
 

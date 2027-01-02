@@ -3,9 +3,10 @@ import type { Case, ScanProblem } from '../api/types.ts'
 import { SampleOffer } from './SampleOffer.tsx'
 import { ScanRow } from './ScanRow.tsx'
 import { namesOf, SCAN_TYPES } from './scanTypes.ts'
+import './scanRows.css'
 
 interface Props {
-  shown: Case
+  shownCase: Case
   onChangeEnd: (failure?: RequestFailure) => Promise<void>
   onSampleAdded: () => Promise<void>
 }
@@ -23,20 +24,21 @@ function whyOff({ missing_scans: missing, scan_problems: [problem] }: Case) {
 }
 
 /** A case whose scans can still change. */
-export function DraftCase({ shown, onChangeEnd, onSampleAdded }: Props) {
-  const isSampleReady =
-    shown.missing_scans.length === 0 && shown.scans.every(({ is_sample: isSample }) => isSample)
+export function DraftCase({ shownCase, onChangeEnd, onSampleAdded }: Props) {
+  const holdsWholeSample =
+    shownCase.missing_scans.length === 0 &&
+    shownCase.scans.every(({ is_sample: isSample }) => isSample)
 
   return (
     <>
-      {!isSampleReady && (
+      {!holdsWholeSample && (
         <p className="lead">
           Add four scans of the same patient from the same visit, as .nii or .nii.gz files. They
           must already be prepared: skull removed, lined up with each other, 240 × 240 × 155 points
           at 1 mm.
         </p>
       )}
-      {shown.scan_problems.map(({ code, message }) => (
+      {shownCase.scan_problems.map(({ code, message }) => (
         <p key={`${code} ${message}`} className="problem" role="alert">
           {message}
         </p>
@@ -46,8 +48,8 @@ export function DraftCase({ shown, onChangeEnd, onSampleAdded }: Props) {
           <ScanRow
             key={kind.type}
             kind={kind}
-            path={`/api/cases/${shown.id}/scans/${kind.type}`}
-            scan={shown.scans.find((scan) => scan.scan_type === kind.type)}
+            path={`/api/cases/${shownCase.id}/scans/${kind.type}`}
+            scan={shownCase.scans.find((scan) => scan.scan_type === kind.type)}
             onChangeEnd={onChangeEnd}
           />
         ))}
@@ -56,11 +58,11 @@ export function DraftCase({ shown, onChangeEnd, onSampleAdded }: Props) {
         <button type="button" className="button main-button" disabled aria-describedby="why-off">
           Start analysis
         </button>
-        <p id="why-off">{whyOff(shown)}</p>
+        <p id="why-off">{whyOff(shownCase)}</p>
       </div>
-      {shown.can_add_sample && (
+      {shownCase.can_add_sample && (
         <SampleOffer
-          path={`/api/cases/${shown.id}/sample-scans`}
+          path={`/api/cases/${shownCase.id}/sample-scans`}
           onAdded={onSampleAdded}
           onRefused={onChangeEnd}
         />

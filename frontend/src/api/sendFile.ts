@@ -2,7 +2,7 @@ import { failureFrom, isErrorReply, RequestFailure } from './send.ts'
 
 // The API enforces this too. Checking first saves someone from sending a file that can't be used,
 // and the browser can miss a reply that comes before the whole file has gone.
-const LARGEST_FILE = 50_000_000
+const MAX_FILE_BYTES = 50_000_000
 
 const TOO_LARGE = new RequestFailure({
   code: 'too_large',
@@ -23,7 +23,7 @@ function readJson(text: string): unknown {
 
 /** Make the browser ask before the page is closed or reloaded. It words the question itself.
  * A new function each time, so that one upload ending doesn't stop the question for another. */
-const askBeforeLeaving = () => (event: Event) => event.preventDefault()
+const newLeaveWarning = () => (event: Event) => event.preventDefault()
 
 /** Resolves to `stopped` when `signal` ended it: the person's choice, so not a failure. */
 export type Outcome = 'sent' | 'stopped'
@@ -42,7 +42,7 @@ export function sendFile(
   file: File,
   { onProgress, signal }: Options,
 ): Promise<Outcome> {
-  if (file.size > LARGEST_FILE) {
+  if (file.size > MAX_FILE_BYTES) {
     return Promise.reject(TOO_LARGE)
   }
   return new Promise((resolve, reject) => {
@@ -67,7 +67,7 @@ export function sendFile(
     signal.addEventListener('abort', () => request.abort())
     // Here rather than in the page, because an upload carries on after someone opens another case.
     const ended = new AbortController()
-    window.addEventListener('beforeunload', askBeforeLeaving(), { signal: ended.signal })
+    window.addEventListener('beforeunload', newLeaveWarning(), { signal: ended.signal })
     request.addEventListener('loadend', () => ended.abort())
     request.send(file)
   })

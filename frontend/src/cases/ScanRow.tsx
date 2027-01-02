@@ -4,14 +4,14 @@ import type { ScanKind } from './scanTypes.ts'
 import { SlotButtons } from './SlotButtons.tsx'
 import { useSlot } from './useSlot.ts'
 
-interface StateProps {
+interface StatusProps {
   name: string
   scan: Scan | undefined
   percent: number | undefined
   refusal: string | undefined
 }
 
-function Picture({ name, scan, percent, refusal }: StateProps) {
+function Picture({ name, scan, percent, refusal }: StatusProps) {
   const refused = refusal ? 'refused' : ''
   if (percent !== undefined) {
     return (
@@ -36,17 +36,17 @@ function Picture({ name, scan, percent, refusal }: StateProps) {
   )
 }
 
-function State({ name, scan, percent, refusal }: StateProps) {
+function ScanStatus({ name, scan, percent, refusal }: StatusProps) {
   if (percent !== undefined) {
     return (
-      <div className="scan-state">
+      <div className="scan-status">
         <p>{percent < 100 ? `Uploading, ${percent}%` : 'Checking your scan'}</p>
         <progress value={percent} max={100} aria-label={`${name} upload`} />
       </div>
     )
   }
   return (
-    <div className="scan-state">
+    <div className="scan-status">
       {scan && <p>{scan.file_name}</p>}
       {refusal && (
         <p className="refused" role="alert">
@@ -70,16 +70,16 @@ interface Props {
 export function ScanRow({ kind: { name, about }, path, scan, onChangeEnd }: Props) {
   const slot = useSlot(path, scan, onChangeEnd)
   const { percent, isRemoving, refusal, outcome } = slot
-  const shown = { name, scan, percent, refusal }
+  const status = { name, scan, percent, refusal }
 
   return (
     <li className="scan-row">
-      <Picture {...shown} />
+      <Picture {...status} />
       <div className="scan-name">
         <h2>{name}</h2>
         <p>{about}</p>
       </div>
-      <State {...shown} />
+      <ScanStatus {...status} />
       <output className="only-heard">
         {percent === 100 ? `Checking ${name}` : outcome && `${name} ${outcome}`}
       </output>
