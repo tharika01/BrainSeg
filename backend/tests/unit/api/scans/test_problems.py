@@ -69,7 +69,7 @@ def test_three_copies_are_one_problem() -> None:
         [scan(T1, fingerprint="a"), scan(T2, fingerprint="a"), scan(FLAIR, fingerprint="a")]
     )
     assert problem.scan_types == [T1, T2, FLAIR]
-    assert problem.message == "T1, T2 and FLAIR are the same scan. Replace all but one of them."
+    assert problem.message == "You added the same scan to T1, T2 and FLAIR."
 
 
 def test_two_pairs_are_two_problems() -> None:

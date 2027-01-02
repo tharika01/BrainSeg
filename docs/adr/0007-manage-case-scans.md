@@ -104,7 +104,7 @@ Content-Type: application/octet-stream
     {
       "code": "same_scan_twice",
       "scan_types": ["t1", "t2"],
-      "message": "T1 and T2 are the same scan. Replace one of them."
+      "message": "You added the same scan to T1 and T2."
     }
   ],
   "can_add_sample": false
@@ -320,7 +320,7 @@ The person then presses Start analysis, as with any case. The button shows only 
 | `not_a_draft`, when failed or cancelled | "To use different scans in this case, choose Change scans first." |
 | `scans_do_not_line_up`, one differs | "FLAIR doesn't line up with your other scans. Use four from the same visit, prepared the same way." |
 | `scans_do_not_line_up`, no clear odd one out | "T1 and T2 don't line up with each other. Use four from the same visit, prepared the same way." It names every scan |
-| `same_scan_twice` | "T1 and T2 are the same scan. Replace one of them." It names the two rows |
+| `same_scan_twice` | "You added the same scan to T1 and T2." It names the two rows |
 | A failed replacement | The reason, then "Your earlier scan is still here." |
 | `upload_interrupted`, or the connection drops | "The upload didn't finish. Check your connection, then try again." |
 | `storage_unavailable` | Add: "We couldn't save this scan. Please try again." Remove: "We couldn't remove this scan. Please try again." Sample: "We couldn't add the sample patient. Please try again." |
