@@ -337,6 +337,8 @@ It fits behind the same rows and requests. Scans that are refused today for size
 
 ## How we will verify it
 
+[How we test Cases](../architecture/testing.md) explains which checks below become plain-English scenarios and which stay ordinary tests. Before the code, a TLA+ model checks that steps arriving in any order can't leave a slot pointing at a missing file or change scans after an analysis has started.
+
 API tests run against a real Postgres and a temporary file store, using small made-up scans:
 
 - A good `.nii` and a good `.nii.gz` are each saved, and come back with our file name and a preview.

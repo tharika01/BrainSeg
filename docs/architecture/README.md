@@ -7,6 +7,8 @@ How BrainSeg fits together.
 | `frontend/` | [The user flow](frontend/README.md) through Cases | [Wireframes](frontend/wireframes.md), [Overview page](frontend/overview-page.md) |
 | `backend/` | [The components](backend/README.md) behind Cases | [Training pipeline](backend/training-pipeline.md) |
 
+[How we test Cases](testing.md) covers both.
+
 The Overview page exists and the models are being trained. **Cases and the analysis are designed here but not built yet.**
 
 ## The whole system
