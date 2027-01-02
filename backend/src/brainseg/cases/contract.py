@@ -7,16 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from brainseg.cases.records import CaseRecord, CaseStatus
-
-
-class ScanType(StrEnum):
-    """The four scans of a case, in the order the page shows them."""
-
-    T1 = "t1"
-    T1_CONTRAST = "t1_contrast"
-    T2 = "t2"
-    FLAIR = "flair"
+from brainseg.cases.records import CaseRecord, CaseStatus, ScanRecord, ScanType, scan_file_name
 
 
 class Step(StrEnum):
@@ -101,13 +92,14 @@ class CaseList(BaseModel):
 
 def describe_row(record: CaseRecord) -> CaseRow:
     """Turn a saved case into one row of the list."""
+    scans = _in_order(record)
     return CaseRow(
         id=record.id,
         name=record.name,
         status=CaseStatus(record.status),
         created_at=record.created_at,
-        scan_count=0,
-        preview_url=None,
+        scan_count=len(scans),
+        preview_url=_preview_url(scans[0]) if scans else None,
         current_step=None,
         result=None,
     )
@@ -115,13 +107,38 @@ def describe_row(record: CaseRecord) -> CaseRow:
 
 def describe_case(record: CaseRecord) -> Case:
     """Turn a saved case into what the website receives."""
+    scans = _in_order(record)
+    filled = {scan.scan_type for scan in scans}
     return Case(
         id=record.id,
         name=record.name,
         status=CaseStatus(record.status),
         created_at=record.created_at,
-        scans=[],
-        missing_scans=list(ScanType),
+        scans=[describe_scan(scan) for scan in scans],
+        missing_scans=[kind for kind in ScanType if kind not in filled],
         scan_problems=[],
         can_add_sample=False,
     )
+
+
+def describe_scan(scan: ScanRecord) -> Scan:
+    """Turn a saved scan into what the website receives."""
+    kind = ScanType(scan.scan_type)
+    return Scan(
+        id=scan.id,
+        scan_type=kind,
+        file_name=scan_file_name(scan.case_id, kind),
+        is_sample=scan.is_sample,
+        added_at=scan.added_at,
+        preview_url=_preview_url(scan),
+    )
+
+
+def _in_order(record: CaseRecord) -> list[ScanRecord]:
+    order = list(ScanType)
+    return sorted(record.scans, key=lambda scan: order.index(ScanType(scan.scan_type)))
+
+
+def _preview_url(scan: ScanRecord) -> str:
+    # The ID is new for every upload, so a browser can't keep showing a replaced picture.
+    return f"/api/cases/{scan.case_id}/scans/{scan.scan_type}/preview?v={scan.id}"

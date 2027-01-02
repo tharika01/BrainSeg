@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 
 from brainseg.cases.records import NAME_LIMIT, ONLY_BLANK, CaseRecord
 from brainseg.errors import ApiError
@@ -83,17 +83,19 @@ def list_cases(session: Session, owner: UUID, page: int) -> tuple[Sequence[CaseR
     newest_first = (
         select(CaseRecord)
         .where(CaseRecord.owner_id == owner)
+        .options(selectinload(CaseRecord.scans))
         # The ID settles ties, so no case can appear on two pages.
         .order_by(CaseRecord.created_at.desc(), CaseRecord.id.desc())
     )
     return session.scalars(newest_first.offset(skipped).limit(PAGE_SIZE)).all(), total
 
 
-def find_case(session: Session, owner: UUID, case_id: UUID) -> CaseRecord:
-    """Return this owner's case."""
-    case = session.scalar(
-        select(CaseRecord).where(CaseRecord.id == case_id, CaseRecord.owner_id == owner)
-    )
+def find_case(
+    session: Session, owner: UUID, case_id: UUID, *, to_change: bool = False
+) -> CaseRecord:
+    """Return this owner's case. To change it, lock it first: others then wait their turn."""
+    query = select(CaseRecord).where(CaseRecord.id == case_id, CaseRecord.owner_id == owner)
+    case = session.scalar(query.with_for_update() if to_change else query)
     if case is None:
         raise CaseNotFoundError
     return case
@@ -102,7 +104,7 @@ def find_case(session: Session, owner: UUID, case_id: UUID) -> CaseRecord:
 def rename_case(session: Session, owner: UUID, case_id: UUID, typed: str) -> CaseRecord:
     """Give a case the name someone typed."""
     name = _tidy_name(typed)
-    case = find_case(session, owner, case_id)
+    case = find_case(session, owner, case_id, to_change=True)
     # Saving the name it already has isn't using the case, so a blank one stays blank.
     if name != case.name:
         case.name = name
