@@ -1,20 +1,24 @@
 # Wireframes
 
-Every screen in Cases, grouped by user flow. They show what goes where, not the final look: the website keeps its own colors, type and dark theme. **Sections 1 to 3 match their decision records.** The rest are proposals, updated as we design each operation.
+Every screen in Cases, grouped by user flow. They show what goes where, not the final look: the website keeps its own colors, type and dark theme. Each section names the decision record it follows.
 
-The brain is a drawing, and the results are made-up sample values. "Skip ahead" links stand in for waiting on the models and won't be in the app. Click a picture to see it larger.
-
-## The whole board
-
-Open the picture to zoom in.
-
-[![Every screen on one board, grouped by user flow](wireframes/board.png)](wireframes/board.png)
+The brain is a drawing, and the results are made-up sample values. Click a picture to see it larger.
 
 ## Flow map
 
-Blue is the main path. Below each step are the other screens you can reach from it.
-
-![Cases list, blank case, four scans ready, waiting in line, analyzing, result, with the other screens below each step](wireframes/flow-map.png)
+```mermaid
+flowchart LR
+    L[Cases list] --> D[Draft: four scans]
+    D -->|Start analysis| W[Waiting to start]
+    W --> P[Progress, step by step]
+    P --> R[Result]
+    P -->|Cancel analysis| C[Cancelled]
+    P -->|A step fails| F[Failed]
+    C & F -->|Rerun analysis| W
+    C & F -->|Change scans| D
+    R -->|Rerun, when the models changed| W
+    R -->|After a rerun| V[Previous analysis]
+```
 
 ## 1. Create and find a case
 
@@ -70,73 +74,116 @@ The behaviour is in [ADR 0006](../../adr/0006-manage-cases.md). Rename works at 
 | ![Rename screen](wireframes/rename.png) | ![Delete screen](wireframes/delete-case.png) |
 | Asks people not to use a patient’s real name. | One confirmation, then the scans and results are erased. |
 
-## 4. Analyze and see the result
+The next four sections follow [ADR 0008](../../adr/0008-analyze-a-case.md). On all of them:
 
-Proposal.
+- **The result or progress is on the left, and the scan on the right.** On a phone the scan comes below.
+- **The outline covers the whole tumor**, in one light blue that shows up on black in both themes.
+- **Cancel analysis sits at the top right** for as long as the case is being analyzed. Rename and Delete come back when it ends. Until then, a case can still be renamed from the list.
+- **Made-up values are labelled.** A result from a real release has no such line.
 
-| Waiting in the queue | Analyzing |
+## 4. Start and watch
+
+| Starting | No models in use |
 |---|---|
-| ![Waiting in the queue screen](wireframes/waiting.png) | ![Analyzing screen](wireframes/analyzing.png) |
-| Shows how many are ahead. You can leave the page. | The outline appears before the type is known. |
+| ![Starting screen](wireframes/analysis/starting.png) | ![No models in use screen](wireframes/analysis/unavailable.png) |
+| The button is off, so a second click does nothing. | Says why, and that the scans are saved. |
 
-| Result | Uncertain |
+| Waiting to start | Check scans is running |
 |---|---|
-| ![Result screen](wireframes/result.png) | ![Uncertain screen](wireframes/uncertain.png) |
-| Type, confidence, size and a plain explanation, with a way back to every step. | A proper result, not an error. |
+| ![Waiting to start screen](wireframes/analysis/waiting.png) | ![Check scans is running screen](wireframes/analysis/run-check.png) |
+| You can leave the page. | The heading says what is happening now. |
 
-| No tumor region detected |   |
+| Find tumor is running | Identify type is running |
 |---|---|
-| ![No tumor region detected screen](wireframes/no-tumor.png) |   |
-| Says a tumor can still be missed. |   |
+| ![Find tumor is running screen](wireframes/analysis/run-find.png) | ![Identify type is running screen](wireframes/analysis/run-type.png) |
+| The scan is there to look at meanwhile. | The outline and its size appear before the type is known. |
 
-## 5. Open a step after the run
-
-Proposal. Every step stays open to look at once the run is over.
-
-| Check scans | Find tumor |
+| Explain is running | The service isn't responding |
 |---|---|
-| ![Check scans screen](wireframes/step-check.png) | ![Find tumor screen](wireframes/step-find.png) |
-| What was checked, and each scan to compare. | The size of each region. Untick one to hide it. |
+| ![Explain is running screen](wireframes/analysis/run-explain.png) | ![The service isn't responding screen](wireframes/analysis/silent.png) |
+| Usually too quick to notice. | The case stays as it is, and carries on by itself. |
 
-| Identify type | Identify type, when Uncertain |
+| The connection drops |   |
 |---|---|
-| ![Identify type screen](wireframes/step-type.png) | ![Identify type, when Uncertain screen](wireframes/step-disagree.png) |
-| How sure each model is, and the area it looked at. | Shows why no type was named. |
+| ![The connection drops screen](wireframes/analysis/offline.png) |   |
+| The last progress stays on screen. |   |
 
-| A skipped step |   |
+## 5. The result
+
+Each finished step opens in place, under the result. Several can be open at once.
+
+| A type | No tumor region detected |
 |---|---|
-| ![A skipped step screen](wireframes/step-skipped.png) |   |
-| Says why it was skipped. |   |
+| ![A type screen](wireframes/analysis/result.png) | ![No tumor region detected screen](wireframes/analysis/none.png) |
+| Type, confidence, size and a plain explanation. | Says a tumor can still be missed. |
 
-## 6. Open a step while it runs
-
-Proposal. Any step can be opened at any time. Finished steps show their result, and the others say what the run is doing now.
-
-| Check scans, already finished | Find tumor, already finished |
+| Uncertain, the models disagree | Uncertain, not sure enough |
 |---|---|
-| ![Check scans, already finished screen](wireframes/run-check.png) | ![Find tumor, already finished screen](wireframes/run-find.png) |
-| A line on top says which step is running. | The same line, above the outline. |
+| ![Uncertain, the models disagree screen](wireframes/analysis/disagree.png) | ![Uncertain, not sure enough screen](wireframes/analysis/unsure.png) |
+| A proper result, not an error. | Both models name the same type, but too weakly. |
 
-| A step that hasn’t started | A step, while still in the queue |
+| Uncertain, too small | The sample patient |
 |---|---|
-| ![A step that hasn’t started screen](wireframes/run-later.png) | ![A step, while still in the queue screen](wireframes/wait-step.png) |
-| Names the running step. The result appears here when it is ready. | Shows how many cases are ahead. |
+| ![Uncertain, too small screen](wireframes/analysis/small.png) | ![The sample patient screen](wireframes/analysis/sample.png) |
+| Smaller than any tumor the models learned from. | Says our models learned from this patient. |
 
-## 7. When it stops
+| Check scans, opened | Find tumor, opened |
+|---|---|
+| ![Check scans, opened screen](wireframes/analysis/step-check.png) | ![Find tumor, opened screen](wireframes/analysis/step-find.png) |
+| What was checked. | How the outline was made. |
 
-Proposal.
+| Identify type, opened | Identify type, when they disagree |
+|---|---|
+| ![Identify type, opened screen](wireframes/analysis/step-type.png) | ![Identify type, when they disagree screen](wireframes/analysis/disagree-step-type.png) |
+| How sure Radiomics and DenseNet-121 each are. | Shows why no type was named. |
+
+| Identify type, when not sure enough | Identify type, when too small |
+|---|---|
+| ![Identify type, when not sure enough screen](wireframes/analysis/unsure-step-type.png) | ![Identify type, when too small screen](wireframes/analysis/small-step-type.png) |
+| The same, when both are too weak. | The limit, and the size of this one. |
+
+| The outline won't load |   |
+|---|---|
+| ![The outline won't load screen](wireframes/analysis/no-outline.png) |   |
+| Everything else stays, with Try again. |   |
+
+## 6. When it stops
 
 | Confirm cancelling | Cancelled |
 |---|---|
-| ![Confirm cancelling screen](wireframes/cancel-analysis.png) | ![Cancelled screen](wireframes/cancelled.png) |
-| The scans stay in the case. | Keeps the steps that finished, and offers Rerun analysis. |
+| ![Confirm cancelling screen](wireframes/analysis/cancel.png) | ![Cancelled screen](wireframes/analysis/cancelled.png) |
+| The scans stay in the case. | Steps that finished stay visible. |
 
-| Failed | A later step, after a failure |
+| It finished first | Failed |
 |---|---|
-| ![Failed screen](wireframes/failed.png) | ![A later step, after a failure screen](wireframes/failed-step.png) |
-| Names the step that broke and what to do next. | Says where the run stopped. |
+| ![It finished first screen](wireframes/analysis/toolate.png) | ![Failed screen](wireframes/analysis/failed.png) |
+| The result, and a note that the cancel came too late. | Names the step, and what to do next. |
 
-| A later step, after cancelling |   |
+| After Change scans |   |
 |---|---|
-| ![A later step, after cancelling screen](wireframes/cancelled-step.png) |   |
-| Says when you cancelled. |   |
+| ![After Change scans screen](wireframes/analysis/changed.png) |   |
+| A draft again, with all four scans still there. |   |
+
+## 7. Rerun and look back
+
+| Different models are in use | A rerun that failed |
+|---|---|
+| ![Different models are in use screen](wireframes/analysis/newer.png) | ![A rerun that failed screen](wireframes/analysis/rerun-failed.png) |
+| The only time a finished case offers Rerun. | The earlier result is one click away, at the bottom. |
+
+| A previous analysis |   |
+|---|---|
+| ![A previous analysis screen](wireframes/analysis/previous.png) |   |
+| Marked with its release. Show newest goes back. |   |
+
+## 8. Dark and phone
+
+Click a picture to zoom in.
+
+**Every analysis screen in dark:**
+
+[![Every analysis screen in the dark theme](wireframes/analysis/all-dark.png)](wireframes/analysis/all-dark.png)
+
+**Every analysis screen at phone width:**
+
+[![Every analysis screen at phone width](wireframes/analysis/all-phone.png)](wireframes/analysis/all-phone.png)
