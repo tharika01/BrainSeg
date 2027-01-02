@@ -35,7 +35,19 @@ button {
   outline-offset: 2px;
 }
 
+/* On a short page the main part grows, which keeps the footer at the bottom of the window. */
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+main {
+  flex: 1;
+}
+
 .wrap {
+  width: 100%;
   max-width: 1240px;
   margin: auto;
   padding-inline: 20px;
