@@ -48,6 +48,26 @@ def test_deleting_something_already_gone_is_fine(
     assert caplog.text == ""
 
 
+# "saved-2" only looks like it is inside "saved". An empty name is the saved folder itself:
+# deleting it would delete every case.
+@pytest.mark.parametrize("name", ["../other", "cases/../../other", "/other", "../saved-2", ""])
+def test_a_name_that_leads_out_of_the_store_is_refused(files: FileStore, name: str) -> None:
+    save(files, "cases/one/two")
+    outside = files.root / "other"
+    outside.mkdir()
+    (outside / "keep").write_bytes(b"made up")
+
+    with pytest.raises(ValueError, match="inside the store"):
+        files.delete(name)
+    with pytest.raises(ValueError, match="inside the store"):
+        files.read(name)
+    with pytest.raises(ValueError, match="inside the store"):
+        save(files, name)
+
+    assert (outside / "keep").exists()
+    assert files.read("cases/one/two/scan") == b"made up"
+
+
 def test_a_file_that_cannot_be_deleted_is_logged_without_its_name(
     files: FileStore, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
