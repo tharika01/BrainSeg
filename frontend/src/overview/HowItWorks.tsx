@@ -30,7 +30,7 @@ function SampleResult({ scan }: { scan: SampleScan }) {
       <span>Sample result</span>
       <strong>{GLIOBLASTOMA}</strong>
       <span>About {tumorVolumeMl(scan).toFixed(0)} ml. Both models agree.</span>
-      <span>Made up to show the idea. No model has run.</span>
+      <span>Made up to show the idea. Not a model’s answer.</span>
     </div>
   )
 }
@@ -59,8 +59,8 @@ const STEPS: Step[] = [
       />
     ),
     title: 'Outline the tumor',
-    text: 'Every point in the scan is labelled: healthy-looking, swelling, active tumor or dead core.',
-    by: 'Planned for a U-Net. This outline is the dataset’s',
+    text: 'A model marks the whole tumor, swelling included. The colored parts inside it here come from the dataset.',
+    by: 'MONAI’s ready-trained outline model',
   },
   {
     picture: (scan) => (
@@ -73,7 +73,7 @@ const STEPS: Step[] = [
     ),
     title: 'Identify the type',
     text: 'Only the area around the tumor is passed on, and each model gives a probability for three types.',
-    by: 'Planned for ResNet and DenseNet',
+    by: 'Measurements and DenseNet-121, trained by us',
   },
   {
     picture: (scan) => <SampleResult scan={scan} />,
@@ -88,8 +88,8 @@ export function HowItWorks({ scan }: { scan: ScanState }) {
     <section className="wrap band" id="how" aria-labelledby="how-title">
       <h2 id="how-title">How a scan becomes an answer</h2>
       <p className="lead">
-        The plan is four steps, shown here on the same patient. Each one will pass its result to the
-        next.
+        Four steps, shown here on the same patient. The models are trained, and running them from
+        this website comes next.
       </p>
       <ol className="process">
         {STEPS.map(({ picture, title, text, by }) => (

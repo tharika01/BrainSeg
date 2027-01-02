@@ -54,17 +54,18 @@ export function TheData() {
   return (
     <section className="soft" id="data" aria-labelledby="data-title">
       <div className="wrap band">
-        <h2 id="data-title">What the models will learn from</h2>
+        <h2 id="data-title">What the models learned from</h2>
         <p className="lead">
-          1,120 patients from two US hospitals, UCSF and UTSW. Each has four MRI scans and a tumor
-          outline, and tissue tests supply the type labels.
+          1,120 patients from two US hospitals, UCSF and UTSW, each with four MRI scans. Tissue
+          tests gave 969 of them a usable type label: the models learned from 774, and 195 are
+          locked away.
         </p>
         <div className="duo">
           <div>
             <h3>Three in four labelled patients have glioblastoma</h3>
             <p className="note">
-              Always guessing it would score 75%, so we will score each type separately. Stripes
-              mark the 20% locked away for the final test.
+              Always guessing it would score 75%, so we score each type separately. Stripes mark the
+              20% locked away for the final test.
             </p>
             {TYPES.map(({ name, ucsf, utsw }) => (
               <div className="type-bars" key={name}>
@@ -76,11 +77,14 @@ export function TheData() {
           </div>
           <div>
             <h3>Locked away for the final test</h3>
-            <p className="note">The models won’t see these patients until the very end.</p>
+            <p className="note">
+              No type model has learned from or been scored on these patients. They are used once
+              for each release.
+            </p>
             <FinalTestTable />
             <p className="note">
               A patient’s scans always stay in the same group. Another 30 UCSF and 121 UTSW patients
-              have no usable type label, so they can only help train an outline model.
+              have no usable type label, so these models didn’t learn from them.
             </p>
           </div>
         </div>

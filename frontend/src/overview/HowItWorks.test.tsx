@@ -32,7 +32,7 @@ test('draws the patient at each step, moving in on the tumor for the type', () =
 test('labels the example answer as made up', () => {
   render(<HowItWorks scan={tinyScan()} />)
   expect(screen.getByText('Sample result')).toBeTruthy()
-  expect(screen.getByText(/No model has run/)).toBeTruthy()
+  expect(screen.getByText(/Not a model’s answer/)).toBeTruthy()
 })
 
 test('explains the steps without pictures when the scan is missing', () => {
