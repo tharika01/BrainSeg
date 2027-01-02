@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { RequestFailure, send } from '../api/send.ts'
 import type { Case } from '../api/types.ts'
-import { leaveDeletedCase } from '../route.ts'
 import { Dialog } from './Dialog.tsx'
 
 interface Props {
-  shownCase: Case
+  shownCase: Pick<Case, 'id' | 'name'>
+  /** The case is gone. The box stays until this is finished. */
+  onDeleted: () => void | Promise<void>
   onRefused: (reason: RequestFailure) => Promise<void>
   onClose: () => void
 }
 
 /** Ask once before erasing a case for good. */
-export function DeleteDialog({ shownCase, onRefused, onClose }: Props) {
+export function DeleteDialog({ shownCase, onDeleted, onRefused, onClose }: Props) {
   const [isDeleting, setIsDeleting] = useState(false)
   const [failure, setFailure] = useState<RequestFailure>()
   const keep = useRef<HTMLButtonElement>(null)
@@ -27,7 +28,7 @@ export function DeleteDialog({ shownCase, onRefused, onClose }: Props) {
   const explain = (reason: RequestFailure | undefined) => {
     if (reason?.code === 'case_not_found') {
       // Deleted in another tab, which is what this person wanted too.
-      leaveDeletedCase(shownCase.id)
+      void onDeleted()
     } else if (reason?.code === 'case_is_analyzing') {
       onClose()
       void onRefused(reason)
@@ -41,7 +42,7 @@ export function DeleteDialog({ shownCase, onRefused, onClose }: Props) {
     setFailure(undefined)
     try {
       await send(`/api/cases/${shownCase.id}`, { method: 'DELETE' })
-      leaveDeletedCase(shownCase.id)
+      await onDeleted()
     } catch (error) {
       explain(error instanceof RequestFailure ? error : undefined)
     }

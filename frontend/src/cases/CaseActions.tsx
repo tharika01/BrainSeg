@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { RequestFailure } from '../api/send.ts'
 import type { Case } from '../api/types.ts'
+import { leaveDeletedCase } from '../route.ts'
 import { STATUS_NAMES } from './caseProgress.ts'
 import { DeleteDialog } from './DeleteDialog.tsx'
 import { RenameDialog } from './RenameDialog.tsx'
@@ -41,7 +42,9 @@ export function CaseActions({ shownCase, onRenamed, onRefused }: Props) {
         </p>
       )}
       {openDialog === 'rename' && <RenameDialog {...dialog} onRenamed={onRenamed} />}
-      {openDialog === 'delete' && <DeleteDialog {...dialog} />}
+      {openDialog === 'delete' && (
+        <DeleteDialog {...dialog} onDeleted={() => leaveDeletedCase(shownCase.id)} />
+      )}
     </>
   )
 }
