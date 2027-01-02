@@ -1,7 +1,5 @@
 """The addresses for a case's scans. ADR 0007 describes each one."""
 
-from collections.abc import Iterator
-from contextlib import contextmanager
 from http import HTTPStatus
 from pathlib import Path
 from typing import Annotated
@@ -14,9 +12,9 @@ from brainseg.cases import scans, uploads
 from brainseg.cases.contract import Scan, describe_scan
 from brainseg.cases.places import scan_folder
 from brainseg.cases.records import ScanType, scan_file_name
-from brainseg.cases.routes import Db, Files
+from brainseg.cases.routes import Db, Files, files_or
 from brainseg.cases.service import CaseNotFoundError, find_case
-from brainseg.errors import ApiError, ErrorReply, StorageUnavailableError
+from brainseg.errors import ApiError, ErrorReply
 from brainseg.owner import Owner
 from brainseg.scans.intake import CleanScan
 
@@ -39,15 +37,6 @@ class PreviewNotFoundError(ApiError):
         )
 
 
-@contextmanager
-def _files_or(failure: str) -> Iterator[None]:
-    """Say `failure` if the disk is full, missing or can't be read."""
-    try:
-        yield
-    except OSError as error:
-        raise StorageUnavailableError(failure) from error
-
-
 class Slot:
     """One row of one case, and where its records and files are kept."""
 
@@ -64,7 +53,7 @@ class Slot:
         """Save the files, then point the slot at them, then delete the files they replace."""
         scan_id = uuid4()
         folder = scan_folder(self.case_id, scan_id)
-        with _files_or(NOT_SAVED):
+        with files_or(NOT_SAVED):
             self.files.save(folder, finished)
         try:
             with self.db.transaction(NOT_SAVED) as session:
@@ -98,7 +87,7 @@ class Slot:
         if scan is None:
             raise PreviewNotFoundError
         folder = scan_folder(self.case_id, scan.id)
-        with _files_or(NO_PREVIEW):
+        with files_or(NO_PREVIEW):
             try:
                 return self.files.read(f"{folder}/{scans.PREVIEW}")
             except FileNotFoundError as error:
@@ -111,7 +100,7 @@ OneSlot = Annotated[Slot, Depends()]
 @router.put("", responses={code: {"model": ErrorReply} for code in (408, 409, 413)})
 async def add_scan(slot: OneSlot, request: Request) -> Scan:
     """Add or replace one scan. The request's body is the file itself, without its name."""
-    with _files_or(NOT_SAVED), slot.files.workspace() as workspace:
+    with files_or(NOT_SAVED), slot.files.workspace() as workspace:
         chosen, finished = workspace / "chosen", workspace / "finished"
         finished.mkdir()
         await uploads.receive(request.stream(), chosen)

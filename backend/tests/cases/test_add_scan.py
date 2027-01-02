@@ -10,7 +10,7 @@ import nibabel as nib
 import numpy as np
 import pytest
 from fastapi.testclient import TestClient
-from pytest_bdd import given, parsers, scenarios, then, when
+from pytest_bdd import parsers, scenarios, then, when
 from sqlalchemy import text
 
 from brainseg.cases import uploads
@@ -23,14 +23,6 @@ from tests.cases.uploading import TYPES, add, add_together, good_scan, saved_fil
 from tests.scans.made_up import SPOILED, packed, scan_bytes, scan_naming
 
 scenarios("add_scan.feature")
-
-
-@given("the disk is full")
-def disk_is_full(monkeypatch: pytest.MonkeyPatch) -> None:
-    def refuse(*_: object) -> None:
-        raise OSError(28, "No space left on device")
-
-    monkeypatch.setattr(FileStore, "save", refuse)
 
 
 @when("I add a file that isn't a scan")

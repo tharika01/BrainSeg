@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from brainseg.cases.cleanup import clean_up_daily
 from brainseg.cases.routes import router as cases
+from brainseg.cases.sample_routes import router as sample
 from brainseg.cases.scan_routes import router as scans
 from brainseg.errors import use_our_errors
 
@@ -25,6 +26,7 @@ app = FastAPI(title="BrainSeg", lifespan=_while_running)
 use_our_errors(app)
 app.include_router(cases)
 app.include_router(scans)
+app.include_router(sample)
 
 
 class Health(BaseModel):

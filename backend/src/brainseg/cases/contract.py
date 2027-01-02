@@ -97,7 +97,7 @@ def describe_row(record: CaseRecord) -> CaseRow:
     )
 
 
-def describe_case(record: CaseRecord) -> Case:
+def describe_case(record: CaseRecord, *, sample_is_here: bool) -> Case:
     """Turn a saved case into what the website receives."""
     scans = _in_order(record)
     filled = {scan.scan_type for scan in scans}
@@ -109,7 +109,7 @@ def describe_case(record: CaseRecord) -> Case:
         scans=[describe_scan(scan) for scan in scans],
         missing_scans=[kind for kind in ScanType if kind not in filled],
         scan_problems=find_problems(scans),
-        can_add_sample=False,
+        can_add_sample=sample_is_here and record.is_blank and record.status == CaseStatus.DRAFT,
     )
 
 
