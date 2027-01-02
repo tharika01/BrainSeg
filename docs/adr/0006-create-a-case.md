@@ -24,7 +24,7 @@ Someone who clicks New case should be able to add scans straight away. But creat
 | `503 Service Unavailable` | The database can't be reached | The error `storage_unavailable`, and nothing is saved |
 | `500 Internal Server Error` | Something unexpected broke | The error `unexpected_error` |
 
-Both successful replies return the full case, so the website can draw the page without asking again. [ADR 0007](0007-add-a-scan.md) explains the scan fields. Errors use the [shape every API shares](../architecture/backend/README.md#errors).
+Both successful replies return the full case, so the website can draw the page without asking again. [ADR 0007](0007-manage-case-scans.md) explains the scan fields. Errors use the [shape every API shares](../architecture/backend/README.md#errors).
 
 ```json
 {
