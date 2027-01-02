@@ -51,7 +51,7 @@ Inside a folder of `api/`, each file has one job:
 | `sample.py` | Fills a blank case with the sample patient |
 | `cleanup.py` | Deletes files that nothing uses, once a day |
 
-`analyses/` has three more. `outline.py` finds and reads an outline to download. `newest.py` finds the analysis each case shows, with the same two questions to Postgres for one case or a whole page of them. `change_scans.py` makes a case a draft again, and says when it can't.
+`analyses/` has four more. `of_case.py` gathers what a case's page is told about its analyses. `outline.py` finds and reads an outline to download. `newest.py` finds the analysis each case shows, with the same two questions to Postgres for one case or a whole page of them. `change_scans.py` makes a case a draft again, and says when it can't.
 
 `workers/` has one file for each worker, and the parts they share:
 
@@ -237,7 +237,7 @@ Each change to the tables is a small file in `backend/src/brainseg/database/migr
 To add one, change the table in the code, then let Alembic draft the file, with the next number, and read what it wrote:
 
 ```bash
-cd backend && uv run alembic revision --autogenerate --rev-id 0006 -m "Add a notes column"
+cd backend && uv run alembic revision --autogenerate --rev-id 0007 -m "Add a notes column"
 ```
 
 A test fails when the tables and the migrations don't match.

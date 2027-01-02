@@ -21,7 +21,7 @@ Two mistakes are worse because nothing looks broken:
 - **A replacement takes over only after it passes.** Until then the earlier scan stays.
 - **Scans change only while the case is a draft.**
 - **Replace and Remove don't ask "are you sure?"** The person still has the original file.
-- **The sample patient goes through the real thing:** the same checks, queue and models as any other case. Its result is never made up.
+- **The sample patient goes through the real thing:** the same checks, queue and models as any other case. Its result comes from the release in use, so it is made up only while a made-up or trial release is in use, and the page says so.
 
 ### What we accept
 

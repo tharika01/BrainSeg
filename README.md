@@ -16,7 +16,7 @@ The answer is one of glioblastoma (IDH-wildtype), astrocytoma (IDH-mutant), olig
 
 ## Status
 
-**The models are trained and compared**, and the [Overview page](docs/architecture/frontend/overview-page.md) shows how they scored. The app doesn't use them yet. Cases can be created, renamed, deleted and filled with scans or a sample patient. The analysis is [being built](docs/architecture/README.md): it can be started, finds the tumor, identifies its type and explains the result, so far only with made-up models.
+**The models are trained and compared**, and the [Overview page](docs/architecture/frontend/overview-page.md) shows how they scored. The app doesn't use them yet. Cases can be created, renamed, deleted and filled with scans or a sample patient. The analysis is [being built](docs/architecture/README.md): it can be started, finds the tumor, identifies its type and explains the result, so far with a real outline model at most, and a made-up tumor type.
 
 ## Run it
 
