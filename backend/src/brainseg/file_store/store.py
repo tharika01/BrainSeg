@@ -1,10 +1,12 @@
 """Keep scans, previews and later outlines in one folder that works like a cloud bucket."""
 
+import fcntl
 import logging
 import os
 import shutil
-from collections.abc import Iterator
-from contextlib import contextmanager
+import sys
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
@@ -32,42 +34,64 @@ class FileStore:
         try:
             yield folder
         finally:
-            shutil.rmtree(folder, ignore_errors=True)
+            _delete_folder(folder)
 
     def save(self, folder: str, finished: Path) -> None:
         """Move a finished folder of files into the store, under this name."""
         for file in finished.iterdir():
             _force_to_disk(file)
+        _force_to_disk(finished)
         place = self.saved / folder
         place.parent.mkdir(parents=True, exist_ok=True)
         finished.rename(place)
+        # The new name is written in the folder above, which may itself be new, and so on up.
+        for parent in place.parents[: len(place.relative_to(self.root).parts)]:
+            _force_to_disk(parent)
 
     def read(self, name: str) -> bytes:
         """Return a saved file."""
         return (self.saved / name).read_bytes()
 
-    def delete(self, folder: str) -> None:
-        """Delete a saved folder. One that can't be deleted now is left for the daily cleanup."""
-        try:
-            shutil.rmtree(self.saved / folder)
-        except FileNotFoundError:
-            return
-        except OSError as error:
-            log.warning("A saved file could not be deleted: %s", type(error).__name__)
+    def delete(self, folder: str) -> bool:
+        """Delete a saved folder, and say whether it is gone. The daily cleanup tries again."""
+        return _delete_folder(self.saved / folder)
 
-    def saved_before(self, pattern: str, moment: datetime) -> list[str]:
-        """Name the saved folders matching a pattern that nothing has changed since a moment."""
-        old = (place for place in self.saved.glob(pattern) if _last_change(place) < moment)
-        return [str(place.relative_to(self.saved)) for place in old]
+    def folders_unchanged_since(self, pattern: str, cutoff: datetime) -> list[str]:
+        """Name the saved folders that match a pattern and haven't changed since a moment."""
+        return [
+            str(place.relative_to(self.saved)) for place in _old(self.saved.glob(pattern), cutoff)
+        ]
 
-    def delete_unfinished_before(self, moment: datetime) -> int:
+    def delete_empty_folders(self, pattern: str, cutoff: datetime) -> None:
+        """Delete the saved folders that match a pattern and have long had nothing in them."""
+        for folder in _old(self.saved.glob(pattern), cutoff):
+            with suppress(OSError):  # A folder that holds anything refuses to go
+                folder.rmdir()
+
+    def delete_unfinished_unchanged_since(self, cutoff: datetime) -> int:
         """Delete what a crash left half done. An upload still arriving changes its files."""
-        if not self.unfinished.exists():
-            return 0
-        old = [place for place in self.unfinished.iterdir() if _last_change(place) < moment]
-        for place in old:
-            shutil.rmtree(place, ignore_errors=True)
-        return len(old)
+        return sum(_delete_folder(place) for place in _old(self.unfinished.glob("*"), cutoff))
+
+
+def _old(places: Iterable[Path], cutoff: datetime) -> list[Path]:
+    """Keep only folders. A Mac leaves files of its own, such as .DS_Store, wherever it looks."""
+    return [place for place in places if place.is_dir() and _last_change(place) < cutoff]
+
+
+def _delete_folder(folder: Path) -> bool:
+    """Delete all that can be deleted, and say whether the folder is gone."""
+    failures: set[str] = set()
+
+    def carry_on(_: Callable[..., object], __: str, error: BaseException) -> None:
+        # Something already gone is what we wanted. Another request may be deleting it too.
+        if not isinstance(error, FileNotFoundError):
+            failures.add(type(error).__name__)
+
+    shutil.rmtree(folder, onexc=carry_on)
+    if failures:
+        # Only the kind of failure: a file's name says which case it belongs to.
+        log.warning("Some files could not be deleted: %s", ", ".join(sorted(failures)))
+    return not failures
 
 
 def _last_change(folder: Path) -> datetime:
@@ -79,10 +103,17 @@ def _last_change(folder: Path) -> datetime:
     return datetime.fromtimestamp(latest, UTC)
 
 
-def _force_to_disk(file: Path) -> None:
-    """Wait until the contents would survive a power cut, because a record will point at them."""
-    with file.open("rb+") as opened:
-        os.fsync(opened.fileno())
+def _force_to_disk(place: Path) -> None:
+    """Wait until a file or folder would survive a power cut: a record will point at it."""
+    opened = os.open(place, os.O_RDONLY)
+    try:
+        if sys.platform == "darwin":
+            # On a Mac, fsync can leave the data in the drive's own memory.
+            fcntl.fcntl(opened, fcntl.F_FULLFSYNC)
+        else:
+            os.fsync(opened)
+    finally:
+        os.close(opened)
 
 
 @cache

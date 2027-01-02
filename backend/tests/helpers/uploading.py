@@ -9,7 +9,7 @@ from pathlib import Path
 
 import httpx2
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from brainseg.database.connection import Database
 from brainseg.database.records import ScanRecord
@@ -50,6 +50,12 @@ def wait_until(is_true: Callable[[], bool]) -> None:
     while not is_true():
         assert time.monotonic() < give_up, "It never happened"
         time.sleep(0.02)
+
+
+def someone_waits(db: Database) -> bool:
+    """Say whether any request is waiting for a lock that another one holds."""
+    with db.transaction("Not used") as session:
+        return bool(session.scalar(text("SELECT count(*) FROM pg_locks WHERE NOT granted")))
 
 
 def start_upload(

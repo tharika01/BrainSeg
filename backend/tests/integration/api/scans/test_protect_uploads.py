@@ -4,6 +4,8 @@ import signal
 import socket
 import subprocess
 import sys
+import time
+from collections.abc import Iterator
 from pathlib import Path
 from uuid import uuid4
 
@@ -12,14 +14,15 @@ import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import parsers, scenarios, then, when
 
-from brainseg.api.scans import cleanup, uploads
+from brainseg.api import main
+from brainseg.api.scans import checks, cleanup, uploads
+from brainseg.api.scans.checks import PREVIEW
 from brainseg.api.scans.cleanup import clean_up, clean_up_daily
-from brainseg.api.scans.service import PREVIEW
 from brainseg.database.connection import Database
-from brainseg.errors import StorageUnavailableError
 from brainseg.file_store.places import scan_folder
 from brainseg.file_store.store import FileStore
 from brainseg.scan_files.intake import CleanScan, take_in
+from brainseg.storage_errors import StorageUnavailableError
 from tests.helpers import dying_server
 from tests.helpers.cases import NOBODY_LISTENS_HERE, Story
 from tests.helpers.uploading import (
@@ -83,7 +86,7 @@ def clean_up_during_upload(
         assert clean_up(db, files) == 0
         return take_in(chosen, clean)
 
-    monkeypatch.setattr(uploads, "take_in", clean_up_then_check)
+    monkeypatch.setattr(checks, "take_in", clean_up_then_check)
     story.replies.append(add(api, story.case_id, "t2", good_scan(1)))
 
 
@@ -118,15 +121,20 @@ def upload_works(files: FileStore, story: Story) -> None:
     assert len(saved_files(files)) == 4
 
 
-@pytest.mark.parametrize(("hours", "removed"), [(23, 0), (25, 1)])
-def test_only_files_over_a_day_old_are_removed(
-    db: Database, files: FileStore, hours: int, removed: int
-) -> None:
+def save_unused_scan(files: FileStore) -> None:
+    """Save files that no record points at, as a crash at the wrong moment does."""
     with files.workspace() as workspace:
         finished = workspace / "finished"
         finished.mkdir()
         (finished / PREVIEW).write_bytes(b"made up")
         files.save(scan_folder(uuid4(), uuid4()), finished)
+
+
+@pytest.mark.parametrize(("hours", "removed"), [(23, 0), (25, 1)])
+def test_only_files_over_a_day_old_are_removed(
+    db: Database, files: FileStore, hours: int, removed: int
+) -> None:
+    save_unused_scan(files)
     make_older(files, hours)
 
     assert clean_up(db, files) == removed
@@ -175,3 +183,70 @@ def test_a_cleanup_that_fails_is_tried_again_the_next_day(
     assert waits == [24 * HOUR] * 2
     assert "try again tomorrow: OSError" in caplog.text
     assert "removed 0 unused folders" in caplog.text
+
+
+def test_files_we_did_not_make_do_not_stop_the_cleanup(db: Database, files: FileStore) -> None:
+    save_unused_scan(files)
+    strange = files.saved / "cases" / str(uuid4()) / "not-a-scan"
+    strange.mkdir(parents=True)
+    for place in (strange.parent / ".DS_Store", files.saved / "cases/.DS_Store"):
+        place.write_bytes(b"made by the Mac")
+    files.unfinished.mkdir(exist_ok=True)
+    (files.unfinished / ".DS_Store").write_bytes(b"made by the Mac")
+    make_older(files, hours=25)
+
+    assert clean_up(db, files) == 1
+    assert {path.name for path in saved_files(files)} == {".DS_Store"}
+
+
+def test_the_empty_folder_of_a_deleted_case_goes_too(db: Database, files: FileStore) -> None:
+    save_unused_scan(files)
+    for _ in range(2):  # Losing its last scan counts as a change, so the case's folder waits a day
+        make_older(files, hours=25)
+        clean_up(db, files)
+
+    assert list((files.saved / "cases").iterdir()) == []
+
+
+def test_only_what_really_went_is_counted(
+    db: Database, files: FileStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    save_unused_scan(files)
+    make_older(files, hours=25)
+    monkeypatch.setattr(FileStore, "delete", lambda *_: False)
+
+    assert clean_up(db, files) == 0
+
+
+def test_the_api_cleans_up_for_as_long_as_it_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[str] = []
+
+    async def clean_up_until_stopped() -> None:
+        seen.append("started")
+        try:
+            await asyncio.sleep(HOUR)
+        except asyncio.CancelledError:
+            seen.append("stopped")
+            raise
+
+    monkeypatch.setattr(main, "clean_up_daily", clean_up_until_stopped)
+    with TestClient(main.app) as running:
+        assert running.get("/api/health").status_code == 200
+        assert seen == ["started"]
+    assert seen == ["started", "stopped"]
+
+
+def test_a_slow_upload_that_keeps_arriving_is_not_dropped(
+    real_server: httpx2.Client, case_id: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(uploads, "LONGEST_SILENCE", 0.5)
+    scan = good_scan()
+
+    def slowly() -> Iterator[bytes]:
+        for start in range(0, len(scan), len(scan) // 4 + 1):
+            yield scan[start : start + len(scan) // 4 + 1]
+            time.sleep(0.2)  # Longer than the limit in all, but never silent for that long
+
+    reply = real_server.put(f"/api/cases/{case_id}/scans/t1", content=slowly())
+
+    assert reply.status_code == 200

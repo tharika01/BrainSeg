@@ -1,4 +1,4 @@
-"""Run the real API, and kill it at one chosen moment, as a power cut would."""
+"""Run the real API, and kill it at one chosen moment, as a crash would."""
 
 import os
 import signal

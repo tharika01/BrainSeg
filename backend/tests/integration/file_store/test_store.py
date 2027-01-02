@@ -1,9 +1,10 @@
 import logging
-import shutil
+import os
 from pathlib import Path
 
 import pytest
 
+from brainseg.file_store import store
 from brainseg.file_store.store import FileStore
 
 
@@ -50,13 +51,42 @@ def test_deleting_something_already_gone_is_fine(
 def test_a_file_that_cannot_be_deleted_is_logged_without_its_name(
     files: FileStore, caplog: pytest.LogCaptureFixture, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def refuse(path: Path) -> None:
-        raise PermissionError(f"Not allowed: {path}")
+    save(files, "cases/one/stuck")
+    save(files, "cases/one/two")
+    unlink = os.unlink
 
-    monkeypatch.setattr(shutil, "rmtree", refuse)
+    def refuse_one(name: str, *, dir_fd: int | None = None) -> None:
+        if os.stat(name, dir_fd=dir_fd).st_ino == stuck:
+            raise PermissionError(f"Not allowed: {name}")
+        unlink(name, dir_fd=dir_fd)
+
+    stuck = (files.saved / "cases/one/stuck/scan").stat().st_ino
+    monkeypatch.setattr(os, "unlink", refuse_one)
 
     with caplog.at_level(logging.WARNING):
-        files.delete("cases/one/two")
+        assert not files.delete("cases/one")
 
+    # One stuck file doesn't keep the others.
+    assert [path.parent.name for path in files.saved.rglob("scan")] == ["stuck"]
+    assert len(caplog.records) == 1
     assert "PermissionError" in caplog.text
-    assert "cases/one/two" not in caplog.text
+    assert "one" not in caplog.text
+
+
+def test_everything_is_on_the_disk_before_and_after_the_folder_gets_its_name(
+    files: FileStore, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A record will point at these files, so a power cut must not lose them or their name."""
+    steps: list[str] = []
+    rename = Path.rename
+
+    def note_rename(path: Path, target: Path) -> Path:
+        steps.append("rename")
+        return rename(path, target)
+
+    monkeypatch.setattr(store, "_force_to_disk", lambda place: steps.append(place.name))
+    monkeypatch.setattr(Path, "rename", note_rename)
+
+    save(files, "cases/one/two")
+
+    assert steps == ["scan", "finished", "rename", "one", "cases", "saved", "files"]
