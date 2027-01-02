@@ -32,6 +32,20 @@ def ball(seed: int = 0) -> Values:
     return values
 
 
+# A bright box near the front, on the patient's left. In the file, x counts toward the left and
+# y toward the back.
+LEFT_MARK = np.s_[150:170, 70:90, 70:90]
+BRIGHTEST = 1000
+
+
+def marked_on_the_left(seed: int = 0) -> Values:
+    """Return an evenly gray head with a mark that shows if a picture is mirrored."""
+    values = np.where(_ball() > 0, 200, 0).astype(np.int16)
+    values[LEFT_MARK] = BRIGHTEST
+    values[120, 120, 77] += seed
+    return values
+
+
 def scan_bytes(
     values: Values | None = None,
     affine: npt.NDArray[np.float64] | None = AFFINE,

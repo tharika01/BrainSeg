@@ -114,6 +114,11 @@ def scan_file_name(case_id: UUID, scan_type: ScanType) -> str:
     return f"{short_name(case_id)}_{scan_type}.nii.gz"
 
 
+def outline_file_name(case_id: UUID) -> str:
+    """Name an outline's file, such as case-7f3a9c_outline.nii.gz."""
+    return f"{short_name(case_id)}_outline.nii.gz"
+
+
 class CaseRecord(Record):
     """One patient's visit. It holds no patient details."""
 

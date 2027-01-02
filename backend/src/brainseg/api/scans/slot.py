@@ -9,12 +9,13 @@ from brainseg.api.errors import ApiError
 from brainseg.api.owner import Owner
 from brainseg.api.scans import service
 from brainseg.api.scans.checks import PREVIEW, CheckedScan
-from brainseg.database.records import ScanRecord, ScanType
+from brainseg.database.records import ScanRecord, ScanType, scan_file_name
 from brainseg.file_store.places import scan_folder
 
 NOT_SAVED = "We couldn't save this scan. Please try again."
 NOT_REMOVED = "We couldn't remove this scan. Please try again."
 NO_PREVIEW = "We couldn't open this picture. Please try again."
+NO_SCAN = "We couldn't open this scan. Please try again."
 
 
 class PreviewNotFoundError(ApiError):
@@ -23,6 +24,17 @@ class PreviewNotFoundError(ApiError):
     def __init__(self) -> None:
         super().__init__(
             HTTPStatus.NOT_FOUND, "preview_not_found", "There is no picture of this scan."
+        )
+
+
+class ScanNotFoundError(ApiError):
+    """The slot is empty, or its file is missing."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            HTTPStatus.NOT_FOUND,
+            "scan_not_found",
+            "There is no scan here. It may have been removed.",
         )
 
 
@@ -68,14 +80,25 @@ class Slot:
 
     def read_preview(self) -> bytes:
         """Return the small picture."""
-        with self.db.transaction(NO_PREVIEW) as session:
+        return self._read(PREVIEW, PreviewNotFoundError(), NO_PREVIEW)
+
+    def read_scan(self) -> bytes:
+        """Return the full scan, as the compressed file we keep."""
+        return self._read(self.file_name, ScanNotFoundError(), NO_SCAN)
+
+    @property
+    def file_name(self) -> str:
+        """Return our own name for the scan's file."""
+        return scan_file_name(self.case_id, self.scan_type)
+
+    def _read(self, name: str, not_found: ApiError, no_answer: str) -> bytes:
+        with self.db.transaction(no_answer) as session:
             case = find_case(session, self.owner, self.case_id)
             scan = service.find_scan(session, case, self.scan_type)
         if scan is None:
-            raise PreviewNotFoundError
-        folder = scan_folder(self.case_id, scan.id)
-        with report_file_failure_as(NO_PREVIEW):
+            raise not_found
+        with report_file_failure_as(no_answer):
             try:
-                return self.files.read(f"{folder}/{PREVIEW}")
+                return self.files.read(f"{scan_folder(self.case_id, scan.id)}/{name}")
             except FileNotFoundError as error:
-                raise PreviewNotFoundError from error
+                raise not_found from error
