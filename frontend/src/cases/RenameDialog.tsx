@@ -4,7 +4,7 @@ import type { Case, NewName } from '../api/types.ts'
 import { Dialog } from './Dialog.tsx'
 
 interface Props {
-  shownCase: Case
+  shownCase: Pick<Case, 'id' | 'name'>
   onRenamed: (renamed: Case) => void
   onRefused: (reason: RequestFailure) => Promise<void>
   onClose: () => void
