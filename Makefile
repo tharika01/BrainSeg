@@ -1,4 +1,4 @@
-.PHONY: setup dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup
+.PHONY: setup dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -30,6 +30,9 @@ check-backend:
 
 check-frontend:
 	cd frontend && pnpm format:check && pnpm lint && pnpm test && pnpm build
+
+check-design: ## Check the TLA+ models of cases and scans (needs Java; under a minute)
+	cd backend && uv run python -m brainseg.design_models
 
 labels: ## Build the label table and the split from the hospitals' tables
 	cd backend && uv run python -m brainseg.patients.table
