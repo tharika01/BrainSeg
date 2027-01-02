@@ -23,7 +23,6 @@ SCAN_NAMES = {
     ScanType.FLAIR: "FLAIR",
 }
 HOW_TO_LINE_UP = "Use four from the same visit, prepared the same way."
-PAIR = 2
 
 
 class ScanProblem(BaseModel):
@@ -47,11 +46,10 @@ def _same_scans(scans: Sequence[ScanRecord]) -> list[ScanProblem]:
         ScanProblem(
             code="same_scan_twice",
             scan_types=kinds,
-            message=f"{_list_names(kinds)} are the same scan. "
-            f"Replace {'one of them' if len(kinds) == PAIR else 'all but one of them'}.",
+            message=f"You added the same scan to {_list_names(kinds)}.",
         )
         for kinds in alike.values()
-        if len(kinds) >= PAIR
+        if len(kinds) > 1
     ]
 
 

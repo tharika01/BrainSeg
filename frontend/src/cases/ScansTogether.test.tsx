@@ -13,7 +13,7 @@ const MOVED: ScanProblem = {
 const TWICE: ScanProblem = {
   code: 'same_scan_twice',
   scan_types: ['t1', 't2'],
-  message: 'T1 and T2 are the same scan. Replace one of them.',
+  message: 'You added the same scan to T1 and T2.',
 }
 const withProblems = (...problems: ScanProblem[]): Case => ({
   ...ALL_FOUR,

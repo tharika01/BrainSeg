@@ -16,7 +16,7 @@ Feature: Scans that don't belong together
   Scenario: The same scan in two rows, compressed differently
     Given I have a case with a T1 scan
     When I add the same scan as T2, compressed differently
-    Then the case says "T1 and T2 are the same scan. Replace one of them."
+    Then the case says "You added the same scan to T1 and T2."
     And all 2 scans are kept
 
   Scenario: Replacing the scan that didn't line up
