@@ -108,12 +108,11 @@ test('rows that finish together never fall back to empty while the page catches 
   expect(rowOf('T2').getByText('case-7f3a9c_t2.nii.gz')).toBeTruthy()
 })
 
-test('with all four in, Start analysis is still off and says why', async () => {
+test('with all four in, Start analysis is on', async () => {
   await renderCasePage(caseWith('t1', 't1_contrast', 't2', 'flair'))
 
   const start = screen.getByRole<HTMLButtonElement>('button', { name: 'Start analysis' })
-  expect(start.disabled).toBe(true)
-  expect(screen.getByText('Analysis isn’t available yet')).toBeTruthy()
+  expect(start.disabled).toBe(false)
 })
 
 test('a picture that can’t be loaded leaves the row without one', async () => {

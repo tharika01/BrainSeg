@@ -126,11 +126,19 @@
   margin: 0;
 }
 
-.sample-notice {
+.sample-notice,
+.interrupted {
   margin: 16px 0 24px;
   padding: 14px 18px;
   border-left: 4px solid var(--accent);
   background: var(--soft);
+}
+
+/* Something isn't working right now, and nothing is lost. */
+.interrupted {
+  display: block;
+  margin-bottom: 16px;
+  border-left-color: var(--danger);
 }
 
 .cases > .title-row:first-child {
@@ -141,10 +149,4 @@
   display: flex;
   gap: 8px;
   margin-left: auto;
-}
-
-.cases .why-not {
-  flex: 1 0 100%;
-  margin: 8px 0 0;
-  color: var(--mute);
 }

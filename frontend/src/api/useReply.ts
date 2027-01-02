@@ -50,6 +50,9 @@ export function useReply<Reply>(load: Load<Reply>) {
     return settled.current
   }, [ask])
 
+  /** Ask again, unless a question is already out. Its answer is then as good as a new one. */
+  const refresh = useCallback(() => (latest.current && settled.current) ?? reload(), [reload])
+
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- the state is set after the reply
     void reload()
@@ -68,5 +71,5 @@ export function useReply<Reply>(load: Load<Reply>) {
 
   // A reply for the page just left must not show on the new one.
   const { reply, failure } = loaded.load === load ? loaded : {}
-  return { reply, failure, reload, replace }
+  return { reply, failure, reload, refresh, replace }
 }

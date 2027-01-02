@@ -5,6 +5,9 @@ const ABOUT_THE_CASE = new Set([
   'case_is_analyzing',
   'case_not_blank',
   'sample_unavailable',
+  'scans_missing',
+  'scans_do_not_match',
+  'already_analyzed',
 ])
 
 /**
