@@ -1,5 +1,6 @@
 """The rules for cases."""
 
+import re
 from collections.abc import Sequence
 from http import HTTPStatus
 from uuid import UUID
@@ -8,11 +9,13 @@ from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from brainseg.cases.records import ONLY_BLANK, CaseRecord
+from brainseg.cases.records import NAME_LIMIT, ONLY_BLANK, CaseRecord
 from brainseg.errors import ApiError
 
 CREATE_TRIES = 10
 PAGE_SIZE = 10
+# Line breaks, tabs and other marks with no width. Postgres can't store one of them at all.
+CONTROL_MARKS = re.compile(r"[\x00-\x1f\x7f-\x9f\u2028\u2029]+")
 
 
 class CaseNotFoundError(ApiError):
@@ -23,6 +26,26 @@ class CaseNotFoundError(ApiError):
             HTTPStatus.NOT_FOUND,
             "case_not_found",
             "We couldn't find this case. It may have been deleted.",
+        )
+
+
+class NameEmptyError(ApiError):
+    """The new name has nothing to read in it."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            HTTPStatus.UNPROCESSABLE_ENTITY, "name_empty", "Type a name for this case."
+        )
+
+
+class NameTooLongError(ApiError):
+    """The new name is over the limit."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            HTTPStatus.UNPROCESSABLE_ENTITY,
+            "name_too_long",
+            f"This name is too long. Use {NAME_LIMIT} characters or fewer.",
         )
 
 
@@ -74,3 +97,23 @@ def find_case(session: Session, owner: UUID, case_id: UUID) -> CaseRecord:
     if case is None:
         raise CaseNotFoundError
     return case
+
+
+def rename_case(session: Session, owner: UUID, case_id: UUID, typed: str) -> CaseRecord:
+    """Give a case the name someone typed."""
+    name = _tidy_name(typed)
+    case = find_case(session, owner, case_id)
+    # Saving the name it already has isn't using the case, so a blank one stays blank.
+    if name != case.name:
+        case.name = name
+        case.is_blank = False
+    return case
+
+
+def _tidy_name(typed: str) -> str:
+    name = CONTROL_MARKS.sub(" ", typed).strip()
+    if not any(letter.isprintable() for letter in name):
+        raise NameEmptyError
+    if len(name) > NAME_LIMIT:
+        raise NameTooLongError
+    return name

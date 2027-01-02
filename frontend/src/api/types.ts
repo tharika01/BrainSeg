@@ -41,6 +41,10 @@ export interface Health {
   status: string
 }
 
+export interface NewName {
+  name: string
+}
+
 export type Result = 'glioblastoma' | 'astrocytoma' | 'oligodendroglioma' | 'uncertain' | 'no_tumor_detected'
 
 export interface Scan {
