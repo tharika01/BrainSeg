@@ -1,6 +1,6 @@
 # Analysis
 
-Starting an analysis of four scans, watching it, finding the tumor, identifying its type and explaining the result. The rules are in `docs/adr/0008-analyze-a-case.md`.
+Starting an analysis of four scans, watching it, finding the tumor, identifying its type, explaining the result, and cancelling. The rules are in `docs/adr/0008-analyze-a-case.md`.
 
 ## Sub-features
 
@@ -8,6 +8,7 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 - `watch`: the page follows the four steps by itself.
 - `find`: the outline worker checks the scans, finds the tumor and saves an outline, or says there was none.
 - `identify`: the type worker asks two models, then names a type or says "Uncertain" and why.
+- `cancel`: stop an analysis, and keep the steps that finished.
 
 ## How to get to it
 
@@ -17,7 +18,7 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 ## Driving it
 
 - **No models.** With the `release_in_use` table empty, press Start analysis. A note above the rows says no models are in use. The case is still a draft, and Start can be pressed again.
-- **Start.** Press it. The button says "Starting…", then the page says "Waiting to start" above four waiting steps. With made-up models it also says "Made-up values." Rename and Delete are gone. Tab and Enter work too, and the focus moves to the heading.
+- **Start.** Press it. The button says "Starting…", then the page says "Waiting to start" above four waiting steps. With made-up models it also says "Made-up values." Cancel analysis takes the place of Rename and Delete. Tab and Enter work too, and the focus moves to the heading.
 - **Another tab.** Open a ready case in two tabs. Remove T2 in one and press Start in the other: it says to add all four, and the T2 row is empty. Start in one tab, then replace a scan in the other: it is refused.
 - **Questions.** In the network tools, the case is asked for every 5 seconds. With the worker stopped, move a step by hand: `update analysis_steps set status = 'running' where step = 'check_scans'`. The heading changes, and the questions come every 2 seconds. Hide the tab: they stop, and one goes out as you return.
 - **Find the tumor.** With the worker running, press Start. Within seconds Check scans says "All four line up" and Find tumor says "42 ml outlined". The case folder in `data/files/saved/cases/` has one more folder, with `outline.nii.gz`. Its `analyses` row has that folder's name and the size.
@@ -40,7 +41,12 @@ Starting an analysis of four scans, watching it, finding the tumor, identifying 
 - **Stopping.** Press Ctrl-C once in the `make dev` terminal. The API, the website and both workers all stop.
 - **The real outline model.** Until a real release exists, give the worker's code `brainseg/outlines/model.py` by hand. Compare the outline of one development patient with the saved one: they should be the same.
 - **Lost connection.** Stop the API. The steps stay, under a note that says we're reconnecting. Start the API: the note goes within 5 seconds.
-- **Deleted elsewhere.** Set the case to `cancelled` in the database and delete it from the list in another tab. The page says it may have been deleted.
+- **Cancel while it waits.** With the worker stopped, start a case and press Cancel analysis. The focus is on Keep going, and that button and Escape change nothing. Cancel it: all four steps say "Cancelled", the focus is on the heading, and `jobs` is empty.
+- **Cancel while the model runs.** Make the model slow, with a `time.sleep` around it in a script of your own. Cancel during Find tumor. The page changes at once. When the model ends, the worker's log says "A result came too late and was not saved", and no `outline.nii.gz` is left.
+- **Cancel after the outline.** Stop the type worker, start a case and wait for the outline. Then cancel it. The page gives the size and says there is no tumor type.
+- **Too late.** With the slow model that finds nothing, leave the question open until it ends. The question closes, and a note says the analysis finished before it could be cancelled.
+- **Cancel with the API stopped.** The question stays open and says BrainSeg can't be reached. Start the API and press again: it is cancelled.
+- **Deleted elsewhere.** Cancel the case in another tab, then delete it there. The page says it may have been deleted.
 
 ## Gotchas
 

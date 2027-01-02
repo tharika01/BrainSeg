@@ -39,6 +39,7 @@ Scenario: A case can't be deleted while it is being analyzed
 - There is one set each for cases, scans and analysis. Every user flow in the ADRs has at least one scenario.
 - They call the real API, with a real Postgres and a temporary file store. Scans are made up, never a patient's.
 - Scenarios about a worker run the real worker code with a stand-in model that answers at once. "The outline worker does its next job" is one turn of its loop, and the type worker's scenarios say the same.
+- "At the same moment" means two requests that really overlap. One is held just before it saves, while Postgres makes the other wait.
 - pytest-bdd runs them inside pytest, so `make check` and GitHub include them.
 
 ## Ordinary tests, for the details

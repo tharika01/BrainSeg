@@ -18,6 +18,9 @@ const WAITING: Headline = {
 
 const CARRIES_ON = <p className="quiet">You can leave this page. The analysis carries on.</p>
 
+const sizeSentence = (ml: number | null) =>
+  ml === null ? '' : `It’s ${aboutSizeOf(ml)} in size. `
+
 const RUNNING: Record<Step, (analysis: Analysis) => { heading: string; sentence: string }> = {
   check_scans: () => ({
     heading: 'Checking your scans',
@@ -29,7 +32,7 @@ const RUNNING: Record<Step, (analysis: Analysis) => { heading: string; sentence:
   }),
   identify_type: ({ volume_ml: size }) => ({
     heading: 'We found an area that looks like a tumor',
-    sentence: `${size === null ? '' : `It’s ${aboutSizeOf(size)} in size. `}Now we’re working out its type.`,
+    sentence: `${sizeSentence(size)}Now we’re working out its type.`,
   }),
   explain: () => ({
     heading: 'Almost done',
