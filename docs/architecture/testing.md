@@ -46,6 +46,18 @@ Limits, damaged files and exact values stay as ordinary tests, such as a name of
 
 Once the screens exist, a few scenarios will also run in a real browser.
 
+## Where the tests are
+
+Both folders in `backend/tests/` copy the layout of the code, so a file's tests are easy to find.
+
+| Folder | What belongs there |
+|---|---|
+| `unit/` | One piece of logic by itself. No Postgres and no running API |
+| `integration/` | Parts working together: the API, Postgres, the file store, MLflow, or training from start to finish. Scenarios sit beside the tests that run them |
+| `helpers/` | Made-up scans, patients and cases that both use |
+
+To run only the quick ones while you work: `cd backend && uv run pytest tests/unit`. `make check` always runs everything.
+
 ## Alternatives considered
 
 | Alternative | Why not |

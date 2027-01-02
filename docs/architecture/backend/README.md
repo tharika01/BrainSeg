@@ -17,6 +17,29 @@ Each part hands over to the next and is then free for other work. Everything the
 | Outline worker | Checks the scans and finds the tumor | Talks to the website |
 | Type worker | Identifies the type and writes the explanation | Changes the outline |
 
+## Where the code is
+
+Everything is in `backend/src/brainseg/`:
+
+| Folder | What it holds |
+|---|---|
+| `api/` | The app, who is asking, and one folder for each thing the website asks about: `cases/` and `scans/`. Analysis gets its own folder when we build it |
+| `database/` | The connection to Postgres, the tables and the migrations |
+| `file_store/` | Where scan files and pictures are kept |
+| `scan_files/` | Reading, checking and cleaning the scan files themselves |
+| `patients/`, `outlines/`, `classify/` | Labels, finding the tumor and training the type models |
+| `tools/` | Commands run by hand, such as `make backup` |
+
+Inside a folder of `api/`, each file has one job:
+
+| File | Its job |
+|---|---|
+| `routes.py` | The addresses: read the request, call the rules, send the reply |
+| `service.py` | The rules, such as "a case can't be deleted while it is being analyzed" |
+| `contract.py` | The exact shape of what the website receives |
+
+`scans/` has more files, because uploads, the sample patient and the daily cleanup each have one. `errors.py` stays outside `api/`, because the database uses it too.
+
 ## Fixed values
 
 The database, API and website share these lists. Any other value is rejected.
@@ -88,7 +111,7 @@ The columns are agreed operation by operation.
 
 ## The file store
 
-Today the file store is one folder, `data/files/`. Only `file_store.py` knows that, so a cloud store can take its place later.
+Today the file store is one folder, `data/files/`. Only `file_store/store.py` knows that, so a cloud store can take its place later.
 
 | Inside it | What it holds |
 |---|---|
@@ -97,7 +120,7 @@ Today the file store is one folder, `data/files/`. Only `file_store.py` knows th
 
 Files move from `unfinished/` to `saved/` in one step, so `saved/` never holds half a scan.
 
-**The daily cleanup** runs when the API starts and then once a day. It deletes folders that nothing has changed for a day, when no scan uses them. They come from a crash, or from a file that couldn't be deleted at the time. Every deletion, here or in a request, first asks `still_needed` in `cases/scans.py` which files must stay.
+**The daily cleanup** runs when the API starts and then once a day. It deletes folders that nothing has changed for a day, when no scan uses them. They come from a crash, or from a file that couldn't be deleted at the time. Every deletion, here or in a request, first asks `still_needed` in `api/scans/service.py` which files must stay.
 
 ## Queues and workers
 
@@ -164,7 +187,7 @@ The website's TypeScript types are written from the API by `make api-types`. Run
 
 ## Changing the tables
 
-Each change to the tables is a small file in `backend/src/brainseg/migrations/versions/`, called a migration. `make migrate` runs the ones a database hasn't had yet, and `make dev` does that for you.
+Each change to the tables is a small file in `backend/src/brainseg/database/migrations/versions/`, called a migration. `make migrate` runs the ones a database hasn't had yet, and `make dev` does that for you.
 
 To add one, change the table in the code, then let Alembic draft the file and read what it wrote:
 

@@ -47,7 +47,7 @@ Where someone starts a case and adds its scans. The rules are in `docs/adr/0006-
 
 ## Gotchas
 
-- `backend/tests/scans/made_up.py` makes full-size good and bad scan files. Real ones are in `data/raw/`: use only the sample patient, 0103, in screenshots.
+- `backend/tests/helpers/made_up_scans.py` makes full-size good and bad scan files. Real ones are in `data/raw/`: use only the sample patient, 0103, in screenshots.
 - Uploads are kept in `data/files/`. Deleting it by hand leaves cases pointing at nothing.
 - Cases stay in the database between runs, so New case may open a blank one from earlier. That is the rule, not a fault.
 - Stopping Postgres also stops any tests or other checkout using it.

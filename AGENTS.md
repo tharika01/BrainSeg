@@ -23,7 +23,7 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 ## Making a change
 
 1. Branch from an up-to-date `main`, which accepts changes only through pull requests. Name the branch `<kind>/<what-it-ships>`: the kind is `feature`, `bugfix`, `chore` or `docs`, then two or three words joined by hyphens, as in `feature/overview-page`. Never use a tool's name (`claude/`, `codex/`) or a generated suffix; rename such a branch before its first push.
-2. Write the change with its tests: unit tests for logic, integration tests for API endpoints, storage and the pipeline. Every behaviour the change adds or alters has a test that fails without it.
+2. Write the change with its tests: unit tests for logic in `backend/tests/unit/`, integration tests for API endpoints, storage and the pipeline in `backend/tests/integration/`. Both mirror the source folders. Every behaviour the change adds or alters has a test that fails without it.
 3. Run `make format`, then `make check`.
 4. Commit in sensible groups with Conventional Commit messages (`feat(backend): ...`).
 5. Open a pull request. Its title is the kind of change, a colon, then a short description: `feat: add the Overview page` (`feat`, `fix`, `chore` or `docs`). Its description has three sections: What changed (and why), How it was verified, and Open questions, left out when there are none.
@@ -31,6 +31,7 @@ Brain MRI in; tumor outline, tumor type and a plain-language explanation out. A 
 
 ## Conventions
 
+- Backend code goes where [the backend's map](docs/architecture/backend/README.md#where-the-code-is) says: one folder in `api/` for each entity.
 - Python dependencies go through `uv add` in `backend/`; frontend ones through `pnpm add` in `frontend/`.
 - Comments are short and say why: the reason, the unit, the medical or ML idea a newcomer would miss. Clear names say what the code does. Every public Python function and class has a one-line docstring.
 - When code hits a lint limit, split it into smaller named pieces. Silence a rule only where it is wrong for that line, naming the rule and the reason beside it.
