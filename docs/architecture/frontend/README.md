@@ -23,8 +23,9 @@ People can leave at any point. The case is stored on the server, so it is in the
 |---|---|
 | `#cases` | The list of cases, 10 to a page, with the New case button. Later pages add `?page=2` |
 | `#cases/<case ID>` | One case. What it shows depends on the case's status |
+| `#cases/<case ID>/analyses/<analysis ID>` | The same case, showing a previous analysis |
 
-One case page serves every status, so a link or a refresh always shows where the case is now.
+One case page serves every status, so a link or a refresh always shows where the case is now. On a previous analysis, the name, status and buttons stay about the newest.
 
 ## What each status shows
 
@@ -38,7 +39,7 @@ One case page serves every status, so a link or a refresh always shows where the
 
 "Uncertain" and "No tumor region detected" are results, so those cases are Done, not Failed.
 
-Built so far for Analyzing: the steps with what each one found, what is happening now, and the scan in 3D with its outline. Cancel analysis works too. Every result, a failure and a cancelled analysis have their page, without Rerun analysis and Change scans, and the steps of a finished case open in place.
+Built so far for Analyzing: the steps with what each one found, what is happening now, and the scan in 3D with its outline. Cancel analysis works too. Every result, a failure and a cancelled analysis have their page, with Rerun analysis and a link to the previous result but without Change scans, and the steps of a finished case open in place.
 
 The 3D view is in `frontend/src/viewer/`. `headView.ts` is the only file that uses NiiVue, and it loads only when a case shows its scan.
 

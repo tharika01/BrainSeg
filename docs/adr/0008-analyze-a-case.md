@@ -1,6 +1,6 @@
 # Analyze a case: start, watch, cancel, rerun and change scans
 
-> **Partly built.** Start works, the page watches, and the scan shows in 3D with its outline. The outline worker finds the tumor, the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. Only the made-up models can do this so far. Workers don't report that they are alive yet either. The requests in this design:
+> **Partly built.** Start works, the page watches, and the scan shows in 3D with its outline. The outline worker finds the tumor, the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. An analysis can be rerun, and a previous one opened. Only the made-up models can do this so far. Workers don't report that they are alive yet either. The requests in this design:
 
 | Operation | Request |
 |---|---|
@@ -253,7 +253,7 @@ sequenceDiagram
 - **It asks every 2 seconds while a step runs, and every 5 while the case waits.** It stops when the case is done, failed or cancelled.
 - **One question at a time.** The next one goes out only after the last is answered, so a slow server isn't flooded and replies can't arrive out of order.
 - **After a lost connection it asks every 5 seconds**, and keeps the last progress on screen.
-- **A hidden tab stops asking**, and asks at once when someone returns to it.
+- **A hidden tab stops asking**, and asks at once when someone returns to it. An analysis that has ended is asked about on return too, because it may have been rerun in another tab.
 - **Each step is saved as soon as it ends**, so the outline appears before the type is known.
 - **The work never depends on the page.** Closing it changes nothing.
 
@@ -529,6 +529,7 @@ Rerun uses the same request as Start, `POST /api/cases/{case_id}/analyze`, and t
 - **A case always shows its newest analysis**, and its status is that analysis's status. So if a rerun fails, the case is `failed`, even when an earlier analysis had a result.
 - **Earlier results are one click away.** A link at the bottom of the page, "View previous analysis", opens them.
 - **Only analyses with a result are listed there.** Earlier failed or cancelled attempts stay in the database.
+- **With no models in use, Rerun isn't offered**, and asking anyway gets `503 analysis_not_available`, as for Start.
 - **The reply says what is allowed.** `can_rerun` and `can_change_scans` tell the page which buttons to show. The server still checks each request.
 
 ### View a previous analysis
@@ -550,7 +551,18 @@ A case gains `previous_analyses`, newest first. It is empty until a rerun:
 ]
 ```
 
-A previous analysis opens on the same page, with its own steps and outline. A line at the top says "Previous analysis, from release 1", with a way back to the newest. An unknown ID gets `404 analysis_not_found`.
+A previous analysis opens on the same page, with its own steps and outline. A line at the top says "Previous analysis, from release 1", with Show newest as the way back. Its address is `#cases/<case ID>/analyses/<analysis ID>`, so it can be reloaded.
+
+- **The name, status and buttons at the top stay the case's**, so they are about the newest analysis. The page keeps watching that one.
+- **After several results, each leads to the one before it.** "View previous analysis" opens the latest earlier result, and the same link there opens the next older one.
+- **The last outline never shows over a rerun.** The pictures are hidden until the scan is drawn without it.
+
+| Request | Status | Code | Message |
+|---|---|---|---|
+| View a previous analysis | `404` | `analysis_not_found` | "We couldn't find this analysis. Go back to the case and open it from there." |
+| View a previous analysis | `503` | `storage_unavailable` | "We couldn't open this analysis. Please try again." |
+
+An analysis of another case gets the same `404` as one that doesn't exist.
 
 ### User flow: rerun
 
