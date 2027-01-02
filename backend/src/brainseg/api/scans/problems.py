@@ -1,20 +1,12 @@
 """Find saved scans that can't be used together."""
 
 from collections.abc import Sequence
-from itertools import combinations, product
 from typing import Literal
 
-import numpy as np
 from pydantic import BaseModel
 
 from brainseg.database.records import ScanRecord, ScanType
-from brainseg.scan_files.refusals import SIZE
-
-# The models read the four scans point by point. Under half a point (our points are 1 mm apart),
-# the same point in two files is still the same spot in the head. In our training data, all four
-# scans of every patient sit in exactly the same place, so this only forgives rounding.
-FARTHEST_APART_MM = 0.5
-CORNERS = np.array([(*corner, 1) for corner in product(*((0, length - 1) for length in SIZE))])
+from brainseg.scan_files.line_up import all_line_up
 
 SCAN_NAMES = {
     ScanType.T1: "T1",
@@ -70,14 +62,7 @@ def _out_of_line(scans: Sequence[ScanRecord]) -> list[ScanProblem]:
 
 
 def _all_line_up(scans: Sequence[ScanRecord]) -> bool:
-    return all(_line_up(one, other) for one, other in combinations(scans, 2))
-
-
-def _line_up(one: ScanRecord, other: ScanRecord) -> bool:
-    """Compare where the corners of two scans sit. Every other point lies between them."""
-    difference = np.subtract(one.position, other.position).reshape(3, 4)
-    distances = np.linalg.norm(CORNERS @ difference.T, axis=1)
-    return bool(distances.max() < FARTHEST_APART_MM)
+    return all_line_up([scan.position for scan in scans])
 
 
 def _list_names(kinds: Sequence[ScanType]) -> str:

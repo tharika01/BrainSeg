@@ -1,5 +1,6 @@
 """Read a patient's four scans and the hospital's outline from the raw files."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -51,6 +52,13 @@ def patient_folder(patient: PatientRow, raw: Path = RAW) -> Path:
     return raw / hospital / patient.patient_id
 
 
+def for_models(in_scan_order: Sequence[Volume]) -> Volume:
+    """Put four scans, given in SCAN_ORDER, in the form every model here was trained on."""
+    volumes = np.stack(in_scan_order)
+    volumes[volumes < BACKGROUND_BELOW] = 0
+    return volumes
+
+
 def _scan_files(patient: PatientRow, raw: Path) -> list[list[Path]]:
     folder = patient_folder(patient, raw)
     if patient.hospital is Hospital.UCSF:
@@ -66,14 +74,11 @@ def read_scans(patient: PatientRow, raw: Path = RAW) -> Scans:
         if image.shape != first.shape or not np.allclose(image.affine, first.affine):
             raise MismatchedScansError(patient.patient_id)
     # get_fdata applies the file's scale. Without it, some backgrounds read as -32768.
-    volumes = np.stack(
-        [
-            np.maximum.reduce([image.get_fdata(dtype=np.float32) for image in versions])
-            for versions in images
-        ]
-    )
-    volumes[volumes < BACKGROUND_BELOW] = 0
-    return Scans(volumes, first.affine)
+    volumes = [
+        np.maximum.reduce([image.get_fdata(dtype=np.float32) for image in versions])
+        for versions in images
+    ]
+    return Scans(for_models(volumes), first.affine)
 
 
 def _hospital_regions(patient: PatientRow, raw: Path) -> npt.NDArray[np.int64]:
