@@ -1,13 +1,19 @@
 import type { CaseRow, PageOfCases } from '../api/types.ts'
 import { addressOfCase } from '../route.ts'
+import { CaseRowButtons, type Question } from './CaseRowButtons.tsx'
 import { PageLinks } from './PageLinks.tsx'
 import { progressOf, STATUS_NAMES } from './caseProgress.ts'
 import './caseList.css'
 
-function Row({ row }: { row: CaseRow }) {
+interface RowProps {
+  row: CaseRow
+  onAsk: (question: Question, row: CaseRow) => void
+}
+
+function Row({ row, onAsk }: RowProps) {
   return (
-    <li>
-      <a className="case-row" href={addressOfCase(row.id)}>
+    <li className="case-row">
+      <a className="case-link" href={addressOfCase(row.id)}>
         <span className={`case-picture ${row.preview_url ? '' : 'empty'}`}>
           {row.preview_url && (
             <img
@@ -23,12 +29,18 @@ function Row({ row }: { row: CaseRow }) {
         </span>
         <span className={`case-status ${row.status}`}>{STATUS_NAMES[row.status]}</span>
       </a>
+      <CaseRowButtons row={row} onAsk={onAsk} />
     </li>
   )
 }
 
+interface Props {
+  pageOfCases: PageOfCases
+  onAsk: RowProps['onAsk']
+}
+
 /** One page of cases, or an invitation to start the first. */
-export function CaseList({ pageOfCases }: { pageOfCases: PageOfCases }) {
+export function CaseList({ pageOfCases, onAsk }: Props) {
   const { cases, page, page_size: size, total_cases: total, total_pages: pages } = pageOfCases
   if (total === 0) {
     return (
@@ -43,7 +55,7 @@ export function CaseList({ pageOfCases }: { pageOfCases: PageOfCases }) {
     <>
       <ul className="case-rows" aria-label="Your cases">
         {cases.map((row) => (
-          <Row key={row.id} row={row} />
+          <Row key={row.id} row={row} onAsk={onAsk} />
         ))}
       </ul>
       {pages > 1 && (
