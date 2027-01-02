@@ -322,7 +322,8 @@ The person then presses Start analysis, as with any case. The button shows only 
 | `too_large` | "This file is too large. The limit is 50 MB, or 500 MB unpacked." |
 | `not_a_draft`, while analyzing | "This case is already being analyzed, so its scans can't change." |
 | `not_a_draft`, when done | "This case has already been analyzed. Create a new case to use different scans." |
-| `not_a_draft`, when failed or cancelled | "To use different scans in this case, choose Change scans first." |
+| `not_a_draft`, when failed or cancelled after an earlier result | The same as when done, because Change scans would be refused |
+| `not_a_draft`, when failed or cancelled otherwise | "To use different scans in this case, choose Change scans first." |
 | `scans_do_not_line_up`, one differs | "FLAIR doesn't line up with your other scans. Use four from the same visit, prepared the same way." |
 | `scans_do_not_line_up`, no clear odd one out | "T1 and T2 don't line up with each other. Use four from the same visit, prepared the same way." It names every scan |
 | `same_scan_twice` | "You added the same scan to T1 and T2." It names the two rows |

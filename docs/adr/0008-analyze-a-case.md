@@ -1,6 +1,6 @@
 # Analyze a case: start, watch, cancel, rerun and change scans
 
-> **Partly built.** Start works, the page watches, and the scan shows in 3D with its outline. The outline worker finds the tumor, the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. An analysis can be rerun, and a previous one opened. The page also says when no worker is there. Only the made-up models can do this so far. The requests in this design:
+> **Partly built.** Start works, the page watches, and the scan shows in 3D with its outline. The outline worker finds the tumor, the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. An analysis can be rerun, and a previous one opened. Change scans makes a failed or cancelled case a draft again. The page also says when no worker is there. Only the made-up models can do this so far. The requests in this design:
 
 | Operation | Request |
 |---|---|
@@ -311,7 +311,7 @@ What is filled in at each point:
 - **A finished case opens its steps in place**, several at once. Each says what the step did. Identify type shows how sure each model is, except when the tumor is too small, because those answers can't be trusted.
 - **A confidence is never shown as 100% or 0%.** It says "over 99%" or "under 1%", because no model is certain.
 - **A failed case doesn't send technical details.** The page names the step and offers Rerun analysis and Change scans. The details go in the server's log, with no patient data.
-- **A failure at Check scans has its own words.** The saved files themselves may be damaged, so the page doesn't say they are safe. Until Change scans is built, it says to create a new case.
+- **A failure at Check scans has its own words.** The saved files themselves may be damaged, so the page doesn't say they are safe. It says to choose Change scans and add all four again, or to create a new case when the scans can't change.
 - **An outline under 1 ml is shown as "less than 1 ml".** Rounding it to "0 ml" would say there was nothing.
 
 ### User flow: watch progress
@@ -634,9 +634,13 @@ sequenceDiagram
 | `draft` | `200`, the case as it is |
 | `analyzing` | `409 case_is_analyzing`: "This case is being analyzed. Cancel the analysis first, then change its scans." |
 | Any analysis had a result | `409 case_has_result`: "This case already has a result. Create a new case to use different scans." |
+| The change can't be saved | `503 storage_unavailable`: "We couldn't make this case a draft again. Please try again." |
 
+- **An earlier result is checked first**, even while a rerun is being analyzed. Telling someone to cancel it wouldn't help, because the scans still couldn't change.
+- **The reply says whether to offer the button**, as `can_change_scans` in every case. The same code decides that and refuses the request, so the two can't disagree. For a draft it is false.
+- **The page goes straight to the scans.** It says "Replace the scan that's wrong, then start again." until one of them changes.
 - **No result ever depends on a replaced scan**, because a case with a result can't change its scans. So a replaced scan can be deleted straight away.
-- **Outlines from the earlier attempts are deleted**, because they belong to the old scans. The attempts stay in the database, with the fingerprints of the scans they used.
+- **Outlines from the earlier attempts are deleted**, because they belong to the old scans. The attempts stay in the database, with the fingerprints of the scans they used. An outline that can't be deleted at once is left for the daily cleanup.
 - **A late worker can't do harm.** Its loan belongs to an analysis that has ended, so nothing it saves is accepted.
 
 ### User flow: change scans
@@ -923,13 +927,14 @@ For the 3D view:
 For Rerun and Change scans:
 
 - A finished case is rerun only when a different release is in use.
-- Change scans is refused once the case has a result.
+- Change scans is refused once the case has a result, even if a later attempt failed or was cancelled.
+- Change scans at the same moment as Start, Delete, an upload or a late worker leaves one clear outcome, and no file that nothing needs.
 
 [Analysis.tla](../design-models/Analysis.tla) checks the order of events before any code is written. It mixes two workers, two tabs, two analyses, crashes, sleep, cancels and the daily cleanup.
 
 ## Consequences
 
-- This replaces one rule in [ADR 0007](0007-manage-case-scans.md), which keeps every scan an analysis used. Only a case with a result keeps them now, and such a case can't change its scans. So Replace and Remove can always delete the old file. The Scans model and the code follow when Change scans is built.
+- This replaces one rule in [ADR 0007](0007-manage-case-scans.md), which keeps every scan an analysis used. Only a case with a result keeps them now, and such a case can't change its scans. So Replace and Remove can always delete the old file.
 - Every release must stay on disk while a waiting or running analysis uses it.
 - A public version would need a limit on waiting cases.
 - Nobody can start an analysis until a release is in use.
