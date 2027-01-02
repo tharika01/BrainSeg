@@ -6,32 +6,34 @@
 CONSTANTS
     Slots,              \* the rows of a case, such as T1
     Files,              \* scan files. Each is uploaded once, under its own ID
-    Clicks,             \* requests that remove a scan, start or delete
+    Clicks,             \* requests that remove, start, change scans or delete
     NoFile,             \* marks an empty slot
     Nobody,             \* marks a case that no request has locked
     \* Protections. The checker turns each off to see its rule fail.
     LockCase,           \* a request locks the case before checking it
     FileBeforeRecord,   \* a file is saved before a slot points to it
     RecordBeforeFile,   \* a slot is emptied before its file is deleted
-    KeepAnalyzedFiles,  \* files that an analysis used are kept
+    KeepScansOfResults, \* Change scans is refused once a case has a result
     CleanupWaits,       \* the cleanup leaves files of uploads in progress
     CleanupRuns         \* the daily cleanup exists
 
 VARIABLES
     status,     \* the case's status in the database
     slots,      \* the file each slot points to, in the database
-    analyzed,   \* the files any analysis of this case used, in the database
+    reading,    \* the files a running analysis reads
+    results,    \* the files that any result of this case came from
     disk,       \* the files in the file store
     lock,       \* which request has locked the case
     upload,     \* what each upload does next
     click,      \* what each click's request does next
     sweep       \* the file the cleanup has decided to delete
 
-records == <<status, slots, analyzed>>
-vars == <<status, slots, analyzed, disk, lock, upload, click, sweep>>
+records == <<status, slots, reading, results>>
+vars == <<status, slots, reading, results, disk, lock, upload, click, sweep>>
 
+\* A file is needed only while a slot points to it. The rules below check that
+\* this is enough for a running analysis and for every result.
 InSlots == {slots[s] : s \in Slots} \ {NoFile}
-InUse == InSlots \cup analyzed
 
 \* Finished work forgets its details, so TLC has fewer situations to visit.
 Rest(step) == [step |-> step, slot |-> CHOOSE s \in Slots : TRUE, old |-> NoFile]
@@ -40,7 +42,8 @@ Idle == [step |-> "idle", slot |-> CHOOSE s \in Slots : TRUE, files |-> {}]
 Init ==
     /\ status = "draft"
     /\ slots = [s \in Slots |-> NoFile]
-    /\ analyzed = {}
+    /\ reading = {}
+    /\ results = {}
     /\ disk = {}
     /\ lock = Nobody
     /\ upload = [f \in Files |-> Rest("new")]
@@ -48,9 +51,6 @@ Init ==
     /\ sweep = NoFile
 
 Locked(who) == IF LockCase THEN who ELSE Nobody
-
-\* What may be deleted, out of files that no slot points to any more.
-Unneeded(files) == files \ (IF KeepAnalyzedFiles THEN analyzed ELSE {})
 
 -----------------------------------------------------------------------------
 (* An upload: send, save, check, point the slot at it, tidy up *)
@@ -86,7 +86,7 @@ Point(f) ==
     /\ upload' = [upload EXCEPT ![f].step = IF FileBeforeRecord THEN "tidy" ELSE "save late",
                                 ![f].old = slots[s]]
     /\ lock' = Nobody
-    /\ UNCHANGED <<status, analyzed, disk, click, sweep>>
+    /\ UNCHANGED <<status, reading, results, disk, click, sweep>>
 
 SaveLate(f) ==
     /\ UploadAt(f, "save late")
@@ -97,7 +97,7 @@ SaveLate(f) ==
 \* Delete the file this one replaced.
 Tidy(f) ==
     /\ UploadAt(f, "tidy")
-    /\ disk' = disk \ Unneeded({upload[f].old})
+    /\ disk' = disk \ {upload[f].old}
     /\ UploadEnds(f)
     /\ UNCHANGED <<records, lock, click, sweep>>
 
@@ -134,15 +134,21 @@ Check(c, step, s, files) ==
     /\ UNCHANGED <<records, upload, sweep>>
 
 CheckRemove(c, s) ==
-    status = "draft" /\ slots[s] # NoFile /\ Check(c, "remove", s, Unneeded({slots[s]}))
+    status = "draft" /\ slots[s] # NoFile /\ Check(c, "remove", s, {slots[s]})
 
 CheckStart(c) ==
-    /\ status \in {"draft", "stopped"}
+    /\ status \in {"draft", "stopped", "done"}
     /\ \A s \in Slots : slots[s] # NoFile
     /\ Check(c, "start", click[c].slot, {})
 
+\* Change scans. A later attempt can fail, so what counts is any earlier result.
+CheckChange(c) ==
+    /\ status \in {"stopped", "done"}
+    /\ KeepScansOfResults => results = {}
+    /\ Check(c, "change", click[c].slot, {})
+
 CheckDelete(c) ==
-    status \notin {"analyzing", "deleted"} /\ Check(c, "delete", click[c].slot, InUse)
+    status \notin {"analyzing", "deleted"} /\ Check(c, "delete", click[c].slot, InSlots)
 
 ClickGoes(c, step) == click' = [click EXCEPT ![c].step = step]
 ClickEnds(c) == click' = [click EXCEPT ![c] = Idle]
@@ -151,21 +157,28 @@ Remove(c) ==
     /\ ClickAt(c, "remove")
     /\ slots' = [slots EXCEPT ![click[c].slot] = NoFile]
     /\ lock' = Nobody /\ ClickGoes(c, "files")
-    /\ UNCHANGED <<status, analyzed, disk, upload, sweep>>
+    /\ UNCHANGED <<status, reading, results, disk, upload, sweep>>
 
 \* Start, or rerun. The analysis remembers exactly which files it uses.
 Start(c) ==
     /\ ClickAt(c, "start")
     /\ status' = IF status = "deleted" THEN status ELSE "analyzing"
-    /\ analyzed' = IF status = "deleted" THEN analyzed ELSE analyzed \cup InSlots
+    /\ reading' = InSlots
     /\ lock' = Nobody /\ ClickEnds(c)
-    /\ UNCHANGED <<slots, disk, upload, sweep>>
+    /\ UNCHANGED <<slots, results, disk, upload, sweep>>
+
+\* The four scans stay in their slots, so no file goes.
+Change(c) ==
+    /\ ClickAt(c, "change")
+    /\ status' = IF status = "deleted" THEN status ELSE "draft"
+    /\ lock' = Nobody /\ ClickEnds(c)
+    /\ UNCHANGED <<slots, reading, results, disk, upload, sweep>>
 
 Delete(c) ==
     /\ ClickAt(c, "delete")
     /\ status' = "deleted"
     /\ slots' = [s \in Slots |-> NoFile]
-    /\ analyzed' = {}
+    /\ reading' = {} /\ results' = {}
     /\ lock' = Nobody /\ ClickGoes(c, "files")
     /\ UNCHANGED <<disk, upload, sweep>>
 
@@ -182,26 +195,25 @@ ClickDies(c) ==
     /\ UNCHANGED <<records, disk, upload, sweep>>
 
 ClickStep(c) ==
-    Remove(c) \/ Start(c) \/ Delete(c) \/ DeleteFiles(c) \/ ClickDies(c)
+    \/ Remove(c) \/ Start(c) \/ Change(c) \/ Delete(c)
+    \/ DeleteFiles(c) \/ ClickDies(c)
 
 -----------------------------------------------------------------------------
 (* Things nobody clicks at that moment *)
 
-\* The analysis finishes, fails or is cancelled.
-EndAnalysis ==
-    /\ status = "analyzing" /\ lock = Nobody /\ status' = "stopped"
-    /\ UNCHANGED <<slots, analyzed, disk, lock, upload, click, sweep>>
-
-\* Change scans, after a failed or cancelled analysis.
-BackToDraft ==
-    /\ status = "stopped" /\ lock = Nobody /\ status' = "draft"
-    /\ UNCHANGED <<slots, analyzed, disk, lock, upload, click, sweep>>
+\* The analysis ends with a result, or it fails or is cancelled.
+EndAnalysis(hasResult) ==
+    /\ status = "analyzing" /\ lock = Nobody
+    /\ status' = IF hasResult THEN "done" ELSE "stopped"
+    /\ results' = IF hasResult THEN results \cup reading ELSE results
+    /\ reading' = {}
+    /\ UNCHANGED <<slots, disk, lock, upload, click, sweep>>
 
 \* The daily cleanup finds a file without a record, then deletes it. "Over a
 \* day old" is modelled as "its upload is over".
 FindLeftover(f) ==
     /\ CleanupRuns /\ sweep = NoFile
-    /\ f \in disk \ InUse
+    /\ f \in disk \ InSlots
     /\ CleanupWaits => UploadAt(f, "over")
     /\ sweep' = f
     /\ UNCHANGED <<records, disk, lock, upload, click>>
@@ -216,9 +228,9 @@ Cleanup == SweepLeftover \/ \E f \in Files : FindLeftover(f)
 Next ==
     \/ \E f \in Files : UploadStep(f) \/ \E s \in Slots : Send(f, s)
     \/ \E c \in Clicks :
-        \/ ClickStep(c) \/ CheckStart(c) \/ CheckDelete(c)
+        \/ ClickStep(c) \/ CheckStart(c) \/ CheckChange(c) \/ CheckDelete(c)
         \/ \E s \in Slots : CheckRemove(c, s)
-    \/ EndAnalysis \/ BackToDraft \/ Cleanup
+    \/ EndAnalysis(TRUE) \/ EndAnalysis(FALSE) \/ Cleanup
 
 \* Work that has begun goes on or dies, and the cleanup keeps coming back.
 Spec ==
@@ -231,20 +243,22 @@ Spec ==
 (* The rules *)
 
 ValuesMakeSense ==
-    /\ status \in {"draft", "analyzing", "stopped", "deleted"}
+    /\ status \in {"draft", "analyzing", "stopped", "done", "deleted"}
     /\ slots \in [Slots -> Files \cup {NoFile}]
-    /\ analyzed \subseteq Files
+    /\ reading \cup results \subseteq Files
     /\ disk \subseteq Files
     /\ lock \in Files \cup Clicks \cup {Nobody}
 
 SlotNeverPointsAtMissingFile == InSlots \subseteq disk
 
-AnalysisKeepsItsFiles == analyzed \subseteq disk
+RunningAnalysisKeepsItsFiles == reading \subseteq disk
+
+ResultKeepsItsFiles == results \subseteq disk
 
 ScansNeverChangeWhileAnalyzing ==
     [][status = "analyzing" => slots' = slots]_vars
 
 \* Nothing about a patient stays behind once it isn't needed.
 LeftoversAlwaysGo ==
-    \A f \in Files : f \in disk \ InUse ~> f \notin disk \ InUse
+    \A f \in Files : f \in disk \ InSlots ~> f \notin disk \ InSlots
 =============================================================================
