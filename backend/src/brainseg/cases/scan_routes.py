@@ -109,7 +109,7 @@ class Slot:
 OneSlot = Annotated[Slot, Depends()]
 
 
-@router.put("", responses={code: {"model": ErrorReply} for code in (409, 413)})
+@router.put("", responses={code: {"model": ErrorReply} for code in (408, 409, 413)})
 async def add_scan(slot: OneSlot, request: Request) -> Scan:
     """Add or replace one scan. The request's body is the file itself, without its name."""
     with _files_or(NOT_SAVED), slot.files.workspace() as workspace:

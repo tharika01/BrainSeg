@@ -14,6 +14,8 @@ from brainseg.scans.intake import CleanScan, take_in
 from brainseg.scans.refusals import BYTES_IN_MB, MAX_FILE_MB, Refusal, RefusedScanError
 
 MAX_FILE_BYTES = MAX_FILE_MB * BYTES_IN_MB
+# In seconds. A computer that loses power or its network can't tell us that it has gone.
+LONGEST_SILENCE = 60
 # A check can need 200 MB of memory for a moment, so only a few run at once. The rest wait here,
 # in threads of their own, where they can't block the API's main loop.
 CHECKS = ThreadPoolExecutor(max_workers=3, thread_name_prefix="check-scan")
@@ -43,11 +45,15 @@ class UploadInterruptedError(ApiError):
 
 async def _arriving(pieces: AsyncIterator[bytes]) -> AsyncIterator[bytes]:
     """Pass on each piece of a file, and say so plainly if they stop coming."""
-    try:
-        async for piece in pieces:
-            yield piece
-    except ClientDisconnect as gone:
-        raise UploadInterruptedError from gone
+    while True:
+        try:
+            async with asyncio.timeout(LONGEST_SILENCE):
+                piece = await anext(pieces)
+        except StopAsyncIteration:
+            return
+        except (ClientDisconnect, TimeoutError) as gone:
+            raise UploadInterruptedError from gone
+        yield piece
 
 
 async def receive(pieces: AsyncIterator[bytes], place: Path) -> None:

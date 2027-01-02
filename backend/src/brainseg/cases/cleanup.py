@@ -1,0 +1,47 @@
+"""Delete files that no scan uses. A crash leaves some, and so does a file that was in use."""
+
+import asyncio
+import logging
+from datetime import UTC, datetime, timedelta
+from itertools import batched
+from uuid import UUID
+
+from starlette.concurrency import run_in_threadpool
+
+from brainseg.cases.scans import still_needed
+from brainseg.database import Database, database
+from brainseg.file_store import FileStore, file_store
+
+log = logging.getLogger(__name__)
+
+# Files are saved just before their record is, so a new file without one is probably an upload
+# in progress. No upload lasts a day.
+OLD_ENOUGH = timedelta(days=1)
+# Postgres limits how much one question can list.
+AT_ONCE = 1000
+
+
+def clean_up(db: Database, files: FileStore) -> int:
+    """Delete old files that no scan uses. Return how many folders went."""
+    moment = datetime.now(UTC) - OLD_ENOUGH
+    removed = files.delete_unfinished_before(moment)
+    for some in batched(files.saved_before("cases/*/*", moment), AT_ONCE):
+        folders = {UUID(folder.rpartition("/")[2]): folder for folder in some}
+        with db.transaction("The cleanup couldn't ask which files are needed") as session:
+            needed = still_needed(session, folders)
+        unused = [folder for scan_id, folder in folders.items() if scan_id not in needed]
+        for folder in unused:
+            files.delete(folder)
+        removed += len(unused)
+    return removed
+
+
+async def clean_up_daily() -> None:
+    """Clean up now and then once a day, for as long as the API runs."""
+    while True:
+        try:
+            removed = await run_in_threadpool(clean_up, database(), file_store())
+            log.info("The cleanup removed %d unused folders", removed)
+        except Exception as error:  # noqa: BLE001 (one bad day must not end the daily cleanup)
+            log.warning("The cleanup will try again tomorrow: %s", type(error).__name__)
+        await asyncio.sleep(OLD_ENOUGH.total_seconds())

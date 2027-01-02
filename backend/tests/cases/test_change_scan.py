@@ -1,7 +1,4 @@
 import logging
-import socket
-import time
-from collections.abc import Callable
 from pathlib import Path
 from threading import Event
 from uuid import uuid4
@@ -15,41 +12,18 @@ from brainseg.cases import uploads
 from brainseg.database import Database
 from brainseg.file_store import FileStore
 from brainseg.scans.intake import CleanScan, take_in
-from tests.cases.conftest import Story, blank_case, change_case
-from tests.cases.uploading import add, good_scan, saved_files, saved_scans
+from tests.cases.conftest import Story, change_case
+from tests.cases.uploading import (
+    add,
+    good_scan,
+    saved_files,
+    start_upload,
+    unfinished,
+    wait_until,
+)
 from tests.scans.made_up import SPOILED
 
 scenarios("change_scan.feature")
-
-
-def wait_until(is_true: Callable[[], bool]) -> None:
-    """Wait for the server to finish something nobody gets a reply about."""
-    give_up = time.monotonic() + 10
-    while not is_true():
-        assert time.monotonic() < give_up, "It never happened"
-        time.sleep(0.02)
-
-
-def start_upload(server: httpx2.Client, case_id: str, *, whole: bool) -> socket.socket:
-    """Send a T1 scan, or half of one, and leave the connection open without reading a reply."""
-    scan = good_scan(seed=9)
-    connection = socket.create_connection((server.base_url.host, server.base_url.port or 0))
-    connection.sendall(
-        f"PUT /api/cases/{case_id}/scans/t1 HTTP/1.1\r\nHost: test\r\n"
-        f"Content-Length: {len(scan)}\r\n\r\n".encode()
-    )
-    connection.sendall(scan if whole else scan[: len(scan) // 2])
-    return connection
-
-
-def unfinished(files: FileStore) -> list[Path]:
-    return list(files.unfinished.iterdir()) if files.unfinished.exists() else []
-
-
-@given("I have a case with a T1 scan")
-def case_with_scan(api: TestClient, story: Story) -> None:
-    blank_case(api, story)
-    story.replies.append(add(api, story.case_id, "t1", good_scan()))
 
 
 @given(parsers.parse("the case became {status} in another tab"))
@@ -119,13 +93,6 @@ def shows_new_scan(api: TestClient, story: Story) -> None:
 @then("only the new scan's files are kept")
 def only_new_files(files: FileStore, story: Story) -> None:
     assert {path.parent.name for path in saved_files(files)} == {story.reply.json()["id"]}
-
-
-@then("the earlier scan and its files are still there")
-def earlier_scan_stays(db: Database, files: FileStore, story: Story) -> None:
-    earlier = story.replies[0].json()["id"]
-    assert [str(scan.id) for scan in saved_scans(db)] == [earlier]
-    assert [path.parent.name for path in saved_files(files)] == [earlier] * 2
 
 
 def test_removing_one_scan_leaves_the_others(

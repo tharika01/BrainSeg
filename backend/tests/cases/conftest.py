@@ -147,7 +147,8 @@ def case_id(api: TestClient) -> str:
 def real_server(api: TestClient) -> Iterator[httpx2.Client]:
     """Run the API as it really runs, where every request shares one main loop."""
     del api  # Named so that the test database and file store are in place
-    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error"))
+    # Without lifespan="off" its daily cleanup would run on this computer's own files.
+    server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="error", lifespan="off"))
     running = Thread(target=server.run)
     running.start()
     while not server.started:
@@ -157,3 +158,16 @@ def real_server(api: TestClient) -> Iterator[httpx2.Client]:
         yield client
     server.should_exit = True
     running.join()
+
+
+@given("I have a case with a T1 scan")
+def case_with_scan(api: TestClient, story: Story) -> None:
+    blank_case(api, story)
+    story.replies.append(add(api, story.case_id, "t1", good_scan()))
+
+
+@then("the earlier scan and its files are still there")
+def earlier_scan_stays(db: Database, files: FileStore, story: Story) -> None:
+    earlier = story.replies[0].json()["id"]
+    assert [str(scan.id) for scan in saved_scans(db)] == [earlier]
+    assert [path.parent.name for path in saved_files(files)] == [earlier] * 2

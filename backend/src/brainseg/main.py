@@ -1,13 +1,27 @@
 """The API. It answers the website and never runs a model."""
 
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from brainseg.cases.cleanup import clean_up_daily
 from brainseg.cases.routes import router as cases
 from brainseg.cases.scan_routes import router as scans
 from brainseg.errors import use_our_errors
 
-app = FastAPI(title="BrainSeg")
+
+@asynccontextmanager
+async def _while_running(_: FastAPI) -> AsyncIterator[None]:
+    """Clean up when the API starts, then once a day."""
+    cleaning = asyncio.create_task(clean_up_daily())
+    yield
+    cleaning.cancel()
+
+
+app = FastAPI(title="BrainSeg", lifespan=_while_running)
 use_our_errors(app)
 app.include_router(cases)
 app.include_router(scans)
