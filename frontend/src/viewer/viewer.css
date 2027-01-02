@@ -1,0 +1,204 @@
+/* The words on the left and the scan on the right. On a phone the scan comes below. */
+.beside-scan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+
+@media (width > 760px) {
+  .beside-scan {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+
+  .beside-scan > .scan-viewer {
+    position: sticky;
+    top: 12px;
+  }
+}
+
+.scan-viewer {
+  padding: 14px;
+  border-radius: 8px;
+  background: var(--film);
+  color: var(--film-ink);
+  font-size: 15px;
+}
+
+.scan-viewer :focus-visible {
+  outline-color: var(--film-ink);
+}
+
+.scan-viewer p {
+  margin: 0;
+}
+
+.film-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.choose-scan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choose-scan button {
+  min-height: 44px;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--film-soft);
+  color: var(--film-mute);
+  cursor: pointer;
+}
+
+.choose-scan [aria-pressed='true'] {
+  background: var(--film-ink);
+  color: var(--film);
+}
+
+.scan-viewer input {
+  accent-color: var(--outline);
+}
+
+.outline-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.outline-tools label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.outline-tools [type='range'] {
+  width: 90px;
+}
+
+/* One drawing holds all four views. headView.ts places them, and the names lie on top. */
+.four-views {
+  position: relative;
+  height: 440px;
+  margin-top: 10px;
+}
+
+@media (width <= 760px) {
+  .four-views {
+    height: 330px;
+  }
+}
+
+.scan-drawing {
+  position: absolute;
+  inset: 0;
+}
+
+.scan-drawing.hidden {
+  visibility: hidden;
+}
+
+.one-view {
+  position: absolute;
+  left: 66.5%;
+  width: 33.5%;
+  height: 33.333%;
+  border: 1px solid var(--film-line);
+  /* A finger on a picture still scrolls the page. */
+  pointer-events: none;
+}
+
+.one-view:nth-child(2) {
+  left: 0;
+  width: 65.5%;
+  height: 100%;
+}
+
+.one-view:nth-child(4) {
+  top: 33.333%;
+}
+
+.one-view:nth-child(5) {
+  top: 66.667%;
+}
+
+.one-view span {
+  position: absolute;
+  top: 6px;
+  left: 5px;
+  padding: 0 4px;
+  border-radius: 3px;
+  /* Readable where the head reaches under it. */
+  background: color-mix(in srgb, var(--film) 65%, transparent);
+  color: var(--film-mute);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.one-view.turn-pad {
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.film-loading {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 65.5%;
+  text-align: center;
+}
+
+.slice-slider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+}
+
+.slice-slider input {
+  flex: 1;
+  min-width: 0;
+}
+
+.outline-key i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 8px;
+  border-radius: 3px;
+  background: var(--outline);
+}
+
+.film-problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+.film-problem button {
+  min-height: 44px;
+  padding: 6px 14px;
+  border: 1px solid var(--film-line);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.scan-viewer .sides {
+  margin-top: 6px;
+  color: var(--film-mute);
+  font-size: 14px;
+}

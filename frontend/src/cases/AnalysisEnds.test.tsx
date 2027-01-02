@@ -32,8 +32,16 @@ afterEach(() => {
 })
 
 test.each([
-  [42.4, '42 ml outlined', 'It’s about 42 ml in size. Now we’re working out its type.'],
-  [0.3, 'less than 1 ml outlined', 'It’s less than 1 ml in size. Now we’re working out its type.'],
+  [
+    42.4,
+    '42 ml outlined',
+    'It’s about 42 ml in size, and its outline is shown on the scan. Now we’re working out its type.',
+  ],
+  [
+    0.3,
+    'less than 1 ml outlined',
+    'It’s less than 1 ml in size, and its outline is shown on the scan. Now we’re working out its type.',
+  ],
 ])('finished steps say what they found: %d ml', async (size, words, sentence) => {
   const analysis = analysisWith('done', 'done', 'waiting', 'waiting')
   await open(caseWith('analyzing', { ...analysis, volume_ml: size }))

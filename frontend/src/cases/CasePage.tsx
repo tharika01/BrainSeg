@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { RequestFailure } from '../api/send.ts'
 import type { Case } from '../api/types.ts'
 import { useTitle } from '../useTitle.ts'
+import { ScanViewer } from '../viewer/ScanViewer.tsx'
 import { AnalysisView } from './AnalysisView.tsx'
 import { BackToCases } from './BackToCases.tsx'
 import { CaseActions } from './CaseActions.tsx'
@@ -48,11 +49,18 @@ function CaseContents({ shownCase, hasJustEnded, onChangeEnd, onStarted }: Conte
         />
       )}
       {shownCase.status !== 'draft' && shownCase.analysis && (
-        <AnalysisView
-          analysis={shownCase.analysis}
-          status={shownCase.status}
-          focusAfter={hasJustEnded ? 'cancel' : justPressed}
-        />
+        <div className="beside-scan">
+          <AnalysisView
+            analysis={shownCase.analysis}
+            status={shownCase.status}
+            focusAfter={hasJustEnded ? 'cancel' : justPressed}
+          />
+          <ScanViewer
+            key={shownCase.id}
+            scans={shownCase.scans}
+            outlineUrl={shownCase.analysis.outline_url}
+          />
+        </div>
       )}
     </>
   )

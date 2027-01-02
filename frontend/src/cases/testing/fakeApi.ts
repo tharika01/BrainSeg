@@ -127,6 +127,7 @@ export const scanOf = (type: ScanType, version = 'first'): Scan => ({
   is_sample: false,
   added_at: '2027-01-01T10:16:00Z',
   preview_url: `/api/cases/${BLANK_CASE.id}/scans/${type}/preview?v=${type}-${version}`,
+  file_url: `/api/cases/${BLANK_CASE.id}/scans/${type}?v=${type}-${version}`,
 })
 
 /** The made-up case with these scans in it. */

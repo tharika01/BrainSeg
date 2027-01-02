@@ -80,6 +80,7 @@ export interface Scan {
   is_sample: boolean
   added_at: string
   preview_url: string
+  file_url: string
 }
 
 export interface ScanProblem {
