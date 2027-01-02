@@ -1,6 +1,6 @@
 # How we test Cases
 
-Three kinds of check, because each finds mistakes the others miss. **The design models for cases and scans exist.** The rest is a plan.
+Three kinds of check, because each finds mistakes the others miss. **Cases and scans are tested this way as they are built.** The analysis is still a plan.
 
 | Check | The question it answers | Tool |
 |---|---|---|

@@ -145,6 +145,10 @@ Scans, previews and outlines go in a file store that works like a cloud bucket. 
 | Scans inside Postgres | It works, but the database and its backups become bulky and slower to restore. |
 | MongoDB | One record holds at most 16 MB, so larger files are split into pieces. It would also be a second database to run. |
 
+## The website's types
+
+The website's TypeScript types are written from the API by `make api-types`. Run it after changing what the API sends. A test fails when they no longer match, so the website and its tests can't drift from the real replies.
+
 ## Changing the tables
 
 Each change to the tables is a small file in `backend/src/brainseg/migrations/versions/`, called a migration. `make migrate` runs the ones a database hasn't had yet, and `make dev` does that for you.

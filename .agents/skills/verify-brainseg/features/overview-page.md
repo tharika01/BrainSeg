@@ -23,7 +23,7 @@ Explains BrainSeg to someone with no medical training, using one sample scan. Ho
 - **Brain.** Drag across it, then press an arrow key with it focused. It turns both times.
 - **Slice.** Move "Slice through". The cut through the brain moves with it.
 - **Jump links.** Click "The data" under "On this page". The address ends in `#data` and "What the models will learn from" sits just below the links.
-- **Tabs.** Click Cases. The heading is "Cases" and the text says it isn't built yet. Click Overview to return.
+- **Tabs.** Click Cases. The heading is "Cases". Click Overview to return.
 - **Theme.** Click "Switch to dark theme". The page turns dark and the button now reads "Switch to light theme". Reload: it is still dark. Switch back.
 - **Honesty.** The scores under The models carry the words "Made-up numbers" until real ones replace them.
 - **Numbers.** Patient counts match the table in `docs/architecture/backend/training-pipeline.md`.
