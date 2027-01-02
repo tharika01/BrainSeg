@@ -41,7 +41,7 @@ One case page serves every status, so a link or a refresh always shows where the
 
 Built so far for Analyzing: the steps with what each one found, what is happening now, and the scan in 3D with its outline. Cancel analysis works too, and the page says when the analysis service isn't responding. Every result, a failure and a cancelled analysis have their page, with Rerun analysis, Change scans and a link to the previous result, and the steps of a finished case open in place.
 
-The 3D view is in `frontend/src/viewer/`. `headView.ts` is the only file that uses NiiVue, and it loads only when a case shows its scan.
+The 3D view is in `frontend/src/viewer/`. `headView.ts` is the only file that uses NiiVue, and it loads only when a case shows its scan. One picture is large, and pressing a small one swaps them.
 
 ## Screens
 
@@ -50,6 +50,6 @@ The 3D view is in `frontend/src/viewer/`. `headView.ts` is the only file that us
 ## Rules for every page
 
 - **The server decides what is allowed.** Hiding a button is a courtesy. The API checks the same rule, because the case may be open in another tab.
-- **Progress comes from asking.** While a case is Analyzing, the page asks the API for its status every couple of seconds, and less often while the case waits in the queue.
+- **Progress comes from asking.** While a case is Analyzing, the page asks the API for its status twice a second, and every second while the case waits in the queue. Each step stays on screen for a moment, even when it ended sooner.
 - **Previews come first.** Four small pictures load at once, and the full 3D scans load behind them.
 - **Every error says what to do next**, in plain English.

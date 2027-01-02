@@ -251,7 +251,8 @@ sequenceDiagram
 ## Watch progress
 
 - **The page asks for the case it is showing**, with the request that already opens a case. It reads one case, not the list.
-- **It asks every 2 seconds while a step runs, and every 5 while the case waits.** It stops when the case is done, failed or cancelled.
+- **It asks twice a second while a step runs, and every second while the case waits.** It stops when the case is done, failed or cancelled. One case is read by its ID, so this is cheap.
+- **Every step is shown in order, each for at least 0.7 seconds.** Some steps take less time than that, and several can end between two answers. The page shows them one after another, so a fast analysis can end up to about 3 seconds after the server finished. It shows only what was known at that step, and never a step that was skipped. A failure, a cancel or a service that isn't responding shows at once, and so does a case that was already further along when the page opened.
 - **One question at a time.** The next one goes out only after the last is answered, so a slow server isn't flooded and replies can't arrive out of order.
 - **After a lost connection it asks every 5 seconds**, and keeps the last progress on screen.
 - **A hidden tab stops asking**, and asks at once when someone returns to it. An analysis that has ended is asked about on return too, because it may have been rerun in another tab.
@@ -348,11 +349,11 @@ sequenceDiagram
     O->>P: Claim the job, check_scans is running
     O->>O: Check the four scan files
     O->>P: check_scans is done, find_tumor is running
-    W->>A: GET the case, 5 seconds later
+    W->>A: GET the case, a second later
     A-->>W: Finding the tumor
     O->>O: Run the outline model
     O->>P: Save the outline, find_tumor is done, add the type job
-    W->>A: GET the case, 2 seconds later
+    W->>A: GET the case, half a second later
     A-->>W: Outline found, 42 ml
     P-)T: There is a new job
     T->>P: Claim the job, identify_type is running
@@ -699,7 +700,10 @@ An outline is a 3D file, just like a scan. It has the same 240 × 240 × 155 poi
 - **One scan loads first**, T1 with contrast. The others load when someone chooses them. A scan is usually about 4.5 MB, and an outline about 60 KB.
 - **An outline outlives a later problem.** If Identify type fails or the analysis is cancelled, a finished outline can still be seen.
 - **The patient's left is on our right**, from above and from the front, as in the previews and as doctors see scans. A line under the pictures says so, because most people would expect the opposite.
-- **The page opens at the slice with the most tumor**, until someone moves the slider. Otherwise the outline could appear where nobody is looking.
+- **One picture is large, and three are small beside it.** It starts with the view from above. Press a small one, from the front, from the side or in 3D, and it becomes the large one. The slider cuts in the direction of the large picture.
+- **The scan gets most of the page**, with the words in a narrow column beside it. On a narrow screen it comes below them.
+- **Full screen fills the window by itself**, and the whole screen where the browser allows it. Escape or the same button ends it.
+- **The page opens at the slices with the most tumor**, in all three directions. A direction stays where someone moved it. Otherwise the outline could appear where nobody is looking.
 - **The scan shows through the outline**, even at full strength.
 - **NiiVue loads only when a case shows its scan**, because it is large. The Overview page keeps its own small brain, which draws one prepared sample and can't open a scan.
 - **A browser without WebGL2 can't draw in 3D.** The page says so, downloads no scan, and keeps everything else.
@@ -734,7 +738,7 @@ flowchart TD
     C -->|Not yet| D[Scan only, outline appears by itself later]
     C -->|Yes, found| E[Outline appears over the scan]
     C -->|Yes, none found| F[Scan only, No tumor region detected]
-    E --> G[Move through slices, switch scans, fade or hide the outline]
+    E --> G[Enlarge a picture, move through slices, switch scans, fade or hide the outline]
 ```
 
 ### Sequence diagrams: see the outline
@@ -772,7 +776,7 @@ sequenceDiagram
     A->>F: Read the file
     A-->>W: The scan
     W-->>U: The scan in 3D
-    W->>A: GET the case, 2 seconds later
+    W->>A: GET the case, half a second later
     A-->>W: Find tumor is done, with an outline_url
     W->>A: GET the outline
     A->>F: Read the file
@@ -893,7 +897,9 @@ sequenceDiagram
 | Show MONAI's inner regions | Its core means something else. For astrocytoma and oligodendroglioma it marked a core where the hospitals marked none. |
 | Hold a database lock for as long as a job runs | A frozen worker would keep the job forever. |
 | Show how many cases are ahead | It adds a number people can't act on, and it can go stale or make them worry. |
-| Send the outline inside the progress reply | It would be sent again every couple of seconds. |
+| Send the outline inside the progress reply | It would be sent again with every answer. |
+| Let the server send each change as it happens | It needs a connection held open for every page, and a way back after losing it. Asking twice a second looks the same. |
+| Show only what each answer says | A whole analysis can take about a second, so the page would jump from waiting to done. |
 | Draw the 3D picture on the server | Every move of a slice would need a request and a wait. |
 | Let the browser keep scans and outlines | A deleted case could leave scans behind on the computer. |
 | A separate request for progress | It would read the same case, and the page could show a status from one reply beside steps from another. |
