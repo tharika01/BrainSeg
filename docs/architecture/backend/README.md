@@ -97,6 +97,8 @@ Today the file store is one folder, `data/files/`. Only `file_store.py` knows th
 
 Files move from `unfinished/` to `saved/` in one step, so `saved/` never holds half a scan.
 
+**The daily cleanup** runs when the API starts and then once a day. It deletes folders that nothing has changed for a day, when no scan uses them. They come from a crash, or from a file that couldn't be deleted at the time. Every deletion, here or in a request, first asks `still_needed` in `cases/scans.py` which files must stay.
+
 ## Queues and workers
 
 **1. Starting is quick.** The person gets an answer before any model runs.
