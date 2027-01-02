@@ -10,7 +10,13 @@ setup: ## Install everything
 	cd backend && uv sync
 	cd frontend && pnpm install
 
-database: ## Start Postgres, in Docker. It keeps its records when stopped
+# Linked worktrees share one Postgres, so they take the main checkout's password.
+.env:
+	@main="$$(git rev-parse --path-format=absolute --git-common-dir)/../.env"; \
+	if [ -f "$$main" ]; then cp "$$main" .env; \
+	else umask 077; echo "POSTGRES_PASSWORD=$$(openssl rand -hex 24)" > .env; fi
+
+database: .env ## Start Postgres, in Docker. It keeps its records when stopped
 	docker compose up --detach --wait
 
 migrate: database ## Bring the database's tables up to date

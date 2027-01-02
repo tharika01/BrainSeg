@@ -4,19 +4,18 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import make_url
 
-from brainseg.database import URL, Database, migrations
+from brainseg.database import Database, address, migrations
 
 
 @pytest.fixture(scope="session")
 def empty_database() -> Iterator[Database]:
     """Make a Postgres database for this test run only, and remove it afterwards."""
     name = f"test_{uuid4().hex}"
-    server = create_engine(URL, isolation_level="AUTOCOMMIT")
+    server = create_engine(address(), isolation_level="AUTOCOMMIT")
     with server.connect() as connection:
         connection.execute(text(f"CREATE DATABASE {name}"))
-    url = make_url(URL).set(database=name).render_as_string(hide_password=False)
+    url = address().set(database=name)
     command.upgrade(migrations(url), "head")
     made = Database(url)
     yield made
