@@ -9,14 +9,12 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from brainseg.api.cases.service import find_case
+from brainseg.api.errors import ApiError
+from brainseg.api.scans.checks import CheckedScan
 from brainseg.database.records import CaseRecord, CaseStatus, ScanRecord, ScanType
-from brainseg.errors import ApiError
 from brainseg.file_store.places import scan_folder
-from brainseg.scan_files.intake import CleanScan
 
-PREVIEW = "preview.png"
-
-WHY_NOT = {
+WHY_SCANS_CANT_CHANGE = {
     CaseStatus.ANALYZING: "This case is already being analyzed, so its scans can't change.",
     CaseStatus.DONE: (
         "This case has already been analyzed. Create a new case to use different scans."
@@ -30,7 +28,7 @@ class NotADraftError(ApiError):
     """Scans can change only in a draft."""
 
     def __init__(self, status: CaseStatus) -> None:
-        super().__init__(HTTPStatus.CONFLICT, "not_a_draft", WHY_NOT[status])
+        super().__init__(HTTPStatus.CONFLICT, "not_a_draft", WHY_SCANS_CANT_CHANGE[status])
 
 
 def find_draft(session: Session, owner: UUID, case_id: UUID) -> CaseRecord:
@@ -58,22 +56,20 @@ def empty_slot(session: Session, case: CaseRecord, scan_type: ScanType) -> list[
     return [scan_folder(case.id, scan_id) for scan_id in removed if scan_id not in needed]
 
 
-def fill_slot(
-    session: Session, case: CaseRecord, scan_type: ScanType, scan_id: UUID, clean: CleanScan
-) -> ScanRecord:
+def fill_slot(case: CaseRecord, scan: CheckedScan, *, is_sample: bool) -> ScanRecord:
     """Put a new scan in an empty slot."""
-    scan = ScanRecord(
-        id=scan_id,
+    record = ScanRecord(
+        id=scan.id,
         case_id=case.id,
-        scan_type=scan_type,
-        fingerprint=clean.fingerprint,
-        position=clean.position,
-        is_sample=False,
+        scan_type=scan.scan_type,
+        fingerprint=scan.clean.fingerprint,
+        position=scan.clean.position,
+        is_sample=is_sample,
         added_at=datetime.now(UTC),
     )
-    session.add(scan)
+    case.scans.append(record)
     case.is_blank = False
-    return scan
+    return record
 
 
 def find_scan(session: Session, case: CaseRecord, scan_type: ScanType) -> ScanRecord | None:

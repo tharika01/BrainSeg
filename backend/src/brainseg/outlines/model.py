@@ -12,8 +12,8 @@ from monai.networks.nets.segresnet import SegResNet
 
 from brainseg.paths import DATA
 from brainseg.patients.table import PatientRow
+from brainseg.scan_files.hospital_scans import Outline, Scans, Volume
 from brainseg.scan_files.nifti import load_image, save_image
-from brainseg.scan_files.read import Outline, Scans, Volume
 
 OUTLINE_VERSION = "monai-brats-0.5.5"
 WEIGHTS = DATA / "models" / OUTLINE_VERSION / "model.pt"

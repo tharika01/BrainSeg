@@ -26,7 +26,7 @@ Everything is in `backend/src/brainseg/`:
 | `api/` | The app, who is asking, and one folder for each thing the website asks about: `cases/` and `scans/`. Analysis gets its own folder when we build it |
 | `database/` | The connection to Postgres, the tables and the migrations |
 | `file_store/` | Where scan files and pictures are kept |
-| `scan_files/` | Reading, checking and cleaning the scan files themselves |
+| `scan_files/` | Checking and cleaning the scan files people add, and reading the hospitals' files we train on |
 | `patients/`, `outlines/`, `classify/` | Labels, finding the tumor and training the type models |
 | `tools/` | Commands run by hand, such as `make backup` |
 
@@ -38,7 +38,16 @@ Inside a folder of `api/`, each file has one job:
 | `service.py` | The rules, such as "a case can't be deleted while it is being analyzed" |
 | `contract.py` | The exact shape of what the website receives |
 
-`scans/` has more files, because uploads, the sample patient and the daily cleanup each have one. `errors.py` stays outside `api/`, because the database uses it too.
+`scans/` has more files:
+
+| File | Its job |
+|---|---|
+| `checks.py` | Checks a file and keeps a clean copy. Uploads and the sample patient both start here |
+| `uploads.py` | Receives a file without holding up other requests |
+| `slot.py` | Fills, empties and shows one slot, with files and records in a safe order |
+| `problems.py` | Finds scans that can't be used together |
+| `sample.py` | Fills a blank case with the sample patient |
+| `cleanup.py` | Deletes files that nothing uses, once a day |
 
 ## Fixed values
 
@@ -189,10 +198,10 @@ The website's TypeScript types are written from the API by `make api-types`. Run
 
 Each change to the tables is a small file in `backend/src/brainseg/database/migrations/versions/`, called a migration. `make migrate` runs the ones a database hasn't had yet, and `make dev` does that for you.
 
-To add one, change the table in the code, then let Alembic draft the file and read what it wrote:
+To add one, change the table in the code, then let Alembic draft the file, with the next number, and read what it wrote:
 
 ```bash
-cd backend && uv run alembic revision --autogenerate --rev-id 0002 -m "Add the scans table"
+cd backend && uv run alembic revision --autogenerate --rev-id 0003 -m "Add the analyses table"
 ```
 
 A test fails when the tables and the migrations don't match.

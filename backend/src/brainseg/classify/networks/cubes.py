@@ -15,7 +15,7 @@ from brainseg.classify.scoring.answers import development_patients
 from brainseg.outlines.model import OUTLINE_VERSION, read_outline, standardize
 from brainseg.paths import DATA
 from brainseg.patients.table import PatientRow, read_table
-from brainseg.scan_files.read import Outline, Volume, read_scans
+from brainseg.scan_files.hospital_scans import Outline, Volume, read_scans
 
 CUBES = DATA / "derived" / "cubes" / OUTLINE_VERSION
 # Scans have 1 mm points, so this is also a number of points.

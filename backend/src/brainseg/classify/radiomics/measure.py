@@ -16,7 +16,7 @@ from brainseg.classify.scoring.answers import Numbers, development_patients
 from brainseg.outlines.model import OUTLINE_VERSION, read_outline, standardize
 from brainseg.paths import DATA
 from brainseg.patients.table import PatientRow, read_table
-from brainseg.scan_files.read import SCAN_ORDER, Outline, Volume, read_scans
+from brainseg.scan_files.hospital_scans import SCAN_ORDER, Outline, Volume, read_scans
 
 MEASUREMENTS = DATA / "derived" / "radiomics" / f"{OUTLINE_VERSION}.csv"
 TEXTURES = ("firstorder", "glcm", "glrlm", "glszm", "gldm", "ngtdm")

@@ -3,7 +3,7 @@ from sqlalchemy import select, text
 
 from brainseg.database.connection import Database
 from brainseg.database.records import CaseRecord
-from brainseg.errors import StorageUnavailableError
+from brainseg.storage_errors import StorageUnavailableError
 from tests.helpers.cases import NOBODY_LISTENS_HERE
 
 
@@ -27,4 +27,4 @@ def test_a_database_that_does_not_answer_gives_the_named_failure() -> None:
     ):
         session.scalar(select(CaseRecord))
 
-    assert refusal.value.reply.message == "We couldn't do it."
+    assert refusal.value.message == "We couldn't do it."

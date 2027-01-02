@@ -14,7 +14,7 @@ from brainseg.outlines.model import (
 )
 from brainseg.parallel import prepare_ahead
 from brainseg.patients.table import PatientRow, read_table
-from brainseg.scan_files.read import RAW, read_scans
+from brainseg.scan_files.hospital_scans import RAW, read_scans
 
 log = logging.getLogger(__name__)
 

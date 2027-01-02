@@ -2,23 +2,21 @@
 
 import asyncio
 from collections.abc import AsyncIterator
-from concurrent.futures import ThreadPoolExecutor
 from http import HTTPStatus
 from pathlib import Path
+from uuid import UUID
 
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
 
-from brainseg.errors import ApiError
-from brainseg.scan_files.intake import CleanScan, take_in
+from brainseg.api.errors import ApiError
+from brainseg.api.scans.checks import CHECKS, CheckedScan, check_and_clean
+from brainseg.database.records import ScanType
 from brainseg.scan_files.refusals import BYTES_IN_MB, MAX_FILE_MB, Refusal, RefusedScanError
 
 MAX_FILE_BYTES = MAX_FILE_MB * BYTES_IN_MB
 # In seconds. A computer that loses power or its network can't tell us that it has gone.
 LONGEST_SILENCE = 60
-# A check can need 200 MB of memory for a moment, so only a few run at once. The rest wait here,
-# in threads of their own, where they can't block the API's main loop.
-CHECKS = ThreadPoolExecutor(max_workers=3, thread_name_prefix="check-scan")
 
 
 class ScanRefusedError(ApiError):
@@ -67,10 +65,12 @@ async def receive(pieces: AsyncIterator[bytes], place: Path) -> None:
             await run_in_threadpool(file.write, piece)
 
 
-async def check(chosen: Path, clean_copy: Path) -> CleanScan:
-    """Check the file and write the clean copy, in a thread."""
+async def check(chosen: Path, case_id: UUID, scan_type: ScanType, folder: Path) -> CheckedScan:
+    """Check the file and prepare the folder to save, in a thread."""
     try:
         loop = asyncio.get_running_loop()
-        return await loop.run_in_executor(CHECKS, take_in, chosen, clean_copy)
+        return await loop.run_in_executor(
+            CHECKS, check_and_clean, chosen, case_id, scan_type, folder
+        )
     except RefusedScanError as refused:
         raise ScanRefusedError(refused) from refused

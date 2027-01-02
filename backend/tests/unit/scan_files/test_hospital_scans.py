@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from brainseg.patients.hospitals import Hospital
-from brainseg.scan_files.read import (
+from brainseg.scan_files.hospital_scans import (
     MismatchedScansError,
     read_active_tumor,
     read_hospital_outline,
