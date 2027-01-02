@@ -1,11 +1,13 @@
 import type { RequestFailure } from '../api/send.ts'
 import type { Case, ScanProblem } from '../api/types.ts'
+import { SampleOffer } from './SampleOffer.tsx'
 import { ScanRow } from './ScanRow.tsx'
 import { namesOf, SCAN_TYPES } from './scanTypes.ts'
 
 interface Props {
   shown: Case
   onChangeEnd: (failure?: RequestFailure) => Promise<void>
+  onSampleAdded: () => Promise<void>
 }
 
 const WHY_NOT_TOGETHER: Record<ScanProblem['code'], string> = {
@@ -21,14 +23,19 @@ function whyOff({ missing_scans: missing, scan_problems: [problem] }: Case) {
 }
 
 /** A case whose scans can still change. */
-export function DraftCase({ shown, onChangeEnd }: Props) {
+export function DraftCase({ shown, onChangeEnd, onSampleAdded }: Props) {
+  const isSampleReady =
+    shown.missing_scans.length === 0 && shown.scans.every(({ is_sample: isSample }) => isSample)
+
   return (
     <>
-      <p className="lead">
-        Add four scans of the same patient from the same visit, as .nii or .nii.gz files. They must
-        already be prepared: skull removed, lined up with each other, 240 × 240 × 155 points at 1
-        mm.
-      </p>
+      {!isSampleReady && (
+        <p className="lead">
+          Add four scans of the same patient from the same visit, as .nii or .nii.gz files. They
+          must already be prepared: skull removed, lined up with each other, 240 × 240 × 155 points
+          at 1 mm.
+        </p>
+      )}
       {shown.scan_problems.map(({ code, message }) => (
         <p key={`${code} ${message}`} className="problem" role="alert">
           {message}
@@ -51,6 +58,13 @@ export function DraftCase({ shown, onChangeEnd }: Props) {
         </button>
         <p id="why-off">{whyOff(shown)}</p>
       </div>
+      {shown.can_add_sample && (
+        <SampleOffer
+          path={`/api/cases/${shown.id}/sample-scans`}
+          onAdded={onSampleAdded}
+          onRefused={onChangeEnd}
+        />
+      )}
     </>
   )
 }
