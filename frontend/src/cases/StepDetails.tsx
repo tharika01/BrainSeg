@@ -88,14 +88,20 @@ const DETAILS: Partial<Record<Step, (props: { analysis: Analysis }) => ReactNode
   identify_type: IdentifyType,
 }
 
+function isMadeUp(step: Step, { made_up: madeUp }: Analysis) {
+  // Nothing in Check scans comes from a model.
+  return madeUp === 'everything'
+    ? step !== 'check_scans'
+    : madeUp === 'type' && step === 'identify_type'
+}
+
 /** What a finished step did and found. */
 export function StepDetails({ step, analysis }: { step: Step; analysis: Analysis }) {
   const Details = DETAILS[step]
   return (
     <div className="step-details">
       {Details && <Details analysis={analysis} />}
-      {/* Nothing in Check scans comes from a model. */}
-      {analysis.is_made_up && step !== 'check_scans' && <p className="quiet">Made-up values.</p>}
+      {isMadeUp(step, analysis) && <p className="quiet">Made-up values.</p>}
     </div>
   )
 }

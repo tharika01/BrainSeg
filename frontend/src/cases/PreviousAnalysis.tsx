@@ -7,6 +7,7 @@ import { ScanViewer } from '../viewer/ScanViewer.tsx'
 import { AnalysisView } from './AnalysisView.tsx'
 import { Problem } from './Problem.tsx'
 import { isHopeless } from './refusals.ts'
+import { releaseName } from './releaseName.ts'
 import './rerun.css'
 import { useFocusAfter } from './useFocusAfter.ts'
 
@@ -34,7 +35,7 @@ function PreviousNote({ release, newestAddress, focusAfter }: NoteProps) {
     <div className="side-note previous-note">
       <p>
         <strong>
-          Previous analysis{release === undefined ? '' : `, from release ${release}`}.
+          Previous analysis{release === undefined ? '' : `, from ${releaseName(release)}`}.
         </strong>
       </p>
       <a ref={link} className="button" href={newestAddress}>

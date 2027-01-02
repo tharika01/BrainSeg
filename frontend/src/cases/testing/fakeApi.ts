@@ -33,7 +33,7 @@ export const analysisWith = (
 ): Analysis => ({
   id: 'c41d7a90-2f6e-4b8e-8a53-6d0f9b1e7c22',
   release: 1,
-  is_made_up: false,
+  made_up: null,
   started_at: '2027-01-02T09:30:00Z',
   finished_at: null,
   steps: [
