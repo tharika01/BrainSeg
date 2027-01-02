@@ -30,11 +30,11 @@ Two mistakes are worse because nothing looks broken:
 | File type | One 3D NIfTI scan, `.nii` or `.nii.gz` |
 | Size | 240 × 240 × 155 points |
 | Spacing | 1 mm between points |
-| Direction | The file says which way the head is facing, and it is stored the same way round as our training scans (left, posterior, superior) |
+| Direction | The file says which way the head is facing, and it is stored the same way round as our training scans (left, posterior, superior), with no tilt |
 | Contents | Complete, with no invalid numbers, and not all one value |
 | File size | At most 50 MB, and at most 500 MB unpacked |
 
-In a sample of 120 files from our two datasets, every full scan had this size, spacing and direction. Our largest scan file is about 7 MB.
+All 6,980 scan files in our two datasets have exactly this size, spacing and direction, and none is tilted. Our largest scan file is about 7 MB.
 
 The file's contents decide its type, not its name.
 
