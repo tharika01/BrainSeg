@@ -18,8 +18,7 @@ const WAITING: Headline = {
 
 const CARRIES_ON = <p className="quiet">You can leave this page. The analysis carries on.</p>
 
-const sizeSentence = (ml: number | null) =>
-  ml === null ? '' : `It’s ${aboutSizeOf(ml)} in size. `
+const sizeSentence = (ml: number | null) => (ml === null ? '' : `It’s ${aboutSizeOf(ml)} in size. `)
 
 const RUNNING: Record<Step, (analysis: Analysis) => { heading: string; sentence: string }> = {
   check_scans: () => ({
