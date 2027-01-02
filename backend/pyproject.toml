@@ -51,6 +51,8 @@ ignore = [
     "TD002",                        # The linked issue says who owns a TODO
     "TRY003",                       # Error messages may be written where they are raised
 ]
+# Sizes are written with a real multiplication sign, as on the website.
+allowed-confusables = ["×"]
 
 [tool.ruff.lint.per-file-ignores]
 # Tests use assert and plain numbers, and their names say what they check.
