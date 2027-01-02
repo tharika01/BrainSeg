@@ -4,6 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter
 
+from brainseg.api.analyses.of_case import NO_ANALYSES
 from brainseg.api.cases.contract import Case, describe_case
 from brainseg.api.dependencies import Db, Files, report_file_failure_as
 from brainseg.api.errors import ErrorReply
@@ -22,4 +23,4 @@ def add_sample(db: Db, files: Files, owner: Owner, sample: Sample, case_id: UUID
     """Fill a blank case with the sample patient's four scans, or change nothing."""
     with report_file_failure_as(NOT_ADDED):
         case = add_to_blank_case(db, files, owner, sample, case_id)
-    return describe_case(case, None, sample_is_here=True)
+    return describe_case(case, NO_ANALYSES, sample_is_here=True)

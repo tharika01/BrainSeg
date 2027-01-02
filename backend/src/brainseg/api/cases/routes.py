@@ -7,7 +7,8 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query, Response
 
-from brainseg.api.analyses.newest import newest_analyses, newest_analysis
+from brainseg.api.analyses.newest import newest_analyses
+from brainseg.api.analyses.of_case import NO_ANALYSES, analyses_of
 from brainseg.api.cases import service
 from brainseg.api.cases.contract import (
     Case,
@@ -38,7 +39,7 @@ def create_case(db: Db, owner: Owner, sample: Sample, response: Response) -> Cas
         case, is_new = service.find_or_create_blank_case(session, owner)
         if not is_new:
             response.status_code = HTTPStatus.OK
-        return describe_case(case, None, sample_is_here=sample.is_here())
+        return describe_case(case, NO_ANALYSES, sample_is_here=sample.is_here())
 
 
 @router.get("")
@@ -63,7 +64,7 @@ def open_case(db: Db, owner: Owner, sample: Sample, case_id: UUID) -> Case:
         # A worker may save a step right now, and the status must match the steps beside it.
         service.use_one_view(session)
         case = service.find_case(session, owner, case_id)
-        return describe_case(case, newest_analysis(session, case), sample_is_here=sample.is_here())
+        return describe_case(case, analyses_of(session, case), sample_is_here=sample.is_here())
 
 
 @router.patch("/{case_id}")
@@ -71,7 +72,7 @@ def rename_case(db: Db, owner: Owner, sample: Sample, case_id: UUID, new: NewNam
     """Rename a case, at any status."""
     with db.transaction("We couldn't save the new name. Please try again.") as session:
         case = service.rename_case(session, owner, case_id, new.name)
-        return describe_case(case, newest_analysis(session, case), sample_is_here=sample.is_here())
+        return describe_case(case, analyses_of(session, case), sample_is_here=sample.is_here())
 
 
 @router.delete(

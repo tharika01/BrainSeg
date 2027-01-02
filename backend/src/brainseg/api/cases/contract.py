@@ -5,7 +5,14 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from brainseg.api.analyses.contract import Analysis, describe_analysis, step_to_name
+from brainseg.api.analyses.contract import (
+    Analysis,
+    PreviousAnalysis,
+    describe_analysis,
+    describe_previous,
+    step_to_name,
+)
+from brainseg.api.analyses.of_case import CaseAnalyses
 from brainseg.api.scans.contract import Scan, describe_scan, preview_url_of
 from brainseg.api.scans.problems import ScanProblem, find_problems
 from brainseg.database.records import (
@@ -32,6 +39,9 @@ class Case(BaseModel):
     can_add_sample: bool
     # The newest one, or null for a draft.
     analysis: Analysis | None
+    # The earlier ones that have a result, newest first.
+    previous_analyses: list[PreviousAnalysis]
+    can_rerun: bool
 
 
 class NewName(BaseModel):
@@ -78,9 +88,7 @@ def describe_row(record: CaseRecord, analysis: AnalysisRecord | None) -> CaseRow
     )
 
 
-def describe_case(
-    record: CaseRecord, analysis: AnalysisRecord | None, *, sample_is_here: bool
-) -> Case:
+def describe_case(record: CaseRecord, analyses: CaseAnalyses, *, sample_is_here: bool) -> Case:
     """Turn a saved case into what the website receives."""
     scans = _in_order(record)
     filled = {scan.scan_type for scan in scans}
@@ -93,7 +101,9 @@ def describe_case(
         missing_scans=[kind for kind in ScanType if kind not in filled],
         scan_problems=find_problems(scans),
         can_add_sample=sample_is_here and record.is_blank and record.status == CaseStatus.DRAFT,
-        analysis=describe_analysis(analysis) if analysis else None,
+        analysis=describe_analysis(analyses.newest) if analyses.newest else None,
+        previous_analyses=[describe_previous(earlier) for earlier in analyses.earlier],
+        can_rerun=analyses.can_rerun,
     )
 
 

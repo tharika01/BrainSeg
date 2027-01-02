@@ -1,4 +1,4 @@
-"""Find the analysis a case shows, which is always its newest."""
+"""Find the analysis a case shows, which is always its newest, and the earlier ones."""
 
 from collections.abc import Sequence
 from uuid import UUID
@@ -29,3 +29,18 @@ def newest_analyses(session: Session, cases: Sequence[CaseRecord]) -> dict[UUID,
         .options(selectinload(AnalysisRecord.steps))
     )
     return {analysis.case_id: analysis for analysis in session.scalars(newest_of_each)}
+
+
+def earlier_results(
+    session: Session, case: CaseRecord, newest: AnalysisRecord
+) -> Sequence[AnalysisRecord]:
+    """Return a case's earlier analyses that have a result, newest first."""
+    return session.scalars(
+        select(AnalysisRecord)
+        .where(
+            AnalysisRecord.case_id == case.id,
+            AnalysisRecord.id != newest.id,
+            AnalysisRecord.result.is_not(None),
+        )
+        .order_by(AnalysisRecord.started_at.desc())
+    ).all()

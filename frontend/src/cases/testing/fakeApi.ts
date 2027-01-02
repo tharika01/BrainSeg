@@ -22,6 +22,8 @@ export const BLANK_CASE: Case = {
   scan_problems: [],
   can_add_sample: false,
   analysis: null,
+  previous_analyses: [],
+  can_rerun: false,
 }
 
 /** An analysis as the API sends it, with its four steps in order. */
