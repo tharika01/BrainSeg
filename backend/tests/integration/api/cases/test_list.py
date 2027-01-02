@@ -1,16 +1,17 @@
 from collections.abc import Sequence
+from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from pytest_bdd import given, parsers, scenarios, then, when
-from sqlalchemy import delete, update
+from sqlalchemy import delete, event, update
 from sqlalchemy.orm import Session
 
 from brainseg.api.main import app
 from brainseg.database.connection import Database, database
-from brainseg.database.records import CaseRecord
+from brainseg.database.records import AnalysisRecord, CaseRecord, Step, StepRecord
 from tests.helpers.cases import INVALID, NOBODY_LISTENS_HERE, Story, change_case, save_cases
 
 scenarios("list.feature")
@@ -103,6 +104,75 @@ def test_a_row_holds_only_what_the_list_shows(api: TestClient, db: Database) -> 
         "current_step": None,
         "result": None,
     }
+
+
+def save_attempts(db: Database, case_id: str, *results: str) -> None:
+    """Save finished analyses of a case, each newer than the last."""
+    start = datetime(2027, 1, 1, tzinfo=UTC)
+    with db.transaction("Not used") as session:
+        session.add_all(
+            AnalysisRecord(
+                id=uuid4(),
+                case_id=UUID(case_id),
+                release=1,
+                status="done",
+                started_at=start + timedelta(hours=hour),
+                result=result,
+                steps=[StepRecord(step=step, status="done") for step in Step],
+            )
+            for hour, result in enumerate(results)
+        )
+    change_case(db, case_id, status="done")
+
+
+def test_a_finished_case_shows_the_result_of_its_newest_analysis(
+    api: TestClient, db: Database
+) -> None:
+    older, newer = save_cases(db, 2)
+    save_attempts(db, older, "uncertain", "astrocytoma")
+    save_attempts(db, newer, "glioblastoma")
+
+    rows = api.get("/api/cases").json()["cases"]
+
+    assert [(row["id"], row["result"]) for row in rows] == [
+        (newer, "glioblastoma"),
+        (older, "astrocytoma"),
+    ]
+
+
+@pytest.mark.parametrize("status", ["running", "failed", "cancelled"])
+def test_a_row_names_the_step_that_is_running_or_did_not_finish(
+    api: TestClient, db: Database, status: str
+) -> None:
+    (case_id,) = save_cases(db, 1)
+    save_attempts(db, case_id, "uncertain")
+    with db.transaction("Not used") as session:
+        later = StepRecord.step.in_(["find_tumor", "explain"])
+        session.execute(update(StepRecord).where(later).values(status=status))
+
+    (row,) = api.get("/api/cases").json()["cases"]
+
+    assert row["current_step"] == "find_tumor"
+
+
+def test_more_analyses_do_not_mean_more_questions_to_postgres(
+    api: TestClient, db: Database
+) -> None:
+    asked: list[str] = []
+    event.listen(db.engine, "before_cursor_execute", lambda *given: asked.append(given[2]))
+
+    def questions_for_a_page() -> int:
+        asked.clear()
+        assert api.get("/api/cases").status_code == 200
+        return len(asked)
+
+    (first,) = save_cases(db, 1)
+    save_attempts(db, first, "uncertain")
+    for_one = questions_for_a_page()
+    for case_id in save_cases(db, 9):
+        save_attempts(db, case_id, *["uncertain"] * 5)
+
+    assert questions_for_a_page() == for_one
 
 
 @pytest.mark.parametrize("page", ["0", "-1", "two", "1.5", ""])

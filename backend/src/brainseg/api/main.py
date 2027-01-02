@@ -7,6 +7,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from pydantic import BaseModel
 
+from brainseg.api.analyses.routes import router as analyses
 from brainseg.api.cases.routes import router as cases
 from brainseg.api.errors import use_our_errors
 from brainseg.api.scans.cleanup import clean_up_daily
@@ -27,6 +28,7 @@ use_our_errors(app)
 app.include_router(cases)
 app.include_router(scans)
 app.include_router(sample)
+app.include_router(analyses)
 
 
 class Health(BaseModel):

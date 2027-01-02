@@ -7,6 +7,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Query, Response
 
+from brainseg.api.analyses.newest import newest_analyses, newest_analysis
 from brainseg.api.cases import service
 from brainseg.api.cases.contract import (
     Case,
@@ -37,7 +38,7 @@ def create_case(db: Db, owner: Owner, sample: Sample, response: Response) -> Cas
         case, is_new = service.find_or_create_blank_case(session, owner)
         if not is_new:
             response.status_code = HTTPStatus.OK
-        return describe_case(case, sample_is_here=sample.is_here())
+        return describe_case(case, None, sample_is_here=sample.is_here())
 
 
 @router.get("")
@@ -45,8 +46,9 @@ def list_cases(db: Db, owner: Owner, page: Annotated[int, Query(ge=1)] = 1) -> P
     """List one page of the owner's cases. A page past the end has no cases and the real totals."""
     with db.transaction("We couldn't load your cases. Please try again.") as session:
         cases, total = service.list_cases(session, owner, page)
+        analyses = newest_analyses(session, cases)
         return PageOfCases(
-            cases=[describe_row(case) for case in cases],
+            cases=[describe_row(case, analyses.get(case.id)) for case in cases],
             page=page,
             page_size=service.PAGE_SIZE,
             total_cases=total,
@@ -59,7 +61,7 @@ def open_case(db: Db, owner: Owner, sample: Sample, case_id: UUID) -> Case:
     """Open a case, at any status."""
     with db.transaction("We couldn't open this case. Please try again.") as session:
         case = service.find_case(session, owner, case_id)
-        return describe_case(case, sample_is_here=sample.is_here())
+        return describe_case(case, newest_analysis(session, case), sample_is_here=sample.is_here())
 
 
 @router.patch("/{case_id}")
@@ -67,7 +69,7 @@ def rename_case(db: Db, owner: Owner, sample: Sample, case_id: UUID, new: NewNam
     """Rename a case, at any status."""
     with db.transaction("We couldn't save the new name. Please try again.") as session:
         case = service.rename_case(session, owner, case_id, new.name)
-        return describe_case(case, sample_is_here=sample.is_here())
+        return describe_case(case, newest_analysis(session, case), sample_is_here=sample.is_here())
 
 
 @router.delete(
