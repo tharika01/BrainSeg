@@ -1,4 +1,4 @@
-.PHONY: setup database migrate stand-in-release api-types dev api web outline-worker type-worker check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
+.PHONY: setup database migrate trial-release stand-in-release api-types dev api web outline-worker type-worker check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -22,8 +22,11 @@ database: .env ## Start Postgres, in Docker. It keeps its records when stopped
 migrate: database ## Bring the database's tables up to date
 	cd backend && uv run python -m brainseg.database.migrate
 
-stand-in-release: migrate ## Use made-up models: export BRAINSEG_STAND_IN=1 first, for make dev too
-	cd backend && uv run python -m brainseg.releases.stand_in
+trial-release: migrate ## Use the real outline model, with a made-up type: export BRAINSEG_STAND_IN=1 first
+	cd backend && uv run python -m brainseg.releases.stand_in trial
+
+stand-in-release: migrate ## Use only made-up models: export BRAINSEG_STAND_IN=1 first, for make dev too
+	cd backend && uv run python -m brainseg.releases.stand_in stand-in
 
 dev: migrate ## Run the API, the website and both workers together
 	$(MAKE) -j4 api web outline-worker type-worker

@@ -96,7 +96,7 @@ def has_started(story: Story, release: int) -> None:
     assert case["analysis"] == {
         "id": case["analysis"]["id"],
         "release": release,
-        "is_made_up": False,
+        "made_up": None,
         "started_at": case["analysis"]["started_at"],
         "finished_at": None,
         "steps": case["analysis"]["steps"],
@@ -300,10 +300,15 @@ def test_renaming_a_case_keeps_its_progress_on_the_page(
     assert renamed == {**started, "name": "Visit one"}
 
 
+@pytest.mark.parametrize("expected", [(0, "everything"), (-1, "type")])
 def test_made_up_models_work_only_when_this_computer_allows_them(
-    api: TestClient, db: Database, ready: str, monkeypatch: pytest.MonkeyPatch
+    api: TestClient,
+    db: Database,
+    ready: str,
+    monkeypatch: pytest.MonkeyPatch,
+    expected: tuple[int, str],
 ) -> None:
-    use_release(db, 0)
+    use_release(db, expected[0])
     monkeypatch.delenv("BRAINSEG_STAND_IN", raising=False)
     assert start(api, ready) == (503, "analysis_not_available")
 
@@ -311,10 +316,8 @@ def test_made_up_models_work_only_when_this_computer_allows_them(
     started = api.post(f"/api/cases/{ready}/analyze")
 
     assert started.status_code == 202
-    assert (started.json()["analysis"]["release"], started.json()["analysis"]["is_made_up"]) == (
-        0,
-        True,
-    )
+    analysis = started.json()["analysis"]
+    assert (analysis["release"], analysis["made_up"]) == expected
 
 
 def test_a_step_ending_while_the_case_is_read_never_mixes_two_moments(

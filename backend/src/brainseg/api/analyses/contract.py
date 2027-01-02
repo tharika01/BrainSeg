@@ -14,7 +14,7 @@ from brainseg.database.records import (
     StepStatus,
     UncertainReason,
 )
-from brainseg.releases.in_use import STAND_IN
+from brainseg.releases.in_use import MadeUp, made_up_in
 
 WORTH_NAMING = {StepStatus.RUNNING, StepStatus.FAILED, StepStatus.CANCELLED}
 
@@ -40,7 +40,7 @@ class Analysis(BaseModel):
 
     id: UUID
     release: int
-    is_made_up: bool
+    made_up: MadeUp | None
     started_at: datetime
     finished_at: datetime | None
     steps: list[StepProgress]
@@ -75,7 +75,7 @@ def describe_analysis(record: AnalysisRecord, *, service_responding: bool) -> An
     return Analysis(
         id=record.id,
         release=record.release,
-        is_made_up=record.release == STAND_IN,
+        made_up=made_up_in(record.release),
         started_at=record.started_at,
         finished_at=record.finished_at,
         steps=[
