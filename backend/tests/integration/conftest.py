@@ -33,9 +33,9 @@ def empty_database() -> Iterator[Database]:
 
 @pytest.fixture
 def db(empty_database: Database) -> Database:
-    """Return a real Postgres database with no cases in it."""
+    """Return a real Postgres database with no cases in it, and no models in use."""
     with empty_database.transaction("The test database can't be used") as session:
-        session.execute(text("TRUNCATE cases CASCADE"))
+        session.execute(text("TRUNCATE cases, release_in_use CASCADE"))
     return empty_database
 
 
