@@ -1,6 +1,6 @@
 # Analyze a case: start, watch, cancel, rerun and change scans
 
-> **Partly built.** Start works, the page watches, and the scan shows in 3D with its outline. The outline worker finds the tumor, the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. An analysis can be rerun, and a previous one opened. Change scans makes a failed or cancelled case a draft again. The page also says when no worker is there. Only the made-up models can do this so far. The requests in this design:
+> **Partly built.** Start works, the page watches, and the scan shows in 3D with its outline. The outline worker finds the tumor, the type worker ends the case with a type or "Uncertain" and its reason, and Cancel stops an analysis. An analysis can be rerun, and a previous one opened. Change scans makes a failed or cancelled case a draft again. The page also says when no worker is there. So far the outline can come from the real model, and the tumor type is always made up. The requests in this design:
 
 | Operation | Request |
 |---|---|
@@ -313,7 +313,7 @@ What is filled in at each point:
 - **A finished case opens its steps in place**, several at once. Each says what the step did. Identify type shows how sure each model is, except when the tumor is too small, because those answers can't be trusted.
 - **A confidence is never shown as 100% or 0%.** It says "over 99%" or "under 1%", because no model is certain.
 - **A failed case doesn't send technical details.** The page names the step and offers Rerun analysis and Change scans. The details go in the server's log, with no patient data.
-- **A failure at Check scans has its own words.** The saved files themselves may be damaged, so the page doesn't say they are safe. It says to choose Change scans and add all four again, or to create a new case when the scans can't change.
+- **A failure at Check scans has its own words.** The saved files themselves may be damaged, so the page doesn't say they are safe. It says to choose Change scans and add all four again, or to create a new case when the scans can't change. Identify type reads the scans again, so its failure doesn't say they are safe either.
 - **An outline under 1 ml is shown as "less than 1 ml".** Rounding it to "0 ml" would say there was nothing.
 
 ### User flow: watch progress

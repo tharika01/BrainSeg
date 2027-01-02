@@ -1,6 +1,6 @@
 # How we test Cases
 
-Three kinds of check, because each finds mistakes the others miss. **Cases, scans, starting an analysis, finding the tumor, seeing it in 3D and rerunning are tested this way.** The rest of the analysis has its design model, and its code comes next.
+Three kinds of check, because each finds mistakes the others miss. **Cases, scans and every part of the analysis are tested this way.**
 
 | Check | The question it answers | Tool |
 |---|---|---|
