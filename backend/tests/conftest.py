@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from pathlib import Path
 from uuid import uuid4
 
 import pytest
@@ -7,6 +8,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
 from brainseg.database import Database, address, database, migrations
+from brainseg.file_store import FileStore, file_store
 from brainseg.main import app
 
 
@@ -36,8 +38,15 @@ def db(empty_database: Database) -> Database:
 
 
 @pytest.fixture
-def api(db: Database) -> Iterator[TestClient]:
-    """Return the real API, using the test database."""
+def files(tmp_path: Path) -> FileStore:
+    """Return an empty file store that lasts for one test."""
+    return FileStore(tmp_path / "files")
+
+
+@pytest.fixture
+def api(db: Database, files: FileStore) -> Iterator[TestClient]:
+    """Return the real API, using the test database and file store."""
     app.dependency_overrides[database] = lambda: db
+    app.dependency_overrides[file_store] = lambda: files
     yield TestClient(app, raise_server_exceptions=False)
     app.dependency_overrides.clear()

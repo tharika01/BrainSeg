@@ -12,7 +12,17 @@ from brainseg.scans.header import Affine
 from brainseg.scans.intake import CleanScan, take_in
 from brainseg.scans.nifti import load_image
 from brainseg.scans.refusals import RefusedScanError
-from tests.scans.made_up import AFFINE, FULL_SIZE, ball, packed, scan_bytes, set_fields
+from tests.scans.made_up import (
+    AFFINE,
+    FULL_SIZE,
+    SPOILED,
+    TEXT_FIELDS,
+    ball,
+    packed,
+    scan_bytes,
+    scan_naming,
+    set_fields,
+)
 
 REASONS = {
     "not_a_scan": "We can't read this file as a scan. Choose a .nii or .nii.gz file.",
@@ -74,21 +84,16 @@ def test_stored_numbers_and_scale_are_copied_exactly(tmp_path: Path, dtype: str)
 
 
 def test_a_name_hidden_anywhere_in_the_file_is_left_out(tmp_path: Path) -> None:
-    image = nib.Nifti1Image(ball(), AFFINE)
-    text_fields = ("descrip", "aux_file", "intent_name", "db_name", "data_type")
-    for field in text_fields:
-        image.header[field] = SECRET[: image.header[field].dtype.itemsize]
-    image.header.extensions.append(nib.nifti1.Nifti1Extension("comment", SECRET.encode()))
-    chosen = bytearray(packed(image.to_bytes() + SECRET.encode(), name=f"{SECRET}.nii"))
+    chosen = scan_naming(SECRET)
     assert SECRET.encode() in chosen
 
-    scan, clean = check(tmp_path, bytes(chosen))
+    scan, clean = check(tmp_path, chosen)
 
     unpacked = gzip.decompress(clean.read_bytes())
     kept = (clean.read_bytes(), unpacked, scan.preview)
     assert not any(b"Jane" in part for part in kept)
     copy = load_image(clean)
-    assert [bytes(copy.header[field]).strip(b"\0") for field in text_fields] == [b""] * 5
+    assert [bytes(copy.header[field]).strip(b"\0") for field in TEXT_FIELDS] == [b""] * 5
     assert len(copy.header.extensions) == 0
     assert np.array_equal(np.asarray(copy.dataobj), ball())
 
@@ -115,70 +120,6 @@ def test_the_preview_shows_the_middle_slice_the_right_way_round(tmp_path: Path) 
     assert picture[0, 0] == 0
     # The patient's left is brighter in the made-up scan, and belongs on the right of the picture.
     assert picture[120, 180] > picture[120, 60] > 0
-
-
-def with_size(*size: int) -> bytes:
-    return scan_bytes(np.ones(size, dtype=np.uint8))
-
-
-def turned(degrees: float) -> bytes:
-    angle = np.radians(degrees)
-    turn = np.eye(4)
-    turn[:2, :2] = [[np.cos(angle), -np.sin(angle)], [np.sin(angle), np.cos(angle)]]
-    return scan_bytes(affine=turn @ AFFINE)
-
-
-SPOILED: dict[str, dict[str, Callable[[], bytes]]] = {
-    "not_a_scan": {
-        "an empty file": lambda: b"",
-        "some text": lambda: b"just some text",
-        "a picture": lambda: b"\x89PNG" + bytes(1000),
-        "compressed text": lambda: packed(b"a compressed text file" * 50),
-        "a header whose image is in another file": lambda: set_fields(magic=b"ni1"),
-        "a color image": lambda: set_fields(datatype=128),
-        "complex numbers": lambda: set_fields(datatype=32),
-        "an unknown kind of number": lambda: set_fields(datatype=999),
-        "an impossible number of dimensions": lambda: set_fields(dim=[9] * 8),
-    },
-    "damaged": {
-        "one byte short": lambda: scan_bytes()[:-1],
-        "cut off at the end": lambda: packed(scan_bytes())[:-9],
-        "cut off near the start": lambda: packed(scan_bytes())[:200],
-        "compressed nonsense": lambda: b"\x1f\x8b" + b"?" * 500,
-        "a failed checksum": lambda: packed(scan_bytes())[:-8] + bytes(8),
-        "no width": lambda: set_fields(dim=[3, 240, 0, 155, 1, 1, 1, 1]),
-        "an image that starts too early": lambda: set_fields(vox_offset=0),
-        "an image that starts nowhere": lambda: set_fields(vox_offset=float("nan")),
-        "a broken scale": lambda: set_fields(scl_slope=1, scl_inter=float("inf")),
-        "values too large to use": lambda: set_fields(scl_slope=1e38),
-        "a missing value": lambda: scan_with(np.nan),
-        "an endless value": lambda: scan_with(np.inf),
-    },
-    "not_3d": {
-        "one flat picture": lambda: with_size(240, 240),
-        "a series of scans": lambda: with_size(64, 64, 20, 2),
-    },
-    "no_position": {
-        "no position": lambda: set_fields(sform_code=0, qform_code=0),
-        "a position that isn't a number": lambda: set_fields(srow_x=[float("nan")] * 4),
-        "a flattened position": lambda: set_fields(srow_x=[0, 0, 0, 0]),
-        "an impossible rotation": lambda: set_fields(sform_code=0, qform_code=1, quatern_b=5),
-    },
-    "wrong_direction": {
-        "another direction": lambda: scan_bytes(affine=np.eye(4)),
-        "a slight tilt": lambda: turned(2),
-    },
-    "blank": {
-        "all zeros": lambda: scan_bytes(np.zeros(FULL_SIZE, np.uint8)),
-        "all one value": lambda: scan_bytes(np.full(FULL_SIZE, 7, np.uint8)),
-    },
-}
-
-
-def scan_with(bad: float) -> bytes:
-    values = ball().astype(np.float32)
-    values[3, 4, 5] = bad
-    return scan_bytes(values)
 
 
 @pytest.mark.parametrize(
