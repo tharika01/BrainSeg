@@ -99,10 +99,19 @@ test('someone who comes back finds the upload still running, and then the scan',
   api.mockImplementation(() => reply(200, caseWith('t1')))
   await act(async () => upload.answer(200, scanOf('t1')))
   expect(rowOf('T1').getByText('case-7f3a9c_t1.nii.gz')).toBeTruthy()
+})
 
-  // It has been seen, so it isn't shown again next time.
+test('a refusal someone has seen is not shown again when they come back', async () => {
+  const { uploads } = await renderCasePage()
+  const upload = await choose('T1', uploads)
+  await act(async () => upload.answer(422, { code: 'blank', message: 'This scan is blank.' }))
+  expect(rowOf('T1').getByText('This scan is blank.')).toBeTruthy()
+
   await comeBack()
-  expect(rowOf('T1').queryByRole('progressbar')).toBeNull()
+  // Time for a remembered refusal to arrive, if there were one.
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)))
+  expect(rowOf('T1').getByText('Not added yet')).toBeTruthy()
+  expect(rowOf('T1').queryByText('This scan is blank.')).toBeNull()
 })
 
 test('an upload left running can still be stopped', async () => {
