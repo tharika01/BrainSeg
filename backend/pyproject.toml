@@ -100,7 +100,7 @@ pyradiomics = { git = "https://github.com/AIM-Harvard/pyradiomics", rev = "8ed57
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
+    "httpx2>=2.18.4",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
     "pytest-bdd>=9.0.1",

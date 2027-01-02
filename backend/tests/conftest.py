@@ -3,9 +3,11 @@ from uuid import uuid4
 
 import pytest
 from alembic import command
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
 
-from brainseg.database import Database, address, migrations
+from brainseg.database import Database, address, database, migrations
+from brainseg.main import app
 
 
 @pytest.fixture(scope="session")
@@ -31,3 +33,11 @@ def db(empty_database: Database) -> Database:
     with empty_database.transaction("The test database can't be used") as session:
         session.execute(text("TRUNCATE cases CASCADE"))
     return empty_database
+
+
+@pytest.fixture
+def api(db: Database) -> Iterator[TestClient]:
+    """Return the real API, using the test database."""
+    app.dependency_overrides[database] = lambda: db
+    yield TestClient(app, raise_server_exceptions=False)
+    app.dependency_overrides.clear()

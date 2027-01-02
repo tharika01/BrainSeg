@@ -1,0 +1,40 @@
+// Written by `make api-types` from the API. Don't change it by hand.
+
+export interface Case {
+  id: string
+  name: string
+  status: CaseStatus
+  created_at: string
+  scans: Array<Scan>
+  missing_scans: Array<ScanType>
+  scan_problems: Array<ScanProblem>
+  can_add_sample: boolean
+}
+
+export type CaseStatus = 'draft' | 'analyzing' | 'done' | 'failed' | 'cancelled'
+
+export interface ErrorReply {
+  code: string
+  message: string
+}
+
+export interface Health {
+  status: string
+}
+
+export interface Scan {
+  id: string
+  scan_type: ScanType
+  file_name: string
+  is_sample: boolean
+  added_at: string
+  preview_url: string
+}
+
+export interface ScanProblem {
+  code: 'same_scan_twice' | 'scans_do_not_line_up'
+  scan_types: Array<ScanType>
+  message: string
+}
+
+export type ScanType = 't1' | 't1_contrast' | 't2' | 'flair'

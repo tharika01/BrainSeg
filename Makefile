@@ -1,4 +1,4 @@
-.PHONY: setup database migrate dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
+.PHONY: setup database migrate api-types dev api web check check-backend check-frontend format labels verify-data outlines verify-outlines radiomics train-radiomics verify-radiomics verify-runs review-mistakes cubes train-networks hospital-check verify-networks mlflow backup check-design
 
 # Finds our code even when macOS hides .venv files (see AGENTS.md, Gotchas).
 export PYTHONPATH := src
@@ -30,6 +30,9 @@ api:
 
 web:
 	cd frontend && pnpm dev
+
+api-types: ## Write the website's types from the API. Run it after changing what the API sends
+	cd backend && uv run python -m brainseg.website_types
 
 format: ## Fix formatting and every lint problem that can be fixed automatically
 	cd backend && uv run ruff check --fix $(PYTHON) && uv run ruff format $(PYTHON)
