@@ -23,11 +23,12 @@ Everything is in `backend/src/brainseg/`:
 
 | Folder | What it holds |
 |---|---|
-| `api/` | The app, who is asking, and one folder for each thing the website asks about: `cases/` and `scans/`. Analysis gets its own folder when we build it |
+| `api/` | The app, who is asking, and one folder for each thing the website asks about: `cases/`, `scans/` and `analyses/` |
 | `database/` | The connection to Postgres, the tables and the migrations |
 | `file_store/` | Where scan files and pictures are kept |
 | `scan_files/` | Checking and cleaning the scan files people add, and reading the hospitals' files we train on |
 | `patients/`, `outlines/`, `classify/` | Labels, finding the tumor and training the type models |
+| `releases/` | Which numbered set of models is in use, and the made-up set for trying the app |
 | `tools/` | Commands run by hand, such as `make backup` |
 
 Inside a folder of `api/`, each file has one job:
@@ -49,6 +50,8 @@ Inside a folder of `api/`, each file has one job:
 | `sample.py` | Fills a blank case with the sample patient |
 | `cleanup.py` | Deletes files that nothing uses, once a day |
 
+`analyses/` has one more: `newest.py` finds the analysis each case shows, with the same two questions to Postgres for one case or a whole page of them.
+
 ## Fixed values
 
 The database, API and website share these lists. Any other value is rejected.
@@ -59,6 +62,8 @@ The database, API and website share these lists. Any other value is rejected.
 | Scan type | `t1`, `t1_contrast`, `t2`, `flair` |
 | Step | `check_scans`, `find_tumor`, `identify_type`, `explain` |
 | Step status | `waiting`, `running`, `done`, `failed`, `skipped`, `cancelled` |
+| Analysis status | The same as a case, without `draft` |
+| Queue | `outline`, `type` |
 | Result | `glioblastoma`, `astrocytoma`, `oligodendroglioma`, `uncertain`, `no_tumor_detected` |
 
 ## Errors
@@ -117,7 +122,16 @@ flowchart LR
 - **An analysis** lists the four scans it used, their fingerprints, and the release chosen when it started. A rerun adds an analysis and keeps the earlier ones.
 - **The release in use** is one number in Postgres. Only the owner changes it.
 
-The columns are agreed operation by operation. [ADR 0008](../../adr/0008-analyze-a-case.md) covers an analysis, its steps, its jobs and the workers that do them.
+| Table | One row for each |
+|---|---|
+| `cases`, `scans` | Case, and scan in a slot |
+| `analyses` | Start or rerun |
+| `analysis_steps` | Step of an analysis |
+| `analysis_scans` | Scan an analysis used. It stays after the scan itself is deleted |
+| `jobs` | Analysis that waits for a worker or has one |
+| `release_in_use` | Never more than one row |
+
+Deleting a case deletes all its rows. [ADR 0008](../../adr/0008-analyze-a-case.md) covers an analysis, its steps, its jobs and the workers that do them.
 
 ## The file store
 
@@ -146,7 +160,7 @@ sequenceDiagram
     A-->>W: "analyzing"
 ```
 
-**2. The workers do the slow part**, one after the other.
+**2. The workers do the slow part**, one after the other. They are designed and not built yet.
 
 ```mermaid
 sequenceDiagram
@@ -202,7 +216,7 @@ Each change to the tables is a small file in `backend/src/brainseg/database/migr
 To add one, change the table in the code, then let Alembic draft the file, with the next number, and read what it wrote:
 
 ```bash
-cd backend && uv run alembic revision --autogenerate --rev-id 0003 -m "Add the analyses table"
+cd backend && uv run alembic revision --autogenerate --rev-id 0004 -m "Add the worker reports table"
 ```
 
 A test fails when the tables and the migrations don't match.

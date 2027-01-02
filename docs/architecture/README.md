@@ -9,7 +9,7 @@ How BrainSeg fits together.
 
 [How we test Cases](testing.md) covers both.
 
-The Overview page, the cases and their scans are built, and the models are trained. **The analysis isn't built yet**, so the website can't run the models.
+The Overview page, the cases and their scans are built, and the models are trained. **The analysis is being built.** It can be started and watched, but no worker runs the models yet.
 
 ## The whole system
 

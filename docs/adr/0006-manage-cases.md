@@ -309,7 +309,7 @@ sequenceDiagram
 
 ```mermaid
 flowchart LR
-    A[Analyzing: Delete is off] -->|Cancel analysis| C[Cancelled: Delete is on]
+    A[Analyzing: no Delete button] -->|Cancel analysis| C[Cancelled: Delete is back]
     C -->|Delete case| G[Gone]
 ```
 
@@ -340,7 +340,7 @@ sequenceDiagram
 | Beside the name field | "Please don't use a patient's real name. 80 characters or fewer." |
 | Confirm deleting | "This erases the case, its scans and its results. It can't be undone." |
 | `case_is_analyzing` | "This case is being analyzed. Cancel the analysis first, then delete it." |
-| Under the title while analyzing | "To delete this case, cancel the analysis first." |
+| On the list's Delete button while analyzing | "To delete this case, cancel the analysis first." |
 | No cases yet | "Start one, then add four MRI scans from the same visit." |
 
 A failed action leaves the page as it was, and the button works again.
@@ -401,7 +401,7 @@ Website tests:
 - Each failure shows its message, and Try again works.
 - The list shows a row per case, "No cases yet" when empty, and page numbers only when there is more than one page.
 - Back, refresh and a shared link keep the page number, and a page past the end goes to the last one.
-- While a case is analyzing, Delete is off and the page says why.
+- While a case is analyzing, its page offers neither Rename nor Delete. On the list, Delete is off and says why.
 - Rename keeps what was typed when the name is refused.
 - Delete asks first, Keep it changes nothing, and a case that is already gone returns to the list.
 
