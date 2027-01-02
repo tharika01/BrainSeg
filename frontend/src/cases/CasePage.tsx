@@ -19,7 +19,7 @@ export function CasePage({ caseId }: { caseId: string }) {
       {!shown && !problem && <output>Opening the case…</output>}
       {shown && (
         <>
-          <CaseHeading shown={shown} onChange={replace} />
+          <CaseHeading shown={shown} onRenamed={replace} onRefused={endChange} />
           {shown.status === 'draft' && <DraftCase shown={shown} onChangeEnd={endChange} />}
         </>
       )}

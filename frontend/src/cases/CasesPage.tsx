@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { RequestFailure, send } from '../api/send.ts'
 import type { Case, CaseList as Listed } from '../api/types.ts'
 import { useReply } from '../api/useReply.ts'
-import { addressOfPage, openCase } from '../route.ts'
+import { addressOfPage, openCase, rememberListPage } from '../route.ts'
 import { useTitle } from '../useTitle.ts'
 import { CaseList } from './CaseList.tsx'
 import './cases.css'
@@ -41,8 +41,10 @@ function useCases(listPage: string) {
     if (isPastTheEnd) {
       // Replacing keeps Back working: it would only lead to the missing page again.
       window.location.replace(addressOfPage(pages))
+    } else {
+      rememberListPage(page)
     }
-  }, [isPastTheEnd, pages])
+  }, [isPastTheEnd, page, pages])
   return { ...cases, reply: isPastTheEnd ? undefined : cases.reply }
 }
 
