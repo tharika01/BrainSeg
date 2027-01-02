@@ -62,5 +62,6 @@ Feature: Find the tumor
 
   Scenario: Delete a case that has an outline
     When the outline worker does its next job
-    And the analysis is stopped and I delete the case
+    And I cancel the analysis
+    And I delete the case
     Then nothing about it is left
