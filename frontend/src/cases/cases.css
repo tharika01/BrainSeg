@@ -45,6 +45,10 @@
   font-weight: 500;
 }
 
+.status.failed {
+  color: var(--danger);
+}
+
 .problem {
   display: flex;
   flex-wrap: wrap;

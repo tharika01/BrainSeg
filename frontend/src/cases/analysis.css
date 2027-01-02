@@ -23,6 +23,11 @@
   color: var(--mute);
 }
 
+.steps-title {
+  margin: 0 0 14px;
+  font-size: 17px;
+}
+
 .steps {
   margin: 0;
   padding: 0;
