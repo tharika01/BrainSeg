@@ -28,7 +28,8 @@ Everything is in `backend/src/brainseg/`:
 | `file_store/` | Where scan files and pictures are kept |
 | `scan_files/` | Checking and cleaning the scan files people add, and reading the hospitals' files we train on |
 | `patients/`, `outlines/`, `classify/` | Labels, finding the tumor and training the type models |
-| `releases/` | Which numbered set of models is in use, and the made-up set for trying the app |
+| `releases/` | Which numbered set of models is in use, loading its models, and the made-up set for trying the app |
+| `workers/` | The programs that run the models, and the queues they take jobs from |
 | `tools/` | Commands run by hand, such as `make backup` |
 
 Inside a folder of `api/`, each file has one job:
@@ -51,6 +52,17 @@ Inside a folder of `api/`, each file has one job:
 | `cleanup.py` | Deletes files that nothing uses, once a day |
 
 `analyses/` has one more: `newest.py` finds the analysis each case shows, with the same two questions to Postgres for one case or a whole page of them.
+
+`workers/` has one file for each worker, and the parts they share:
+
+| File | Its job |
+|---|---|
+| `outline_worker.py` | Checks the scans, finds the tumor and saves the outline |
+| `saved_scans.py` | Reads an analysis's four scans and makes sure nothing happened to them |
+| `loop.py` | Takes one job after another, and renews its loan while a model runs |
+| `queue.py` | The queue and its loans: borrow, renew, give back, and save only while the loan lasts |
+| `running.py` | Changes an analysis that is running. It is the only place that ends one |
+| `stopping.py` | Starts a worker as a program, and stops it cleanly |
 
 ## Fixed values
 
@@ -140,11 +152,12 @@ Today the file store is one folder, `data/files/`. Only `file_store/store.py` kn
 | Inside it | What it holds |
 |---|---|
 | `saved/cases/<case ID>/<scan ID>/` | One scan's clean copy and its preview |
-| `unfinished/` | Uploads still arriving or being checked. Each is deleted when its request ends |
+| `saved/cases/<case ID>/<outline ID>/` | One analysis's outline |
+| `unfinished/` | Uploads still arriving or being checked, and outlines being written. Each is deleted when that work ends |
 
-Files move from `unfinished/` to `saved/` in one step, so `saved/` never holds half a scan.
+Files move from `unfinished/` to `saved/` in one step, so `saved/` never holds half a file.
 
-**The daily cleanup** runs when the API starts and then once a day. It deletes folders that nothing has changed for a day, when no scan uses them. They come from a crash, or from a file that couldn't be deleted at the time. Every deletion, here or in a request, first asks `still_needed` in `api/scans/service.py` which files must stay.
+**The daily cleanup** runs when the API starts and then once a day. It deletes folders that nothing has changed for a day, when no scan or analysis uses them. They come from a crash, or from a file that couldn't be deleted at the time. Every deletion, here or in a request, first asks `still_needed` in `api/scans/service.py` which files must stay.
 
 ## Queues and workers
 
@@ -160,7 +173,7 @@ sequenceDiagram
     A-->>W: "analyzing"
 ```
 
-**2. The workers do the slow part**, one after the other. They are designed and not built yet.
+**2. The workers do the slow part**, one after the other. The outline worker is built, and the type worker comes next.
 
 ```mermaid
 sequenceDiagram

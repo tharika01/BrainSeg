@@ -9,7 +9,7 @@ How BrainSeg fits together.
 
 [How we test Cases](testing.md) covers both.
 
-The Overview page, the cases and their scans are built, and the models are trained. **The analysis is being built.** It can be started and watched, but no worker runs the models yet.
+The Overview page, the cases and their scans are built, and the models are trained. **The analysis is being built.** It can be started and watched, and the outline worker finds the tumor. Identifying the type comes next. No real models are in use yet, only made-up ones for trying the app.
 
 ## The whole system
 
