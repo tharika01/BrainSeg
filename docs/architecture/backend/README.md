@@ -86,6 +86,17 @@ flowchart LR
 
 The columns are agreed operation by operation.
 
+## The file store
+
+Today the file store is one folder, `data/files/`. Only `file_store.py` knows that, so a cloud store can take its place later.
+
+| Inside it | What it holds |
+|---|---|
+| `saved/cases/<case ID>/<scan ID>/` | One scan's clean copy and its preview |
+| `unfinished/` | Uploads still arriving or being checked. Each is deleted when its request ends |
+
+Files move from `unfinished/` to `saved/` in one step, so `saved/` never holds half a scan.
+
 ## Queues and workers
 
 **1. Starting is quick.** The person gets an answer before any model runs.
