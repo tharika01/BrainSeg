@@ -42,6 +42,7 @@ export interface CaseRow {
   preview_url: string | null
   current_step: Step | null
   result: Result | null
+  made_up: MadeUp | null
 }
 
 export type CaseStatus = 'draft' | 'analyzing' | 'done' | 'failed' | 'cancelled'

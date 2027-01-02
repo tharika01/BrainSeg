@@ -62,6 +62,7 @@ export const ROW: CaseRow = {
   preview_url: null,
   current_step: null,
   result: null,
+  made_up: null,
 }
 
 export function listOf(cases: CaseRow[], changes: Partial<PageOfCases> = {}): PageOfCases {

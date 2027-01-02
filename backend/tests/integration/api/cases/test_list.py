@@ -103,10 +103,11 @@ def test_a_row_holds_only_what_the_list_shows(api: TestClient, db: Database) -> 
         "preview_url": None,
         "current_step": None,
         "result": None,
+        "made_up": None,
     }
 
 
-def save_attempts(db: Database, case_id: str, *results: str) -> None:
+def save_attempts(db: Database, case_id: str, *results: str, release: int = 1) -> None:
     """Save finished analyses of a case, each newer than the last."""
     start = datetime(2027, 1, 1, tzinfo=UTC)
     with db.transaction("Not used") as session:
@@ -114,7 +115,7 @@ def save_attempts(db: Database, case_id: str, *results: str) -> None:
             AnalysisRecord(
                 id=uuid4(),
                 case_id=UUID(case_id),
-                release=1,
+                release=release,
                 status="done",
                 started_at=start + timedelta(hours=hour),
                 result=result,
@@ -138,6 +139,18 @@ def test_a_finished_case_shows_the_result_of_its_newest_analysis(
         (newer, "glioblastoma"),
         (older, "astrocytoma"),
     ]
+
+
+@pytest.mark.parametrize(("release", "made_up"), [(1, None), (0, "everything"), (-1, "type")])
+def test_a_row_says_what_is_made_up(
+    api: TestClient, db: Database, release: int, made_up: str | None
+) -> None:
+    (case_id,) = save_cases(db, 1)
+    save_attempts(db, case_id, "glioblastoma", release=release)
+
+    (row,) = api.get("/api/cases").json()["cases"]
+
+    assert row["made_up"] == made_up
 
 
 @pytest.mark.parametrize("status", ["running", "failed", "cancelled"])

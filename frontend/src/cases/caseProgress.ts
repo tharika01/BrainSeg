@@ -1,4 +1,4 @@
-import type { CaseRow, CaseStatus, Result, Step } from '../api/types.ts'
+import type { CaseRow, CaseStatus, MadeUp, Result, Step } from '../api/types.ts'
 import { ASTROCYTOMA, GLIOBLASTOMA, OLIGODENDROGLIOMA } from '../tumorTypes.ts'
 
 export const STATUS_NAMES: Record<CaseStatus, string> = {
@@ -31,6 +31,10 @@ function stepOf(row: CaseRow) {
   return found && { number: index + 1, name: found.name }
 }
 
+/** Whether no real model gave this result. The trial models do look for a tumor for real. */
+export const isMadeUp = (result: Result | null, madeUp: MadeUp | null): boolean =>
+  madeUp === 'everything' || (madeUp === 'type' && result !== 'no_tumor_detected')
+
 const PROGRESS: Record<CaseStatus, (row: CaseRow) => string | null | undefined> = {
   draft: ({ scan_count: added }) => (added === 0 ? 'No scans yet' : `${added} of 4 scans added`),
   analyzing: (row) => {
@@ -45,7 +49,8 @@ const PROGRESS: Record<CaseStatus, (row: CaseRow) => string | null | undefined> 
     const step = stepOf(row)
     return step && `Stopped at ${step.name}`
   },
-  done: ({ result }) => result && RESULT_NAMES[result],
+  done: ({ result, made_up: madeUp }) =>
+    result && `${RESULT_NAMES[result]}${isMadeUp(result, madeUp) ? ' (made up)' : ''}`,
 }
 
 /** Where a case has got to, in a few words. Empty when the status already says it all. */
