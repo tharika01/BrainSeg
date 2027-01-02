@@ -21,3 +21,8 @@ const MAYBE_DONE = new Set(['upload_interrupted', 'unreachable', 'storage_unavai
 
 /** Whether the change may have worked after all, with only the reply lost. */
 export const mayHaveWorked = ({ code }: RequestFailure) => MAYBE_DONE.has(code)
+
+const HOPELESS = new Set(['case_not_found', 'analysis_not_found', 'invalid_request'])
+
+/** Trying again can't bring back a case or an analysis that is gone, or repair a broken link. */
+export const isHopeless = ({ code }: RequestFailure) => HOPELESS.has(code)

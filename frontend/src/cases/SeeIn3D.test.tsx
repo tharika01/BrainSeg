@@ -22,6 +22,7 @@ vi.mock('../viewer/headView.ts', () => ({ startHeadView }))
 const getContext = vi.fn<() => unknown>()
 Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', { value: getContext })
 
+type Drawn = Awaited<ReturnType<HeadView['show']>>
 const OUTLINE = '/outline-of-this-analysis'
 const LOOKING: Case = {
   ...WAITING_CASE,
@@ -194,6 +195,29 @@ test('a scan that won’t load can be tried again, and the others still work', a
   await press('T1 with contrast')
   await press('Try again')
   expect(screen.getByText('Pictures of the T1 with contrast scan.')).toBeTruthy()
+})
+
+test('a rerun never shows the last outline, not even while the scan is drawn again', async () => {
+  const { files } = await open(FOUND)
+  const before = files().length
+  expect(screen.getByText('Tumor outline')).toBeTruthy()
+  const finish = vi.fn<(tell: (drawn: Drawn) => void) => void>()
+  view.show.mockReturnValue(new Promise(finish))
+
+  const rerun = { ...analysisWith('done', 'running', 'waiting', 'waiting'), id: 'rerun' }
+  now.shown = { ...LOOKING, analysis: rerun }
+  await pass(2000)
+
+  expect(document.querySelector('.scan-drawing')?.classList).toContain('hidden')
+  expect(screen.getByText('Loading T1 with contrast…')).toBeTruthy()
+  expect(screen.queryByText('Tumor outline')).toBeNull()
+
+  finish.mock.lastCall?.[0]({ hasOutline: false, widest: undefined })
+  await pass(0)
+  expect(view.show).toHaveBeenLastCalledWith(expect.anything(), undefined)
+  expect(document.querySelector('.scan-drawing')?.classList).not.toContain('hidden')
+  expect(screen.getByText('Pictures of the T1 with contrast scan.')).toBeTruthy()
+  expect(files()).toHaveLength(before)
 })
 
 test('a browser that can’t draw in 3D says so, and downloads nothing', async () => {

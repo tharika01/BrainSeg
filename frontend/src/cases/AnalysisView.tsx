@@ -1,10 +1,11 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import type { ReactNode } from 'react'
 import type { Analysis, Case, Step } from '../api/types.ts'
 import { AnalysisSteps } from './AnalysisSteps.tsx'
 import './analysis.css'
 import { RESULT_NAMES, STEPS } from './caseProgress.ts'
 import { ResultText } from './ResultText.tsx'
 import { aboutSizeOf } from './sizeOf.ts'
+import { useFocusAfter } from './useFocusAfter.ts'
 
 interface Headline {
   heading: string
@@ -97,19 +98,24 @@ const HEADLINES: Partial<Record<Case['status'], (analysis: Analysis) => Headline
 interface Props {
   analysis: Analysis
   status: Case['status']
-  /** What someone pressed last, when that button has gone. The heading then takes the focus. */
-  focusAfter: 'start' | 'cancel' | undefined
+  /** What someone just did, when its button has gone. The heading then takes the focus. */
+  focusAfter?: string | undefined
+  /** What can be done next, if anything. */
+  whatNext?: ReactNode
+}
+
+/** Where the values come from. */
+function Source({ analysis, status }: Pick<Props, 'analysis' | 'status'>) {
+  const words = [
+    analysis.is_made_up && 'Made-up values.',
+    status === 'done' && `Result from release ${analysis.release}.`,
+  ].filter(Boolean)
+  return words.length > 0 && <p className="quiet">{words.join(' ')}</p>
 }
 
 /** What is happening now or what came out, in words. It is read aloud when it changes. */
-function WhatIsHappening({ analysis, status, focusAfter }: Props) {
-  const heading = useRef<HTMLHeadingElement>(null)
-  useEffect(() => {
-    if (focusAfter) {
-      heading.current?.focus()
-    }
-  }, [focusAfter])
-
+function WhatIsHappening({ analysis, status, focusAfter, whatNext }: Props) {
+  const heading = useFocusAfter<HTMLHeadingElement>(focusAfter)
   const headline = HEADLINES[status]?.(analysis)
   if (!headline) {
     return null
@@ -120,8 +126,8 @@ function WhatIsHappening({ analysis, status, focusAfter }: Props) {
         {headline.heading}
       </h2>
       {headline.text}
-      {/* A result says this beside its release. */}
-      {analysis.is_made_up && status !== 'done' && <p className="quiet">Made-up values.</p>}
+      {whatNext}
+      <Source analysis={analysis} status={status} />
     </div>
   )
 }

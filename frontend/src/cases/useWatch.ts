@@ -23,7 +23,7 @@ function pauseFor({ shownCase, failure }: Pick<Watched, 'shownCase' | 'failure'>
   return isRunning && !failure ? WHILE_RUNNING_MS : WHILE_WAITING_MS
 }
 
-/** Keep asking about a case while it is being analyzed and someone can see the page. */
+/** Keep asking about a case while it is being analyzed, and ask when someone returns to the page. */
 export function useWatch({ shownCase, failure, askAgain, askNow }: Watched) {
   // Every answer is a new object, and every failure a new error. So this starts again after each
   // one, and the next question waits for the last answer.
@@ -38,9 +38,10 @@ export function useWatch({ shownCase, failure, askAgain, askNow }: Watched) {
     return () => window.clearTimeout(next)
   }, [shownCase, failure, askAgain])
 
-  const isWatching = shownCase?.status === 'analyzing'
+  // A case that has ended may have been rerun in another tab, so it is asked about too.
+  const mayHaveMoved = shownCase !== undefined && shownCase.status !== 'draft'
   useEffect(() => {
-    if (!isWatching) {
+    if (!mayHaveMoved) {
       return undefined
     }
     const lookUp = () => {
@@ -50,5 +51,5 @@ export function useWatch({ shownCase, failure, askAgain, askNow }: Watched) {
     }
     document.addEventListener('visibilitychange', lookUp)
     return () => document.removeEventListener('visibilitychange', lookUp)
-  }, [isWatching, askNow])
+  }, [mayHaveMoved, askNow])
 }

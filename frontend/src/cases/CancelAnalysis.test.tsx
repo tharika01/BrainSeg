@@ -108,7 +108,9 @@ test('it asks first, and starts on the button that changes nothing', async () =>
   const { api } = await ask(RUNNING)
 
   expect(dialog()).toBeTruthy()
-  expect(screen.getByText('It stops now. Your scans stay in the case.')).toBeTruthy()
+  expect(
+    screen.getByText('It stops now. Your scans stay in the case, and you can rerun it later.'),
+  ).toBeTruthy()
   expect(document.activeElement).toBe(inDialog('Keep going'))
   expect(cancelsSent(api)).toEqual([])
 })
@@ -206,8 +208,8 @@ test.each(PAGES)('a case cancelled %s', async (_, statuses, size, sentence, rows
   expect(screen.getByText(sentence)).toBeTruthy()
   const steps = within(screen.getByRole('list', { name: 'Steps' })).getAllByRole('listitem')
   expect(steps.map((step) => step.textContent)).toEqual(rows)
-  // Rerun and Change scans come later. Until then nothing here may point at them.
-  expect(screen.queryByText(/rerun|change scans/i)).toBeNull()
+  // Change scans comes later. Until then nothing here may point at it.
+  expect(screen.queryByText(/change scans/i)).toBeNull()
   // Opening it later is not the moment to move someone's focus.
   expect(document.activeElement).toBe(document.body)
 })

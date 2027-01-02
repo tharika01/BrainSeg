@@ -45,7 +45,7 @@ export function CancelDialog({ caseId, onEnded, onRefused, onClose }: Props) {
 
   return (
     <Dialog title="Cancel this analysis?" isBusy={isCancelling} onClose={onClose}>
-      <p>It stops now. Your scans stay in the case.</p>
+      <p>It stops now. Your scans stay in the case, and you can rerun it later.</p>
       <p className="refused" role="alert">
         {failure?.message}
       </p>

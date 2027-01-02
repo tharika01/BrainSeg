@@ -100,8 +100,8 @@ test.each(FAILURES)('a failed case names its step: %s', async (heading, text, st
   expect(screen.getByText(text)).toBeTruthy()
   expect(stepRows()).toEqual(rows)
   expect(screen.getByText('Failed', { selector: '.status' }).classList).toContain('failed')
-  // Rerun and Change scans come later. Until then nothing here may point at them.
-  expect(screen.queryByRole('button', { name: /Rerun|Change scans/ })).toBeNull()
+  // Change scans comes later. Until then nothing here may point at it.
+  expect(screen.queryByRole('button', { name: /Change scans/ })).toBeNull()
 })
 
 test('a screen reader hears how the analysis ends, because the same region changes', async () => {
